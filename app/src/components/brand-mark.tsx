@@ -1,8 +1,9 @@
+import { memo } from "react";
 import { SvgXml } from "react-native-svg";
 import { View } from "react-native";
 import { mahjongMark } from "@/constants/brand";
 
-export function BrandMark({ size = 48 }: { size?: number }) {
+export const BrandMark = memo(function BrandMark({ size = 48 }: { size?: number }) {
   return (
     <View
       accessibilityElementsHidden
@@ -12,4 +13,4 @@ export function BrandMark({ size = 48 }: { size?: number }) {
       <SvgXml xml={mahjongMark} width={size} height={size} />
     </View>
   );
-}
+});

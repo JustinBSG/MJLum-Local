@@ -1,4 +1,4 @@
-import { useState, useSyncExternalStore, type ReactNode } from "react";
+import { memo, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   AccessibilityInfo,
   Pressable,
@@ -13,60 +13,58 @@ import {
   isGlassEffectAPIAvailable,
   isLiquidGlassAvailable,
 } from "expo-glass-effect";
-import { ChevronLeft, type LucideIcon } from "lucide-react-native";
+import { ChevronLeft, type LucideIcon } from "./icons";
 
 import { palette } from "@/constants/theme";
 import { ThemedText } from "./themed-text";
 
-let reduceTransparencySnapshot = false;
-let initializedGlassStore = false;
-const glassListeners = new Set<() => void>();
-
-function ensureGlassStore() {
-  if (initializedGlassStore) return;
-  initializedGlassStore = true;
-  AccessibilityInfo.isReduceTransparencyEnabled()
-    .then((enabled) => {
-      if (enabled !== reduceTransparencySnapshot) {
-        reduceTransparencySnapshot = enabled;
-        glassListeners.forEach((listener) => listener());
-      }
-    })
-    .catch(() => {});
-  AccessibilityInfo.addEventListener("reduceTransparencyChanged", (enabled) => {
-    if (enabled !== reduceTransparencySnapshot) {
-      reduceTransparencySnapshot = enabled;
-      glassListeners.forEach((listener) => listener());
-    }
-  });
-}
-
-function subscribeGlassStore(listener: () => void) {
-  ensureGlassStore();
-  glassListeners.add(listener);
-  return () => {
-    glassListeners.delete(listener);
+function createAccessibilityStore(
+  read: () => Promise<boolean>,
+  eventName: "reduceTransparencyChanged" | "reduceMotionChanged",
+) {
+  let snapshot = false;
+  let initialized = false;
+  const listeners = new Set<() => void>();
+  const getSnapshot = () => snapshot;
+  const notify = (next: boolean) => {
+    if (next === snapshot) return;
+    snapshot = next;
+    listeners.forEach((listener) => listener());
   };
+  const ensure = () => {
+    if (initialized) return;
+    initialized = true;
+    read().then(notify).catch(() => {});
+    AccessibilityInfo.addEventListener(eventName, notify);
+  };
+  const subscribe = (listener: () => void) => {
+    ensure();
+    listeners.add(listener);
+    return () => {
+      listeners.delete(listener);
+    };
+  };
+  return () => useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
-function getReduceTransparencySnapshot() {
-  return reduceTransparencySnapshot;
-}
+const useReduceTransparency = createAccessibilityStore(
+  () => AccessibilityInfo.isReduceTransparencyEnabled(),
+  "reduceTransparencyChanged",
+);
+
+export const useReduceMotion = createAccessibilityStore(
+  () => AccessibilityInfo.isReduceMotionEnabled(),
+  "reduceMotionChanged",
+);
 
 export function useGlassAvailability() {
-  const reduceTransparency = useSyncExternalStore(
-    subscribeGlassStore,
-    getReduceTransparencySnapshot,
-    getReduceTransparencySnapshot,
-  );
-
+  const reduceTransparency = useReduceTransparency();
   const canUseGlass =
     isLiquidGlassAvailable() && isGlassEffectAPIAvailable() && !reduceTransparency;
-
   return { canUseGlass, reduceTransparency };
 }
 
-export function GlassSurface({
+export const GlassSurface = memo(function GlassSurface({
   children,
   style,
   fallbackStyle,
@@ -111,9 +109,9 @@ export function GlassSurface({
       {children}
     </View>
   );
-}
+});
 
-export function GlassPillButton({
+export const GlassPillButton = memo(function GlassPillButton({
   label,
   icon: Icon,
   onPress,
@@ -165,9 +163,9 @@ export function GlassPillButton({
       </Pressable>
     </GlassSurface>
   );
-}
+});
 
-export function GlassBackButton({
+export const GlassBackButton = memo(function GlassBackButton({
   label = "返回",
   onPress,
 }: {
@@ -182,7 +180,7 @@ export function GlassBackButton({
       onPress={onPress}
     />
   );
-}
+});
 
 const styles = StyleSheet.create({
   fallback: {

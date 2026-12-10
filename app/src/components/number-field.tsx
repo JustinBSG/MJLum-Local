@@ -11,7 +11,7 @@ import {
   type TextInputProps,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Delete } from "lucide-react-native";
+import { Delete } from "./icons";
 import { MODAL_SUPPORTED_ORIENTATIONS } from "@/hooks/use-ipad-layout";
 import { GlassSurface } from "./glass-surface";
 import { Action, palette } from "./table-ui";

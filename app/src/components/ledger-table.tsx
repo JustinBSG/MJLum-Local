@@ -1,11 +1,12 @@
-import { memo, useMemo, useState } from "react";
-import { ChevronDown, ChevronUp, History } from "lucide-react-native";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { memo, useCallback, useMemo, useState } from "react";
+import { ChevronDown, ChevronUp, History } from "./icons";
+import { FlatList, Pressable, ScrollView, StyleSheet, View } from "react-native";
 
 import {
   buildLedgerView,
   type LedgerCell,
   type LedgerColumn,
+  type LedgerItem,
   type LedgerPillTone,
   type LedgerTone,
   type TimelineMarker,
@@ -76,7 +77,7 @@ export const LedgerControls = memo(function LedgerControls({
   );
 });
 
-function SegmentButton({
+const SegmentButton = memo(function SegmentButton({
   label,
   active,
   onPress,
@@ -109,7 +110,7 @@ function SegmentButton({
       </ThemedText>
     </Pressable>
   );
-}
+});
 
 export const LedgerTable = memo(function LedgerTable({
   session,
@@ -133,87 +134,46 @@ export const LedgerTable = memo(function LedgerTable({
     (cardInnerWidth === 0 || minBoardWidth > cardInnerWidth);
   const colStyle = horizontalScroll ? styles.colFixed : styles.colFlex;
 
+  const emptyContent = (
+    <View style={styles.emptyWrap}>
+      <History color={palette.muted} size={32} aria-hidden />
+      <ThemedText type="subtitle">暫時未有記錄</ThemedText>
+      <ThemedText type="small" themeColor="textSecondary" style={styles.emptyText}>
+        記錄食糊或流局後，這裡會按手次顯示詳細記錄。
+      </ThemedText>
+    </View>
+  );
+
+  const renderLedgerRow = useCallback(
+    ({ item, index }: { item: LedgerItem; index: number }) => (
+      <LedgerRowItem
+        item={item}
+        isLast={index === items.length - 1}
+        mode={mode}
+        reverse={reverse}
+        colStyle={colStyle}
+      />
+    ),
+    [colStyle, items.length, mode, reverse],
+  );
+
   const timelineContent =
     items.length === 0 ? (
-      <View style={styles.emptyWrap}>
-        <History color={palette.muted} size={32} aria-hidden />
-        <ThemedText type="subtitle">暫時未有記錄</ThemedText>
-        <ThemedText type="small" themeColor="textSecondary" style={styles.emptyText}>
-          記錄食糊或流局後，這裡會按手次顯示詳細記錄。
-        </ThemedText>
-      </View>
+      emptyContent
     ) : (
       <View style={styles.timelineBody}>
         <View style={styles.railLine} />
-        {items.map((item, idx) => {
-          const isLast = idx === items.length - 1;
-
-          if (item.kind === "round") {
-            return (
-              <View key={item.id} style={styles.roundRow}>
-                <View style={styles.railCell}>
-                  <View style={styles.roundPill}>
-                    <ThemedText numberOfLines={1} style={styles.roundText}>
-                      {item.label}
-                    </ThemedText>
-                  </View>
-                </View>
-                <View style={[styles.roundSpan, !isLast && styles.rowDivider]} />
-              </View>
-            );
-          }
-
-          if (item.kind === "event") {
-            const hasNonZeroDelta = item.cells.some((cell) => cell.delta !== "0");
-            return (
-              <View key={item.id} style={styles.row}>
-                <View style={styles.railCell}>
-                  <TimelineNode marker={item.marker} reverse={reverse} />
-                </View>
-                <View style={[styles.cellsRow, !isLast && styles.rowDivider]}>
-                  {mode !== "events" && hasNonZeroDelta ? (
-                    item.cells.map((cell) => (
-                      <View key={cell.playerId} style={[colStyle, styles.cell]}>
-                        <ThemedText
-                          numberOfLines={1}
-                          style={[styles.delta, { color: toneColor(cell.deltaTone) }]}
-                        >
-                          {cell.delta}
-                        </ThemedText>
-                        {mode === "combined" ? (
-                          <ThemedText numberOfLines={1} style={styles.eventSubLabel}>
-                            {item.label}
-                          </ThemedText>
-                        ) : null}
-                      </View>
-                    ))
-                  ) : (
-                    <View style={styles.eventSpan}>
-                      <View style={styles.eventPill}>
-                        <ThemedText numberOfLines={1} style={styles.eventText}>
-                          {item.label}
-                        </ThemedText>
-                      </View>
-                    </View>
-                  )}
-                </View>
-              </View>
-            );
-          }
-
-          return (
-            <View key={item.id} style={styles.row}>
-              <View style={styles.railCell}>
-                <TimelineNode marker={item.marker} reverse={reverse} />
-              </View>
-              <View style={[styles.cellsRow, !isLast && styles.rowDivider]}>
-                {item.cells.map((cell) => (
-                  <HandCell key={cell.playerId} cell={cell} mode={mode} style={colStyle} />
-                ))}
-              </View>
-            </View>
-          );
-        })}
+        {items.map((item, idx) => (
+          <LedgerRowItem
+            key={item.id}
+            item={item}
+            isLast={idx === items.length - 1}
+            mode={mode}
+            reverse={reverse}
+            colStyle={colStyle}
+            withRail={false}
+          />
+        ))}
       </View>
     );
 
@@ -248,14 +208,24 @@ export const LedgerTable = memo(function LedgerTable({
         </View>
 
         {fillViewport ? (
-          <ScrollView
-            style={styles.verticalBody}
-            contentContainerStyle={styles.verticalBodyContent}
-            nestedScrollEnabled
-            showsVerticalScrollIndicator
-          >
-            {timelineContent}
-          </ScrollView>
+          items.length === 0 ? (
+            <View style={styles.verticalBody}>{emptyContent}</View>
+          ) : (
+            <FlatList
+              data={items}
+              keyExtractor={(item) => item.id}
+              renderItem={renderLedgerRow}
+              extraData={mode}
+              initialNumToRender={20}
+              maxToRenderPerBatch={15}
+              windowSize={5}
+              removeClippedSubviews
+              nestedScrollEnabled
+              showsVerticalScrollIndicator
+              style={styles.verticalBody}
+              contentContainerStyle={[styles.verticalBodyContent, styles.timelineBody]}
+            />
+          )
         ) : (
           timelineContent
         )}
@@ -287,7 +257,92 @@ export const LedgerTable = memo(function LedgerTable({
   );
 });
 
-function HeaderCell({
+const LedgerRowItem = memo(function LedgerRowItem({
+  item,
+  isLast,
+  mode,
+  reverse,
+  colStyle,
+  withRail = true,
+}: {
+  item: LedgerItem;
+  isLast: boolean;
+  mode: LedgerEmphasis;
+  reverse: boolean;
+  colStyle: typeof styles.colFlex | typeof styles.colFixed;
+  withRail?: boolean;
+}) {
+  if (item.kind === "round") {
+    return (
+      <View style={styles.roundRow}>
+        <View style={styles.railCell}>
+          {withRail ? <View style={styles.railRowLine} /> : null}
+          <View style={styles.roundPill}>
+            <ThemedText numberOfLines={1} style={styles.roundText}>
+              {item.label}
+            </ThemedText>
+          </View>
+        </View>
+        <View style={[styles.roundSpan, !isLast && styles.rowDivider]} />
+      </View>
+    );
+  }
+
+  if (item.kind === "event") {
+    const hasNonZeroDelta = item.cells.some((cell) => cell.delta !== "0");
+    return (
+      <View style={styles.row}>
+        <View style={styles.railCell}>
+          {withRail ? <View style={styles.railRowLine} /> : null}
+          <TimelineNode marker={item.marker} reverse={reverse} />
+        </View>
+        <View style={[styles.cellsRow, !isLast && styles.rowDivider]}>
+          {mode !== "events" && hasNonZeroDelta ? (
+            item.cells.map((cell) => (
+              <View key={cell.playerId} style={[colStyle, styles.cell]}>
+                <ThemedText
+                  numberOfLines={1}
+                  style={[styles.delta, { color: toneColor(cell.deltaTone) }]}
+                >
+                  {cell.delta}
+                </ThemedText>
+                {mode === "combined" ? (
+                  <ThemedText numberOfLines={1} style={styles.eventSubLabel}>
+                    {item.label}
+                  </ThemedText>
+                ) : null}
+              </View>
+            ))
+          ) : (
+            <View style={styles.eventSpan}>
+              <View style={styles.eventPill}>
+                <ThemedText numberOfLines={1} style={styles.eventText}>
+                  {item.label}
+                </ThemedText>
+              </View>
+            </View>
+          )}
+        </View>
+      </View>
+    );
+  }
+
+  return (
+    <View style={styles.row}>
+      <View style={styles.railCell}>
+        {withRail ? <View style={styles.railRowLine} /> : null}
+        <TimelineNode marker={item.marker} reverse={reverse} />
+      </View>
+      <View style={[styles.cellsRow, !isLast && styles.rowDivider]}>
+        {item.cells.map((cell) => (
+          <HandCell key={cell.playerId} cell={cell} mode={mode} style={colStyle} />
+        ))}
+      </View>
+    </View>
+  );
+});
+
+const HeaderCell = memo(function HeaderCell({
   column,
   style,
 }: {
@@ -317,9 +372,9 @@ function HeaderCell({
       ) : null}
     </View>
   );
-}
+});
 
-function HandCell({
+const HandCell = memo(function HandCell({
   cell,
   mode,
   style,
@@ -379,9 +434,15 @@ function HandCell({
       ) : null}
     </View>
   );
-}
+});
 
-function TimelineNode({ marker, reverse }: { marker: TimelineMarker; reverse: boolean }) {
+const TimelineNode = memo(function TimelineNode({
+  marker,
+  reverse,
+}: {
+  marker: TimelineMarker;
+  reverse: boolean;
+}) {
   const Chevron = reverse ? ChevronUp : ChevronDown;
   if (marker.kind === "number") {
     return (
@@ -404,7 +465,7 @@ function TimelineNode({ marker, reverse }: { marker: TimelineMarker; reverse: bo
       )}
     </View>
   );
-}
+});
 
 function toneColor(tone: LedgerTone): string {
   if (tone === "positive") return palette.positive;
@@ -606,7 +667,16 @@ const styles = StyleSheet.create({
     backgroundColor: palette.fillStrong,
     pointerEvents: "none",
   },
+  railRowLine: {
+    position: "absolute",
+    left: 26,
+    top: 0,
+    bottom: 0,
+    width: 2,
+    backgroundColor: palette.fillStrong,
+  },
   railCell: {
+    position: "relative",
     width: RAIL_WIDTH,
     alignItems: "center",
     justifyContent: "center",

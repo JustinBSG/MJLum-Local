@@ -9,7 +9,7 @@ import {
   Settings2,
   ArrowRight,
   ShieldCheck,
-} from "lucide-react-native";
+} from "@/components/icons";
 
 import { Action, GroupedCard, MenuRow, palette } from "@/components/table-ui";
 

@@ -8,7 +8,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  AccessibilityInfo,
   LayoutAnimation,
   Pressable,
   ScrollView,
@@ -29,10 +28,10 @@ import {
   Undo2,
   Wallet,
   X,
-} from "lucide-react-native";
+} from "@/components/icons";
 
 import { DiceRoller } from "@/components/dice-roller";
-import { GlassBackButton, GlassPillButton, GlassSurface } from "@/components/glass-surface";
+import { GlassBackButton, GlassPillButton, GlassSurface, useReduceMotion } from "@/components/glass-surface";
 import { LedgerControls, LedgerTable } from "@/components/ledger-table";
 import { PlayerAvatar } from "@/components/player-avatar";
 import {
@@ -61,7 +60,6 @@ import { ShareResults } from "@/components/share-results";
 import { Action, palette } from "@/components/table-ui";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { Spacing } from "@/constants/theme";
 import { useIPadLayout } from "@/hooks/use-ipad-layout";
 import { APP_LOCALE } from "@/locale";
 import { useRuleRepository } from "@/rules/repository";
@@ -153,7 +151,7 @@ export default function SessionScreen() {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const lastScrollY = useRef(0);
   const [barMinimized, setBarMinimized] = useState(false);
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const reduceMotion = useReduceMotion();
   const [more, setMore] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [reservesOpen, setReservesOpen] = useState(false);
@@ -170,22 +168,6 @@ export default function SessionScreen() {
     setBarMinimized(false);
     lastScrollY.current = 0;
     setPanelState(next);
-  }, []);
-
-  useEffect(() => {
-    let live = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((enabled) => {
-        if (live) setReduceMotion(enabled);
-      })
-      .catch(() => {});
-    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", (enabled) =>
-      setReduceMotion(enabled),
-    );
-    return () => {
-      live = false;
-      sub.remove();
-    };
   }, []);
 
   useEffect(() => {
@@ -1278,7 +1260,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
   },
-  row: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.two },
   decision: { flexDirection: "row", alignItems: "stretch", gap: 12 },
   half: { flex: 1 },
   handActions: {

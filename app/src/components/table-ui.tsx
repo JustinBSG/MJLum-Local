@@ -7,7 +7,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import { Check, ChevronRight, type LucideIcon } from "lucide-react-native";
+import { Check, ChevronRight, type LucideIcon } from "./icons";
 
 import { palette } from "@/constants/theme";
 import { GlassSurface } from "./glass-surface";

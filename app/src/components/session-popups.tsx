@@ -36,7 +36,7 @@ import {
   Undo2,
   Users,
   type LucideIcon,
-} from "lucide-react-native";
+} from "./icons";
 
 import { nextUnusedPlayerLogo, type PlayerLogoId } from "@/constants/player-logos";
 import { MODAL_SUPPORTED_ORIENTATIONS, useIPadLayout } from "@/hooks/use-ipad-layout";
@@ -251,7 +251,6 @@ function StatusPill({
 function SectionCard({
   title,
   badge,
-  preview = false,
   liveRegion,
   children,
 }: {
@@ -264,7 +263,7 @@ function SectionCard({
   return (
     <View
       accessibilityLiveRegion={liveRegion}
-      style={preview ? s.previewCard : s.card}
+      style={s.card}
     >
       <View style={s.sectionHeader}>
         <ThemedText style={s.sectionTitle}>{title}</ThemedText>
@@ -313,7 +312,7 @@ function PopupShell({
             {subtitle}
           </ThemedText>
         </View>
-        <View style={s.rulePill}>
+        <View style={s.badge}>
           <ThemedText type="smallBold" style={{ color: palette.primary }}>
             {badge}
           </ThemedText>
@@ -323,7 +322,7 @@ function PopupShell({
       {isWideLandscape ? (
         <View style={s.columns}>
           <View style={leftStyle ?? s.leftCol}>{left}</View>
-          <View style={rightStyle ?? s.rightCol}>{right}</View>
+          <View style={rightStyle ?? s.col}>{right}</View>
         </View>
       ) : (
         <View style={s.stack}>{stack ?? <>{left}{right}</>}</View>
@@ -331,6 +330,123 @@ function PopupShell({
 
       <View style={s.footer}>{footer}</View>
     </View>
+  );
+}
+
+function PopupFooter({
+  onCancel,
+  primaryLabel,
+  primaryDisabled = false,
+  onPrimary,
+}: {
+  onCancel: () => void;
+  primaryLabel: string;
+  primaryDisabled?: boolean;
+  onPrimary: () => void;
+}) {
+  return (
+    <>
+      <Action label="取消" onPress={onCancel} style={s.half} />
+      <Action
+        label={primaryLabel}
+        primary
+        disabled={primaryDisabled}
+        onPress={onPrimary}
+        style={s.half}
+      />
+    </>
+  );
+}
+
+function AvatarInputRow({
+  avatar,
+  pickerOpen,
+  disabled = false,
+  onTogglePicker,
+  avatarLabel,
+  inputLabel,
+  placeholder,
+  value,
+  onChangeText,
+  onSubmitEditing,
+  returnKeyType,
+  textColor,
+  placeholderTextColor,
+  trailing,
+  pickerSelected,
+  pickerDisabledIds,
+  onSelectLogo,
+}: {
+  avatar: string;
+  pickerOpen: boolean;
+  disabled?: boolean;
+  onTogglePicker: () => void;
+  avatarLabel: string;
+  inputLabel: string;
+  placeholder: string;
+  value: string;
+  onChangeText: (text: string) => void;
+  onSubmitEditing?: () => void;
+  returnKeyType?: "done";
+  textColor: string;
+  placeholderTextColor: string;
+  trailing?: ReactNode;
+  pickerSelected: string;
+  pickerDisabledIds: readonly string[];
+  onSelectLogo: (id: PlayerLogoId) => void;
+}) {
+  return (
+    <>
+      <View style={s.addRow}>
+        <GlassSurface
+          isInteractive={!disabled}
+          elevated={false}
+          tintColor={pickerOpen ? palette.selected : undefined}
+          fallbackStyle={pickerOpen ? undefined : s.glassChipFallback}
+          style={[
+            s.avatarButton,
+            disabled && { opacity: 0.45 },
+            pickerOpen && s.avatarButtonActive,
+          ]}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={avatarLabel}
+            accessibilityLanguage={APP_LOCALE}
+            accessibilityState={disabled ? { disabled: true } : { expanded: pickerOpen }}
+            disabled={disabled}
+            onPress={onTogglePicker}
+            style={({ pressed }) => [
+              s.avatarInner,
+              pressed && !disabled && { opacity: 0.72 },
+            ]}
+          >
+            <PlayerAvatar avatar={avatar} size={38} />
+          </Pressable>
+        </GlassSurface>
+        <TextInput
+          accessibilityLabel={inputLabel}
+          accessibilityLanguage={APP_LOCALE}
+          editable={!disabled}
+          onChangeText={onChangeText}
+          onSubmitEditing={onSubmitEditing}
+          returnKeyType={returnKeyType}
+          placeholder={placeholder}
+          placeholderTextColor={placeholderTextColor}
+          style={[s.input, s.addInput, disabled && { opacity: 0.55 }, { color: textColor }]}
+          value={value}
+        />
+        {trailing}
+      </View>
+      {pickerOpen && !disabled ? (
+        <PlayerLogoPicker
+          selected={pickerSelected}
+          disabledIds={pickerDisabledIds}
+          onSelect={onSelectLogo}
+          compact
+        />
+      ) : null}
+    </>
   );
 }
 
@@ -542,7 +658,7 @@ function FanChipGrid({
   accessibilityLabel?: string;
 }) {
   return (
-    <View accessibilityLabel={accessibilityLabel} style={s.fanGrid}>
+    <View accessibilityLabel={accessibilityLabel} style={s.row}>
       {rows
         .filter((row) => row.fan >= minFan && row.fan <= maxFan)
         .map((row) => {
@@ -860,7 +976,7 @@ export function WinPopup({
         ) : undefined
       }
     >
-      <View style={s.playerGrid}>
+      <View style={s.row}>
         {session.seats.map((seat) => {
           const player = session.players.find((item) => item.id === seat.playerId);
           if (!player) return null;
@@ -937,7 +1053,7 @@ export function WinPopup({
 
   const payerCard = !falseWin ? (
     <SectionCard title="3 · 自摸 / 出銃">
-      <View style={s.optionGrid}>
+      <View style={s.row}>
         {multi || discarderPaysSelfDraw || discarderPaysLoss ? null : (
           <GlassChip
             selected={payer === "self-draw"}
@@ -993,7 +1109,7 @@ export function WinPopup({
   ) : null;
 
   const previewCard = (
-    <View style={s.previewCard} accessibilityLiveRegion="polite">
+    <View style={s.card} accessibilityLiveRegion="polite">
       <View style={s.previewHeader}>
         <ThemedText style={s.sectionTitle}>本手預覽</ThemedText>
         <View style={s.totalWrap}>
@@ -1130,18 +1246,14 @@ export function WinPopup({
       right={<>{previewCard}{warningBanner}{specialCard}</>}
       stack={<>{winnerCard}{fanCard}{payerCard}{specialCard}{warningBanner}{previewCard}</>}
       footer={
-        <>
-          <Action label="取消" onPress={onClose} style={{ flex: 1 }} />
-          <Action
-            label="確認記分"
-            primary
-            disabled={!winPreview || (multi && winnerIds.length < 2)}
-            onPress={() => {
-              void confirm();
-            }}
-            style={{ flex: 1 }}
-          />
-        </>
+        <PopupFooter
+          onCancel={onClose}
+          primaryLabel="確認記分"
+          primaryDisabled={!winPreview || (multi && winnerIds.length < 2)}
+          onPrimary={() => {
+            void confirm();
+          }}
+        />
       }
     />
   );
@@ -1168,7 +1280,7 @@ export function RulesPopup({
 
   const overviewCard = (
     <SectionCard title="基本玩法">
-      <View style={s.metricGrid}>
+      <View style={s.row}>
         {overviewItems.map((item) => (
           <View key={item.label} style={s.metricBox}>
             <ThemedText style={s.metricLabel}>{item.label}</ThemedText>
@@ -1280,7 +1392,7 @@ export function RulesPopup({
       subtitle={`${session.seats.length}人麻雀 · ${paymentLabel} · ${session.rules.minFan}–${session.rules.maxFan}番`}
       badge={session.rules.name}
       isWideLandscape={isWideLandscape}
-      leftStyle={s.rulesLeftCol}
+      leftStyle={s.col}
       rightStyle={s.rulesRightCol}
       left={<>{overviewCard}{optionsCard}</>}
       right={fanTableCard}
@@ -1358,7 +1470,7 @@ export function AdjustPopup({
         />
       }
     >
-      <View style={s.playerGrid}>
+      <View style={s.row}>
         {session.players.map((player) => {
           const seat = session.seats.find((item) => item.playerId === player.id) ?? null;
           const wind = seat ? compassWindForSeat(session, seat.index) : null;
@@ -1455,18 +1567,14 @@ export function AdjustPopup({
       left={<>{playerCard}{formCard}</>}
       right={previewCard}
       footer={
-        <>
-          <Action label="取消" onPress={onClose} style={{ flex: 1 }} />
-          <Action
-            label="確認調分"
-            primary
-            onPress={() => {
-              void confirm();
-            }}
-            disabled={!adjustReady}
-            style={{ flex: 1 }}
-          />
-        </>
+        <PopupFooter
+          onCancel={onClose}
+          primaryLabel="確認調分"
+          primaryDisabled={!adjustReady}
+          onPrimary={() => {
+            void confirm();
+          }}
+        />
       }
     />
   );
@@ -1532,7 +1640,7 @@ export function SwapPopup({
       title="1 · 換出在座玩家"
       badge={<StatusPill label={outgoingPlayer ? `已揀 ${outgoingPlayer.name}` : `${session.seats.length} 位`} />}
     >
-      <View style={s.playerGrid}>
+      <View style={s.row}>
         {session.seats.map((seat) => {
           const player = session.players.find((item) => item.id === seat.playerId);
           const wind = compassWindForSeat(session, seat.index);
@@ -1558,7 +1666,7 @@ export function SwapPopup({
   const incomingCard = (
     <SectionCard title="2 · 換入玩家" badge={<StatusPill label={`${reserves.length} 位後備`} />}>
       {reserves.length > 0 ? (
-        <View style={s.playerGrid}>
+        <View style={s.row}>
           {reserves.map((player) => {
             const active = incomingId === player.id;
             return (
@@ -1602,63 +1710,40 @@ export function SwapPopup({
             </ThemedText>
           </Pressable>
         </View>
-        <View style={s.addRow}>
-          <GlassSurface
-            isInteractive
-            elevated={false}
-            tintColor={reservePickerOpen ? palette.selected : undefined}
-            fallbackStyle={reservePickerOpen ? undefined : s.glassChipFallback}
-            style={[s.avatarButton, reservePickerOpen && s.avatarButtonActive]}
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="選擇新後備玩家頭像"
-              accessibilityLanguage={APP_LOCALE}
-              accessibilityState={{ expanded: reservePickerOpen }}
-              onPress={() => setReservePickerOpen((value) => !value)}
-              style={({ pressed }) => [
-                s.avatarInner,
-                pressed && { opacity: 0.72 },
-              ]}
-            >
-              <PlayerAvatar avatar={activeReserveAvatar} size={38} />
-            </Pressable>
-          </GlassSurface>
-          <TextInput
-            accessibilityLabel="新增未入座玩家名稱"
-            accessibilityLanguage={APP_LOCALE}
-            onChangeText={setReserveName}
-            onSubmitEditing={() => {
-              void addNamedReserve();
-            }}
-            returnKeyType="done"
-            placeholder="輸入玩家名稱"
-            placeholderTextColor={theme.textSecondary}
-            style={[s.input, s.addInput, { color: theme.text }]}
-            value={reserveName}
-          />
-          <Action
-            label="加入"
-            icon={Plus}
-            onPress={() => {
-              void addNamedReserve();
-            }}
-            disabled={reserveName.trim() === ""}
-            style={s.addButton}
-          />
-        </View>
-        {reservePickerOpen ? (
-          <PlayerLogoPicker
-            selected={activeReserveAvatar}
-            disabledIds={usedAvatars}
-            onSelect={(id) => {
-              if (usedAvatars.includes(id)) return;
-              setReserveAvatar(id);
-              setReservePickerOpen(false);
-            }}
-            compact
-          />
-        ) : null}
+        <AvatarInputRow
+          avatar={activeReserveAvatar}
+          pickerOpen={reservePickerOpen}
+          onTogglePicker={() => setReservePickerOpen((value) => !value)}
+          avatarLabel="選擇新後備玩家頭像"
+          inputLabel="新增未入座玩家名稱"
+          placeholder="輸入玩家名稱"
+          value={reserveName}
+          onChangeText={setReserveName}
+          onSubmitEditing={() => {
+            void addNamedReserve();
+          }}
+          returnKeyType="done"
+          textColor={theme.text}
+          placeholderTextColor={theme.textSecondary}
+          trailing={
+            <Action
+              label="加入"
+              icon={Plus}
+              onPress={() => {
+                void addNamedReserve();
+              }}
+              disabled={reserveName.trim() === ""}
+              style={s.addButton}
+            />
+          }
+          pickerSelected={activeReserveAvatar}
+          pickerDisabledIds={usedAvatars}
+          onSelectLogo={(id) => {
+            if (usedAvatars.includes(id)) return;
+            setReserveAvatar(id);
+            setReservePickerOpen(false);
+          }}
+        />
       </View>
     </SectionCard>
   );
@@ -1713,18 +1798,14 @@ export function SwapPopup({
       right={<>{previewCard}{billingCard}</>}
       stack={<>{seatCard}{incomingCard}{billingCard}{previewCard}</>}
       footer={
-        <>
-          <Action label="取消" onPress={onClose} style={{ flex: 1 }} />
-          <Action
-            label="確認換人"
-            primary
-            onPress={() => {
-              void confirmSwap();
-            }}
-            disabled={!swapReady}
-            style={{ flex: 1 }}
-          />
-        </>
+        <PopupFooter
+          onCancel={onClose}
+          primaryLabel="確認換人"
+          primaryDisabled={!swapReady}
+          onPrimary={() => {
+            void confirmSwap();
+          }}
+        />
       }
     />
   );
@@ -1784,7 +1865,7 @@ export function RosterPopup({
       title="1 · 玩家名單"
       badge={<StatusPill label={selectedPlayer ? `已揀 ${selectedPlayer.name}` : `${session.players.length} 位`} />}
     >
-      <View style={s.playerGrid}>
+      <View style={s.row}>
         {session.players.map((player) => {
           const seat = session.seats.find((item) => item.playerId === player.id) ?? null;
           const wind = seat ? compassWindForSeat(session, seat.index) : null;
@@ -1834,55 +1915,27 @@ export function RosterPopup({
                 : "先揀一位玩家"}
           </ThemedText>
         </View>
-        <View style={s.addRow}>
-          <GlassSurface
-            isInteractive={selectedPlayer !== null}
-            elevated={false}
-            tintColor={avatarPickerOpen ? palette.selected : undefined}
-            fallbackStyle={avatarPickerOpen ? undefined : s.glassChipFallback}
-            style={[
-              s.avatarButton,
-              selectedPlayer === null && { opacity: 0.45 },
-              avatarPickerOpen && s.avatarButtonActive,
-            ]}
-          >
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="更改玩家頭像"
-              accessibilityLanguage={APP_LOCALE}
-              disabled={selectedPlayer === null}
-              onPress={() => setAvatarPickerOpen((value) => !value)}
-              style={({ pressed }) => [
-                s.avatarInner,
-                pressed && selectedPlayer !== null && { opacity: 0.72 },
-              ]}
-            >
-              <PlayerAvatar avatar={selectedPlayer?.avatar ?? "cat"} size={38} />
-            </Pressable>
-          </GlassSurface>
-          <TextInput
-            accessibilityLabel="玩家名稱"
-            accessibilityLanguage={APP_LOCALE}
-            editable={selectedPlayer !== null}
-            onChangeText={setName}
-            placeholder={selectedPlayer ? "輸入新玩家名稱" : "請先喺上方揀玩家"}
-            placeholderTextColor={theme.textSecondary}
-            style={[s.input, { flex: 1 }, selectedPlayer === null && { opacity: 0.55 }, { color: theme.text }]}
-            value={name}
-          />
-        </View>
-        {selectedPlayer && avatarPickerOpen ? (
-          <PlayerLogoPicker
-            selected={selectedPlayer.avatar}
-            disabledIds={otherAvatars}
-            onSelect={(id) => {
-              setAvatarPickerOpen(false);
-              const next = setPlayerAvatar(session, selectedPlayer.id, id);
-              if (next !== session) void onPersist(next);
-            }}
-            compact
-          />
-        ) : null}
+        <AvatarInputRow
+          avatar={selectedPlayer?.avatar ?? "cat"}
+          pickerOpen={avatarPickerOpen}
+          disabled={selectedPlayer === null}
+          onTogglePicker={() => setAvatarPickerOpen((value) => !value)}
+          avatarLabel="更改玩家頭像"
+          inputLabel="玩家名稱"
+          placeholder={selectedPlayer ? "輸入新玩家名稱" : "請先喺上方揀玩家"}
+          value={name}
+          onChangeText={setName}
+          textColor={theme.text}
+          placeholderTextColor={theme.textSecondary}
+          pickerSelected={selectedPlayer?.avatar ?? "cat"}
+          pickerDisabledIds={otherAvatars}
+          onSelectLogo={(id) => {
+            if (!selectedPlayer) return;
+            setAvatarPickerOpen(false);
+            const next = setPlayerAvatar(session, selectedPlayer.id, id);
+            if (next !== session) void onPersist(next);
+          }}
+        />
         <View style={s.footer}>
           <Action
             label="改名"
@@ -1919,7 +1972,7 @@ export function RosterPopup({
       title="2 · 在座換位"
       badge={<StatusPill label={swapSeatsReady ? "可以換位" : "揀兩個座位"} active={swapSeatsReady} />}
     >
-      <View style={s.playerGrid}>
+      <View style={s.row}>
         {session.seats.map((seat) => {
           const player = session.players.find((item) => item.id === seat.playerId);
           const wind = compassWindForSeat(session, seat.index);
@@ -2002,8 +2055,8 @@ export function RosterPopup({
       subtitle="改名、移除未落場後備或對調在座位置"
       badge={`${session.players.length} 位玩家`}
       isWideLandscape={isWideLandscape}
-      leftStyle={s.equalCol}
-      rightStyle={s.equalCol}
+      leftStyle={s.col}
+      rightStyle={s.col}
       left={playerManageCard}
       right={seatSwapCard}
       footer={<Action label="完成" onPress={onClose} style={{ flex: 1 }} />}
@@ -2282,18 +2335,14 @@ export function RevisePopup({
       left={recordListCard}
       right={<>{fanEditCard}{previewCard}</>}
       footer={
-        <>
-          <Action label="取消" onPress={onClose} style={{ flex: 1 }} />
-          <Action
-            label="確認修改"
-            primary
-            onPress={() => {
-              void confirm();
-            }}
-            disabled={!reviseReady}
-            style={{ flex: 1 }}
-          />
-        </>
+        <PopupFooter
+          onCancel={onClose}
+          primaryLabel="確認修改"
+          primaryDisabled={!reviseReady}
+          onPrimary={() => {
+            void confirm();
+          }}
+        />
       }
     />
   );
@@ -2388,7 +2437,7 @@ export function DealerPopup({
         />
       }
     >
-      <View style={s.playerGrid}>
+      <View style={s.row}>
         {session.seats.map((seat) => {
           const player = session.players.find((item) => item.id === seat.playerId);
           if (!player) return null;
@@ -2448,7 +2497,7 @@ export function DealerPopup({
         rightFilled={selectedDealer !== null}
         ready={selectedDealer !== null}
       />
-      <View style={s.metricGrid}>
+      <View style={s.row}>
         <View style={s.metricBox}>
           <ThemedText style={s.metricLabel}>連莊狀態</ThemedText>
           <ThemedText style={s.metricValue}>
@@ -2471,25 +2520,21 @@ export function DealerPopup({
       subtitle="揀選新莊家並決定連莊同圈風設定"
       badge={currentDealer ? `現莊 · ${currentDealer.name}` : "未設莊家"}
       isWideLandscape={isWideLandscape}
-      leftStyle={s.equalCol}
-      rightStyle={s.equalCol}
+      leftStyle={s.col}
+      rightStyle={s.col}
       left={playerCard}
       right={<>{optionsCard}{previewCard}</>}
       stack={<>{playerCard}{optionsCard}{previewCard}</>}
       footer={
-        <>
-          <Action label="取消" onPress={onClose} style={{ flex: 1 }} />
-          <Action
-            label="確認設定"
-            primary
-            disabled={!dealerId}
-            style={{ flex: 1 }}
-            onPress={() => {
-              if (!dealerId) return;
-              void onPersist(selectDealer(session, dealerId, resetConsecutive, restartWind));
-            }}
-          />
-        </>
+        <PopupFooter
+          onCancel={onClose}
+          primaryLabel="確認設定"
+          primaryDisabled={!dealerId}
+          onPrimary={() => {
+            if (!dealerId) return;
+            void onPersist(selectDealer(session, dealerId, resetConsecutive, restartWind));
+          }}
+        />
       }
     />
   );
@@ -2514,7 +2559,7 @@ export function ToolsPopup({
 }) {
   const manageCard = (
     <SectionCard title="牌局與玩家">
-      <View style={s.toolGrid}>
+      <View style={s.row}>
         <ToolTile
           title="牌局設定"
           subtitle="規則與番數"
@@ -2549,7 +2594,7 @@ export function ToolsPopup({
 
   const utilityCard = (
     <SectionCard title="記錄與工具">
-      <View style={s.toolGrid}>
+      <View style={s.row}>
         <ToolTile
           title="修改記錄"
           subtitle="修正已記番數"
@@ -2598,8 +2643,8 @@ export function ToolsPopup({
       subtitle="管理牌局設定、記錄修改與輔助功能"
       badge={`第 ${session.handCount} 手`}
       isWideLandscape={isWideLandscape}
-      leftStyle={s.equalCol}
-      rightStyle={s.equalCol}
+      leftStyle={s.col}
+      rightStyle={s.col}
       left={manageCard}
       right={utilityCard}
       footer={<Action label="關閉" onPress={onClose} style={{ flex: 1 }} />}
@@ -2728,7 +2773,7 @@ export function LifePopup({
 
   const summaryCard = (
     <SectionCard title="牌局概覽">
-      <View style={s.metricGrid}>
+      <View style={s.row}>
         <View style={s.metricBox}>
           <ThemedText style={s.metricLabel}>狀態</ThemedText>
           <ThemedText numberOfLines={1} style={s.metricValue}>
@@ -2844,8 +2889,8 @@ export function LifePopup({
       subtitle={`${formatStartDate(session.startedAt)} · 第 ${session.handCount} 手 · ${session.rules.name}`}
       badge={sessionStatusLabel(session.status)}
       isWideLandscape={isWideLandscape}
-      leftStyle={s.equalCol}
-      rightStyle={s.equalCol}
+      leftStyle={s.col}
+      rightStyle={s.col}
       left={<>{nameCard}{summaryCard}</>}
       right={actionsCard}
       footer={<Action label="關閉" onPress={onClose} style={{ flex: 1 }} />}
@@ -2947,9 +2992,7 @@ const s = StyleSheet.create({
   header: { flexDirection: "row", alignItems: "center", gap: 12 },
   columns: { flexDirection: "row", alignItems: "flex-start", gap: 14 },
   leftCol: { flex: 1.2, gap: 12 },
-  rightCol: { flex: 1, gap: 12 },
-  equalCol: { flex: 1, gap: 12 },
-  rulesLeftCol: { flex: 1, gap: 12 },
+  col: { flex: 1, gap: 12 },
   rulesRightCol: { flex: 1.15, gap: 12 },
   stack: { gap: 12 },
   card: {
@@ -2959,14 +3002,6 @@ const s = StyleSheet.create({
     padding: 14,
     gap: 10,
     boxShadow: "0 1px 6px rgba(0, 0, 0, 0.04)",
-  },
-  previewCard: {
-    backgroundColor: palette.surface,
-    borderRadius: 20,
-    borderCurve: "continuous",
-    padding: 14,
-    gap: 10,
-    boxShadow: "0 2px 10px rgba(0, 0, 0, 0.05)",
   },
   panel: {
     gap: 14,
@@ -2988,12 +3023,6 @@ const s = StyleSheet.create({
     fontWeight: "700",
     color: palette.muted,
     letterSpacing: 0.3,
-  },
-  rulePill: {
-    backgroundColor: palette.selected,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 999,
   },
   badge: {
     backgroundColor: palette.selected,
@@ -3024,8 +3053,6 @@ const s = StyleSheet.create({
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   decision: { flexDirection: "row", alignItems: "stretch", gap: 12 },
   half: { flex: 1 },
-  playerGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  optionGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   chipGlass: {
     minHeight: 46,
     borderRadius: 14,
@@ -3070,7 +3097,6 @@ const s = StyleSheet.create({
     fontWeight: "700",
     color: palette.primary,
   },
-  fanGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   fanChipGlass: {
     minWidth: 64,
     minHeight: 42,
@@ -3267,7 +3293,6 @@ const s = StyleSheet.create({
     justifyContent: "center",
   },
   arrowCircleReady: { backgroundColor: palette.primary },
-  metricGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   metricBox: {
     flexBasis: "47%",
     flexGrow: 1,
@@ -3409,7 +3434,6 @@ const s = StyleSheet.create({
   },
   reviseDiffRight: { flexDirection: "row", alignItems: "baseline", gap: 6 },
   lifeActionGroup: { gap: 6 },
-  toolGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   toolTileGlass: {
     flexBasis: "47%",
     flexGrow: 1,

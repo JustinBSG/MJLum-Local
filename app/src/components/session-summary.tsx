@@ -5,7 +5,7 @@ import {
   ArrowUpRight,
   Wallet,
   ChartNoAxesColumn,
-} from "lucide-react-native";
+} from "./icons";
 
 import type { Session } from "@/session/types";
 import { Score } from "@/score/score";

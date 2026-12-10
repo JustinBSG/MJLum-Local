@@ -1,6 +1,6 @@
 import { Action, palette } from "@/components/table-ui";
 import { router, Stack, useFocusEffect, type Href } from "expo-router";
-import { Settings2 } from "lucide-react-native";
+import { Settings2 } from "@/components/icons";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 

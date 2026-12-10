@@ -1,13 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  AccessibilityInfo,
-  Animated,
-  Easing,
-  StyleSheet,
-  View,
-} from "react-native";
+import { Animated, Easing, StyleSheet, View } from "react-native";
 import Svg, { Circle, Rect } from "react-native-svg";
-import { Minus, Plus } from "lucide-react-native";
+import { Minus, Plus } from "./icons";
 import {
   clampDiceCount,
   MIN_DICE,
@@ -15,6 +9,7 @@ import {
   rollDice,
   type DiceRoll,
 } from "@/session/dice";
+import { useReduceMotion } from "./glass-surface";
 import { Action, palette } from "./table-ui";
 import { ThemedText } from "./themed-text";
 
@@ -58,28 +53,11 @@ export function DiceRoller({ onClose }: { onClose: () => void }) {
   const [faces, setFaces] = useState<number[]>([1]);
   const [result, setResult] = useState<DiceRoll | null>(null);
   const [rolling, setRolling] = useState(false);
-  const [reduceMotion, setReduceMotion] = useState(true);
+  const reduceMotion = useReduceMotion();
   const [motion] = useState(() => new Animated.Value(0));
   const locked = useRef(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const animation = useRef<Animated.CompositeAnimation | null>(null);
-
-  useEffect(() => {
-    let live = true;
-    void AccessibilityInfo.isReduceMotionEnabled()
-      .then((value) => {
-        if (live) setReduceMotion(value);
-      })
-      .catch(() => {});
-    const subscription = AccessibilityInfo.addEventListener(
-      "reduceMotionChanged",
-      setReduceMotion,
-    );
-    return () => {
-      live = false;
-      subscription.remove();
-    };
-  }, []);
 
   useEffect(
     () => () => {

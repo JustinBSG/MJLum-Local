@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, usePathname } from "expo-router";
-import { RotateCw } from "lucide-react-native";
+import { RotateCw } from "./icons";
 import { useIPadLayout } from "@/hooks/use-ipad-layout";
 import { GlassBackButton } from "./glass-surface";
 import { palette } from "./table-ui";

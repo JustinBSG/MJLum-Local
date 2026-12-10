@@ -1,3 +1,4 @@
+import { memo, useMemo } from "react";
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { SvgXml } from "react-native-svg";
 
@@ -7,7 +8,7 @@ import { GlassSurface } from "./glass-surface";
 import { palette } from "./table-ui";
 import { ThemedText } from "./themed-text";
 
-export function PlayerAvatar({
+export const PlayerAvatar = memo(function PlayerAvatar({
   avatar,
   size = 32,
   style,
@@ -41,9 +42,9 @@ export function PlayerAvatar({
       </ThemedText>
     </View>
   );
-}
+});
 
-export function PlayerLogoPicker({
+export const PlayerLogoPicker = memo(function PlayerLogoPicker({
   selected,
   disabledIds,
   onSelect,
@@ -55,7 +56,7 @@ export function PlayerLogoPicker({
   compact?: boolean;
 }) {
   const iconSize = compact ? 38 : 44;
-  const disabledSet = new Set(disabledIds ?? []);
+  const disabledSet = useMemo(() => new Set(disabledIds ?? []), [disabledIds]);
   return (
     <View style={[styles.grid, compact && styles.gridCompact]}>
       {PLAYER_LOGOS.map((logo) => {
@@ -107,7 +108,7 @@ export function PlayerLogoPicker({
       })}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   fallbackCircle: {
