@@ -1,11 +1,11 @@
 # MJLum UI implementation · Version 1 / Release 1
 
-Visual design follows [MASTER.md](MASTER.md). Functionality and scoring follow [features.md](../../docs/features.md) and [guide.md](../../docs/guide.md). The tagged release baseline is `v1.3.0` (`d1c3b97`), and this file reflects the current `uat` UI structure.
+Visual design follows [MASTER.md](MASTER.md). Functionality and scoring follow [features.md](../../docs/features.md) and [guide.md](../../docs/guide.md). The current release baseline is `v1.4.0`.
 
 ## Screen mapping
 
 - `/`: fixed non-scrolling Home screen to start or continue a session, confirm clearing the current session and starting another, choose rules, and open saved sessions.
-- `/history`: archived session history (`牌局紀錄`) with tappable summary cards and a full-height internal-scroll ledger detail pane.
+- `/history`: archived session history (`牌局紀錄`) with virtualized (`FlatList`) tappable summary cards and a full-height internal-scroll ledger detail pane.
 - `/rules/hong-kong` → `/rules/edit`: presets/custom rules, side-by-side player-count (`四人麻雀` / `三人麻雀`) and payment-mode (`全銃` / `半銃`) choice rows, dual-handle fan slider (`FanRange` with navigation swipe-back guard), editable score table, switches, and save/discard dialogs.
 - `/session/seat`: player names, unique 18-animal `PlayerLogoPicker`, `選擇玩法` Liquid Glass pill button for switching rules after initial setup, and explicit starting-dealer selection.
 - `/session`: internal panel state switching between Table (`牌桌`), History (`記錄`), Settlement (`找數`), and Statistics (`統計`) via the floating drag-to-swap `SessionTabBar` (`?view=` routes are not used), with responsive phone and two-column landscape iPadOS layouts (`useIPadLayout`).
@@ -13,7 +13,7 @@ Visual design follows [MASTER.md](MASTER.md). Functionality and scoring follow [
 
 ## Shared components and constants
 
-- **Components (`app/src/components/`):** `glass-surface.tsx` (native Liquid Glass `GlassSurface`, `GlassPillButton`, `GlassBackButton`, and shared `useSyncExternalStore` reduced-transparency store), `table-ui.tsx` (uniform full-label capsule `Action`, `GroupedCard`, `MenuRow`), `session-popups.tsx` (grouped-card session popups and `GlassChip`), `player-avatar.tsx` (`PlayerAvatar` and `PlayerLogoPicker`), `session-tab-bar.tsx` (drag-to-swap floating Liquid Glass tab bar), `ledger-table.tsx` (full-width internal-scroll ledger with pinned headers), `share-results.tsx` (carousel with animated dots and dynamic card height), `number-field.tsx` (Liquid Glass numeric keypad), `fan-range.tsx`, `dice-roller.tsx`, `brand-mark.tsx`, and `loading-screen.tsx`.
+- **Components (`app/src/components/`):** `glass-surface.tsx` (native Liquid Glass `GlassSurface`, `GlassPillButton`, `GlassBackButton`, and shared `useSyncExternalStore` reduced-transparency/reduced-motion stores), `icons.ts` (36 direct Lucide icon subpath exports), `table-ui.tsx` (uniform full-label capsule `Action`, `GroupedCard`, `MenuRow`), `session-popups.tsx` (grouped-card session popups and `GlassChip`), `player-avatar.tsx` (`PlayerAvatar` and `PlayerLogoPicker`), `session-tab-bar.tsx` (drag-to-swap floating Liquid Glass tab bar via RN `Animated` + `PanResponder`), `ledger-table.tsx` (full-width `FlatList`-virtualized ledger with pinned headers), `share-results.tsx` (carousel with animated dots and dynamic card height), `number-field.tsx` (Liquid Glass numeric keypad), `fan-range.tsx`, `dice-roller.tsx`, `brand-mark.tsx`, and `loading-screen.tsx`.
 - **Constants (`app/src/constants/`):** `theme.ts` (iOS system palette and spacing tokens), `brand.ts` (original red-dragon Mahjong mascot vector source), and `player-logos.ts` (18 face-forward SVG animal avatars).
 
 Action icons use Lucide SVG; the Mahjong brand icon is original vector artwork. Production targets are iOS, iPadOS, and Android with local SQLite storage; the web version is a preview with an in-memory database. The delivered theme is light.

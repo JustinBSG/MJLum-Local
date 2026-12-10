@@ -10,12 +10,12 @@ MJLum runs on one device at the table, stores records locally, and requires no a
 
 | Item | Value |
 |---|---|
-| App version | `1.3.0` |
-| Release / native build | `1` / `8` |
-| Git tag | [`v1.3.0`](https://github.com/JustinBSG/MJLum/tree/v1.3.0) |
+| App version | `1.4.0` |
+| Release / native build | `1` / `9` |
+| Git tag | [`v1.4.0`](https://github.com/JustinBSG/MJLum/tree/v1.4.0) |
 | Target platforms | iOS, iPadOS, and Android |
 
-See the [release notes](docs/releases/v1.3.0.md) for the release scope and validation record. This is a source-code release; signed installers and app-store distribution are separate steps.
+See the [release notes](docs/releases/v1.4.0.md) for the release scope and validation record. This is a source-code release; signed installers and app-store distribution are separate steps.
 
 ## Features
 
@@ -84,7 +84,7 @@ iOS and Android persist records locally. The web version is an interface preview
 | Document | Contents |
 |---|---|
 | [Documentation index](docs/README.md) | Product scope and document map |
-| [Release notes](docs/releases/v1.3.0.md) | Version 1.3.0 |
+| [Release notes](docs/releases/v1.4.0.md) | Version 1.4.0 |
 | [Standalone installation](docs/deployment.md) | Android APK, free iPhone signing, EAS distribution, offline checks, and troubleshooting |
 | [Product and scoring guide](docs/guide.md) | Scoring rules, session behavior, and evidence behind decisions |
 | [Feature guide](docs/features.md) | Implemented features and interactions |
