@@ -396,7 +396,6 @@ export default function SessionScreen() {
     w: number,
     h: number,
     maxW: number,
-    includeReserveSlot: boolean,
   ) {
     if (!session) return null;
     const avatarSize = Math.max(24, Math.min(44, Math.round(w * 0.26)));
@@ -453,17 +452,8 @@ export default function SessionScreen() {
           </View>
           <View style={{ width: w, height: h }}>{compassCard("east", avatarSize)}</View>
         </View>
-        <View style={styles.compassSouth}>
+        <View style={styles.compassEnd}>
           <View style={{ width: w, height: h }}>{compassCard("south", avatarSize)}</View>
-          {includeReserveSlot ? (
-            <View style={[styles.reserveSlot, { width: w }]}>
-              <Action
-                label="未入座"
-                onPress={() => setReservesOpen(true)}
-                style={styles.reserveButton}
-              />
-            </View>
-          ) : null}
         </View>
       </View>
     );
@@ -523,7 +513,7 @@ export default function SessionScreen() {
                   {`下一手 ${session.pendingRules.name}`}
                 </ThemedText>
               ) : null}
-              {renderCompass(ipadTileWidth, ipadTileHeight, ipadCompassMaxWidth, false)}
+              {renderCompass(ipadTileWidth, ipadTileHeight, ipadCompassMaxWidth)}
             </View>
             <View style={[styles.ipadRightRail, { width: ipadRailWidth }]}>
               <View style={styles.ipadRailCard}>
@@ -777,6 +767,11 @@ export default function SessionScreen() {
                   onPress={() => setPanel("fresh")}
                   style={styles.tableShortcut}
                 />
+                <Action
+                  label="未入座"
+                  onPress={() => setReservesOpen(true)}
+                  style={styles.tableShortcut}
+                />
               </View>
               <ThemedText type="small" themeColor="textSecondary">
                 {`${formatStartDate(session.startedAt)} · 第 ${session.handCount} 手 · ${sessionStatusLabel(session.status)}`}
@@ -790,7 +785,7 @@ export default function SessionScreen() {
                   {`下一手 ${session.pendingRules.name}`}
                 </ThemedText>
               ) : null}
-              {renderCompass(tileWidth, tileHeight, compassMaxWidth, true)}
+              {renderCompass(tileWidth, tileHeight, compassMaxWidth)}
               {session.status === "paused" ? (
                 <Action
                   label="繼續牌局"
@@ -1194,8 +1189,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     gap: 8,
   },
-  tableShortcuts: { flexDirection: "row", alignItems: "stretch", gap: 8 },
-  tableShortcut: { flex: 1 },
+  tableShortcuts: { flexDirection: "row", alignItems: "stretch", gap: 6 },
+  tableShortcut: { flex: 1, paddingHorizontal: 6 },
   content: {
     width: "100%",
     maxWidth: 720,
@@ -1314,17 +1309,6 @@ const styles = StyleSheet.create({
   },
   compass: { width: "100%", alignSelf: "center", gap: 12 },
   compassEnd: { alignItems: "center" },
-  compassSouth: { alignItems: "center", position: "relative" },
-  reserveSlot: {
-    position: "absolute",
-    right: 0,
-    top: 0,
-    bottom: 0,
-    width: "28%",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  reserveButton: { width: "100%", minHeight: 48, paddingHorizontal: 8 },
   compassMiddle: {
     flexDirection: "row",
     justifyContent: "space-between",
