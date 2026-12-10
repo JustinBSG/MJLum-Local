@@ -160,7 +160,14 @@ export const StatisticsSummary = memo(function StatisticsSummary({
   session: Session;
 }) {
   const { isWideLandscape } = useIPadLayout();
-  const [detail, setDetail] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
+  const toggleExpanded = (id: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const rows = useMemo(() => rosterStatistics(session), [session]);
   const avatarById = useMemo(
     () => new Map(session.players.map((player) => [player.id, player.avatar])),
@@ -172,6 +179,7 @@ export const StatisticsSummary = memo(function StatisticsSummary({
   );
   const renderPlayerCard = (row: (typeof rows)[number]) => {
     const avatar = avatarById.get(row.playerId);
+    const isOpen = expanded.has(row.playerId);
     return (
       <View style={s.card} key={row.playerId}>
         <View style={s.line}>
@@ -208,13 +216,11 @@ export const StatisticsSummary = memo(function StatisticsSummary({
           </View>
         ) : null}
         <Action
-          label={detail === row.playerId ? "收起詳細統計" : "查看詳細統計"}
-          selected={detail === row.playerId}
-          onPress={() =>
-            setDetail(detail === row.playerId ? null : row.playerId)
-          }
+          label={isOpen ? "收起詳細統計" : "查看詳細統計"}
+          selected={isOpen}
+          onPress={() => toggleExpanded(row.playerId)}
         />
-        {detail === row.playerId ? (
+        {isOpen ? (
           <>
             {[
               [
