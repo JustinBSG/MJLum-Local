@@ -1,5 +1,6 @@
 import { useRef, useState, useEffect, useMemo } from "react";
 import { PanResponder, Pressable, View, StyleSheet } from "react-native";
+import { GlassSurface } from "./glass-surface";
 import { ThemedText } from "./themed-text";
 import { palette } from "./table-ui";
 export function FanRange({
@@ -73,19 +74,26 @@ export function FanRange({
       <ThemedText type="small" themeColor="textSecondary">
         拖動兩端圓點，設定可選番數範圍。
       </ThemedText>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`顯示更高番數，目前滑桿範圍0至${limit}番`}
-        onPress={() => setExtent(limit + 13)}
-        style={({ pressed }) => [
-          s.moreButton,
-          pressed && { opacity: 0.72 },
-        ]}
+      <GlassSurface
+        isInteractive
+        elevated={false}
+        tintColor={palette.selected}
+        style={s.moreButtonGlass}
       >
-        <ThemedText type="small" style={{ color: palette.primary, fontWeight: "600" }}>
-          顯示更高番數
-        </ThemedText>
-      </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`顯示更高番數，目前滑桿範圍0至${limit}番`}
+          onPress={() => setExtent(limit + 13)}
+          style={({ pressed }) => [
+            s.moreButton,
+            pressed && { opacity: 0.72 },
+          ]}
+        >
+          <ThemedText type="small" style={{ color: palette.primary, fontWeight: "600" }}>
+            顯示更高番數
+          </ThemedText>
+        </Pressable>
+      </GlassSurface>
     </View>
   );
 }
@@ -201,12 +209,14 @@ const s = StyleSheet.create({
     backgroundColor: palette.surface,
     boxShadow: "0 2px 8px rgba(0, 0, 0, 0.20)",
   },
+  moreButtonGlass: {
+    alignSelf: "flex-start",
+    borderRadius: 999,
+  },
   moreButton: {
     minHeight: 44,
-    alignSelf: "flex-start",
     justifyContent: "center",
-    borderRadius: 999,
     paddingHorizontal: 14,
-    backgroundColor: palette.selected,
+    borderRadius: 999,
   },
 });

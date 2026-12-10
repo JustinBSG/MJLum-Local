@@ -4,6 +4,7 @@ import { Settings2 } from "lucide-react-native";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
+import { GlassPillButton, GlassSurface } from "@/components/glass-surface";
 import { PlayerAvatar, PlayerLogoPicker } from "@/components/player-avatar";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
@@ -235,21 +236,11 @@ export default function SeatScreen() {
                 </ThemedText>
               </View>
             </View>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="選擇玩法"
-              accessibilityLanguage={APP_LOCALE}
+            <GlassPillButton
+              label="選擇玩法"
+              icon={Settings2}
               onPress={() => router.push("/rules/hong-kong" as Href)}
-              style={({ pressed }) => [
-                styles.changeRuleButton,
-                pressed && { opacity: 0.75 },
-              ]}
-            >
-              <Settings2 size={16} color={palette.primary} aria-hidden />
-              <ThemedText type="smallBold" style={styles.changeRuleText}>
-                選擇玩法
-              </ThemedText>
-            </Pressable>
+            />
           </View>
           {missingHighFans(rules).length > 0 ? (
             <ThemedText
@@ -415,20 +406,27 @@ function SeatField({
         </Pressable>
       </View>
       <View style={styles.inputRow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`座位${index + 1}揀選頭像`}
-          accessibilityLanguage={APP_LOCALE}
-          accessibilityState={{ expanded: pickerOpen }}
-          onPress={onTogglePicker}
-          style={({ pressed }) => [
-            styles.avatarButton,
-            pickerOpen && styles.avatarButtonActive,
-            pressed && { opacity: 0.75 },
-          ]}
+        <GlassSurface
+          isInteractive
+          elevated={false}
+          tintColor={pickerOpen ? palette.selected : undefined}
+          fallbackStyle={pickerOpen ? undefined : styles.avatarFallback}
+          style={[styles.avatarButton, pickerOpen && styles.avatarButtonActive]}
         >
-          <PlayerAvatar avatar={avatar} size={42} />
-        </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`座位${index + 1}揀選頭像`}
+            accessibilityLanguage={APP_LOCALE}
+            accessibilityState={{ expanded: pickerOpen }}
+            onPress={onTogglePicker}
+            style={({ pressed }) => [
+              styles.avatarPressable,
+              pressed && { opacity: 0.75 },
+            ]}
+          >
+            <PlayerAvatar avatar={avatar} size={42} />
+          </Pressable>
+        </GlassSurface>
         <TextInput
           accessibilityLabel={`座位${index + 1}玩家名稱`}
           accessibilityLanguage={APP_LOCALE}
@@ -511,19 +509,6 @@ const styles = StyleSheet.create({
   ruleBadgeText: {
     color: palette.primary,
   },
-  changeRuleButton: {
-    minHeight: 40,
-    paddingHorizontal: 14,
-    borderRadius: 999,
-    backgroundColor: palette.surface,
-    boxShadow: "0 1px 6px rgba(0, 0, 0, 0.05)",
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  changeRuleText: {
-    color: palette.primary,
-  },
   seat: {
     gap: 12,
     padding: 16,
@@ -556,15 +541,19 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 14,
     borderCurve: "continuous",
-    backgroundColor: palette.grouped,
     borderWidth: 1.5,
     borderColor: "transparent",
-    alignItems: "center",
-    justifyContent: "center",
+  },
+  avatarFallback: {
+    backgroundColor: palette.grouped,
   },
   avatarButtonActive: {
-    backgroundColor: palette.selected,
     borderColor: palette.primary,
+  },
+  avatarPressable: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
   input: {
     minHeight: 48,

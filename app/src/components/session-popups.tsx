@@ -78,6 +78,7 @@ import {
   voidSession,
 } from "@/session/session";
 import type { Player, Session } from "@/session/types";
+import { GlassSurface } from "./glass-surface";
 import { NumberField as TextInput } from "./number-field";
 import { PlayerAvatar, PlayerLogoPicker } from "./player-avatar";
 import { Action, palette } from "./table-ui";
@@ -333,6 +334,53 @@ function PopupShell({
   );
 }
 
+function GlassChip({
+  selected,
+  editing = false,
+  accessibilityLabel,
+  onPress,
+  style,
+  innerStyle,
+  children,
+}: {
+  selected: boolean;
+  editing?: boolean;
+  accessibilityLabel: string;
+  onPress: () => void;
+  style?: StyleProp<ViewStyle>;
+  innerStyle?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  return (
+    <GlassSurface
+      isInteractive
+      elevated={false}
+      tintColor={selected ? palette.selected : undefined}
+      fallbackStyle={selected ? undefined : s.glassChipFallback}
+      style={[
+        s.chipGlass,
+        style,
+        selected && s.chipSelected,
+        editing && s.chipEditing,
+      ]}
+    >
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={{ selected }}
+        onPress={onPress}
+        style={({ pressed }) => [
+          s.chipInner,
+          innerStyle,
+          pressed && { opacity: 0.72 },
+        ]}
+      >
+        {children}
+      </Pressable>
+    </GlassSurface>
+  );
+}
+
 function PlayerChip({
   avatar,
   meta,
@@ -354,62 +402,69 @@ function PlayerChip({
 }) {
   const sign = balance !== undefined ? scoreSign(balance) : 0;
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={accessibilityLabel}
-      accessibilityState={{ selected }}
-      onPress={onPress}
-      style={({ pressed }) => [
-        s.seatChip,
-        selected && s.chipSelected,
-        pressed && { opacity: 0.75 },
-      ]}
+    <GlassSurface
+      isInteractive
+      elevated={false}
+      tintColor={selected ? palette.selected : undefined}
+      fallbackStyle={selected ? undefined : s.glassChipFallback}
+      style={[s.seatChipGlass, selected && s.chipSelected]}
     >
-      <View style={s.seatMeta}>
-        <ThemedText numberOfLines={1} style={s.seatMetaText}>
-          {meta}
-        </ThemedText>
-        {tag ? (
-          <View
-            style={
-              tag.tone === "active"
-                ? [s.miniBadge, s.miniBadgeActive]
-                : tag.tone === "removable"
-                  ? s.removableTag
-                  : s.dealerTag
-            }
-          >
-            <ThemedText
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityState={{ selected }}
+        onPress={onPress}
+        style={({ pressed }) => [
+          s.seatChipInner,
+          pressed && { opacity: 0.72 },
+        ]}
+      >
+        <View style={s.seatMeta}>
+          <ThemedText numberOfLines={1} style={s.seatMetaText}>
+            {meta}
+          </ThemedText>
+          {tag ? (
+            <View
               style={
                 tag.tone === "active"
-                  ? [s.miniBadgeText, { color: "#FFFFFF" }]
+                  ? [s.miniBadge, s.miniBadgeActive]
                   : tag.tone === "removable"
-                    ? s.removableTagText
-                    : s.dealerTagText
+                    ? s.removableTag
+                    : s.dealerTag
               }
             >
-              {tag.label}
+              <ThemedText
+                style={
+                  tag.tone === "active"
+                    ? [s.miniBadgeText, { color: "#FFFFFF" }]
+                    : tag.tone === "removable"
+                      ? s.removableTagText
+                      : s.dealerTagText
+                }
+              >
+                {tag.label}
+              </ThemedText>
+            </View>
+          ) : null}
+        </View>
+        <View style={s.seatMain}>
+          <View style={s.seatIdentity}>
+            {avatar ? <PlayerAvatar avatar={avatar} size={22} /> : null}
+            <ThemedText
+              numberOfLines={1}
+              style={[s.chipText, selected && s.chipTextSelected]}
+            >
+              {name}
             </ThemedText>
           </View>
-        ) : null}
-      </View>
-      <View style={s.seatMain}>
-        <View style={s.seatIdentity}>
-          {avatar ? <PlayerAvatar avatar={avatar} size={22} /> : null}
-          <ThemedText
-            numberOfLines={1}
-            style={[s.chipText, selected && s.chipTextSelected]}
-          >
-            {name}
-          </ThemedText>
+          {balance !== undefined ? (
+            <ThemedText style={[s.balanceText, { color: balanceColor(sign) }]}>
+              {formatBalance(balance)}
+            </ThemedText>
+          ) : null}
         </View>
-        {balance !== undefined ? (
-          <ThemedText style={[s.balanceText, { color: balanceColor(sign) }]}>
-            {formatBalance(balance)}
-          </ThemedText>
-        ) : null}
-      </View>
-    </Pressable>
+      </Pressable>
+    </GlassSurface>
   );
 }
 
@@ -493,24 +548,34 @@ function FanChipGrid({
         .map((row) => {
           const active = selectedFan === row.fan;
           return (
-            <Pressable
+            <GlassSurface
               key={row.fan}
-              disabled={disabled}
-              accessibilityRole="button"
-              accessibilityLabel={`${row.fan}番`}
-              accessibilityState={{ selected: active, disabled }}
-              onPress={() => onSelect(row.fan)}
-              style={({ pressed }) => [
-                s.fanChip,
+              isInteractive={!disabled}
+              elevated={false}
+              tintColor={active ? palette.selected : undefined}
+              fallbackStyle={active ? undefined : s.glassChipFallback}
+              style={[
+                s.fanChipGlass,
                 active && s.chipSelected,
                 disabled && { opacity: 0.45 },
-                pressed && !disabled && { opacity: 0.75 },
               ]}
             >
-              <ThemedText style={[s.fanText, active && s.chipTextSelected]}>
-                {`${row.fan}番`}
-              </ThemedText>
-            </Pressable>
+              <Pressable
+                disabled={disabled}
+                accessibilityRole="button"
+                accessibilityLabel={`${row.fan}番`}
+                accessibilityState={{ selected: active, disabled }}
+                onPress={() => onSelect(row.fan)}
+                style={({ pressed }) => [
+                  s.fanChipInner,
+                  pressed && !disabled && { opacity: 0.72 },
+                ]}
+              >
+                <ThemedText style={[s.fanText, active && s.chipTextSelected]}>
+                  {`${row.fan}番`}
+                </ThemedText>
+              </Pressable>
+            </GlassSurface>
           );
         })}
     </View>
@@ -803,19 +868,13 @@ export function WinPopup({
           const editingThis = multi && player.id === selectedWinnerId;
           const multiFan = multi ? fans[player.id] : undefined;
           return (
-            <Pressable
+            <GlassChip
               key={player.id}
-              accessibilityRole="button"
+              selected={chosen}
+              editing={editingThis}
               accessibilityLabel={editingThis ? `${player.name} · 番數` : player.name}
-              accessibilityState={{ selected: chosen }}
               onPress={() => chooseWinner(player.id)}
-              style={({ pressed }) => [
-                s.chip,
-                isWideLandscape ? s.chipQuarter : s.chipHalf,
-                chosen && s.chipSelected,
-                editingThis && s.chipEditing,
-                pressed && { opacity: 0.75 },
-              ]}
+              style={isWideLandscape ? s.chipQuarter : s.chipHalf}
             >
               <PlayerAvatar avatar={player.avatar} size={24} />
               <ThemedText
@@ -833,7 +892,7 @@ export function WinPopup({
                   </ThemedText>
                 </View>
               ) : null}
-            </Pressable>
+            </GlassChip>
           );
         })}
       </View>
@@ -880,17 +939,11 @@ export function WinPopup({
     <SectionCard title="3 · 自摸 / 出銃">
       <View style={s.optionGrid}>
         {multi || discarderPaysSelfDraw || discarderPaysLoss ? null : (
-          <Pressable
-            accessibilityRole="button"
+          <GlassChip
+            selected={payer === "self-draw"}
             accessibilityLabel="自摸"
-            accessibilityState={{ selected: payer === "self-draw" }}
             onPress={() => setPayer("self-draw")}
-            style={({ pressed }) => [
-              s.chip,
-              s.chipHalf,
-              payer === "self-draw" && s.chipSelected,
-              pressed && { opacity: 0.75 },
-            ]}
+            style={s.chipHalf}
           >
             <ThemedText
               numberOfLines={1}
@@ -898,7 +951,7 @@ export function WinPopup({
             >
               自摸
             </ThemedText>
-          </Pressable>
+          </GlassChip>
         )}
         {session.seats.map((seat) => {
           const player = session.players.find((item) => item.id === seat.playerId);
@@ -908,18 +961,12 @@ export function WinPopup({
           if (!player || blocked) return null;
           const active = payer === player.id;
           return (
-            <Pressable
+            <GlassChip
               key={`discard-${player.id}`}
-              accessibilityRole="button"
+              selected={active}
               accessibilityLabel={`出銃者 ${player.name}`}
-              accessibilityState={{ selected: active }}
               onPress={() => setPayer(player.id)}
-              style={({ pressed }) => [
-                s.chip,
-                s.chipHalf,
-                active && s.chipSelected,
-                pressed && { opacity: 0.75 },
-              ]}
+              style={s.chipHalf}
             >
               <PlayerAvatar avatar={player.avatar} size={22} />
               <ThemedText
@@ -928,7 +975,7 @@ export function WinPopup({
               >
                 {`出銃 · ${player.name}`}
               </ThemedText>
-            </Pressable>
+            </GlassChip>
           );
         })}
       </View>
@@ -1515,19 +1562,13 @@ export function SwapPopup({
           {reserves.map((player) => {
             const active = incomingId === player.id;
             return (
-              <Pressable
+              <GlassChip
                 key={player.id}
-                accessibilityRole="button"
+                selected={active}
                 accessibilityLabel={`後備玩家 ${player.name}`}
-                accessibilityState={{ selected: active }}
                 onPress={() => setIncomingId((current) => (current === player.id ? null : player.id))}
-                style={({ pressed }) => [
-                  s.chip,
-                  s.chipHalf,
-                  { justifyContent: "space-between" },
-                  active && s.chipSelected,
-                  pressed && { opacity: 0.75 },
-                ]}
+                style={s.chipHalf}
+                innerStyle={{ justifyContent: "space-between" }}
               >
                 <View style={s.seatIdentity}>
                   <PlayerAvatar avatar={player.avatar} size={24} />
@@ -1538,7 +1579,7 @@ export function SwapPopup({
                 <ThemedText style={[s.balanceText, { color: balanceColor(scoreSign(player.balance)) }]}>
                   {formatBalance(player.balance)}
                 </ThemedText>
-              </Pressable>
+              </GlassChip>
             );
           })}
         </View>
@@ -1562,20 +1603,27 @@ export function SwapPopup({
           </Pressable>
         </View>
         <View style={s.addRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="選擇新後備玩家頭像"
-            accessibilityLanguage={APP_LOCALE}
-            accessibilityState={{ expanded: reservePickerOpen }}
-            onPress={() => setReservePickerOpen((value) => !value)}
-            style={({ pressed }) => [
-              s.avatarButton,
-              reservePickerOpen && s.avatarButtonActive,
-              pressed && { opacity: 0.75 },
-            ]}
+          <GlassSurface
+            isInteractive
+            elevated={false}
+            tintColor={reservePickerOpen ? palette.selected : undefined}
+            fallbackStyle={reservePickerOpen ? undefined : s.glassChipFallback}
+            style={[s.avatarButton, reservePickerOpen && s.avatarButtonActive]}
           >
-            <PlayerAvatar avatar={activeReserveAvatar} size={38} />
-          </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="選擇新後備玩家頭像"
+              accessibilityLanguage={APP_LOCALE}
+              accessibilityState={{ expanded: reservePickerOpen }}
+              onPress={() => setReservePickerOpen((value) => !value)}
+              style={({ pressed }) => [
+                s.avatarInner,
+                pressed && { opacity: 0.72 },
+              ]}
+            >
+              <PlayerAvatar avatar={activeReserveAvatar} size={38} />
+            </Pressable>
+          </GlassSurface>
           <TextInput
             accessibilityLabel="新增未入座玩家名稱"
             accessibilityLanguage={APP_LOCALE}
@@ -1787,21 +1835,31 @@ export function RosterPopup({
           </ThemedText>
         </View>
         <View style={s.addRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="更改玩家頭像"
-            accessibilityLanguage={APP_LOCALE}
-            disabled={selectedPlayer === null}
-            onPress={() => setAvatarPickerOpen((value) => !value)}
-            style={({ pressed }) => [
+          <GlassSurface
+            isInteractive={selectedPlayer !== null}
+            elevated={false}
+            tintColor={avatarPickerOpen ? palette.selected : undefined}
+            fallbackStyle={avatarPickerOpen ? undefined : s.glassChipFallback}
+            style={[
               s.avatarButton,
               selectedPlayer === null && { opacity: 0.45 },
               avatarPickerOpen && s.avatarButtonActive,
-              pressed && { opacity: 0.75 },
             ]}
           >
-            <PlayerAvatar avatar={selectedPlayer?.avatar ?? "cat"} size={38} />
-          </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="更改玩家頭像"
+              accessibilityLanguage={APP_LOCALE}
+              disabled={selectedPlayer === null}
+              onPress={() => setAvatarPickerOpen((value) => !value)}
+              style={({ pressed }) => [
+                s.avatarInner,
+                pressed && selectedPlayer !== null && { opacity: 0.72 },
+              ]}
+            >
+              <PlayerAvatar avatar={selectedPlayer?.avatar ?? "cat"} size={38} />
+            </Pressable>
+          </GlassSurface>
           <TextInput
             accessibilityLabel="玩家名稱"
             accessibilityLanguage={APP_LOCALE}
@@ -2064,36 +2122,46 @@ export function RevisePopup({
             const isWin = winAction !== null;
             const active = entryId === entry.id;
             return (
-              <Pressable
+              <GlassSurface
                 key={entry.id}
-                disabled={!isWin}
-                accessibilityRole="button"
-                accessibilityLabel={entry.label}
-                accessibilityState={{ selected: active, disabled: !isWin }}
-                onPress={() => {
-                  setEntryId(entry.id);
-                  setFanText(winAction ? String(winAction.input.fan) : "");
-                  setError(null);
-                }}
-                style={({ pressed }) => [
-                  s.reviseRow,
+                isInteractive={isWin}
+                elevated={false}
+                tintColor={active ? palette.selected : undefined}
+                fallbackStyle={active ? undefined : s.glassChipFallback}
+                style={[
+                  s.reviseRowGlass,
                   active && s.chipSelected,
                   !isWin && s.reviseRowDisabled,
-                  pressed && isWin && { opacity: 0.75 },
                 ]}
               >
-                <ThemedText style={s.reviseIndexText}>{`#${entryNumber}`}</ThemedText>
-                <ThemedText
-                  numberOfLines={1}
-                  style={[s.chipText, active && s.chipTextSelected, { flex: 1 }]}
+                <Pressable
+                  disabled={!isWin}
+                  accessibilityRole="button"
+                  accessibilityLabel={entry.label}
+                  accessibilityState={{ selected: active, disabled: !isWin }}
+                  onPress={() => {
+                    setEntryId(entry.id);
+                    setFanText(winAction ? String(winAction.input.fan) : "");
+                    setError(null);
+                  }}
+                  style={({ pressed }) => [
+                    s.reviseRowInner,
+                    pressed && isWin && { opacity: 0.72 },
+                  ]}
                 >
-                  {entry.label}
-                </ThemedText>
-                <StatusPill
-                  label={winAction ? `${winAction.input.fan}番` : "不可改"}
-                  active={winAction !== null}
-                />
-              </Pressable>
+                  <ThemedText style={s.reviseIndexText}>{`#${entryNumber}`}</ThemedText>
+                  <ThemedText
+                    numberOfLines={1}
+                    style={[s.chipText, active && s.chipTextSelected, { flex: 1 }]}
+                  >
+                    {entry.label}
+                  </ThemedText>
+                  <StatusPill
+                    label={winAction ? `${winAction.input.fan}番` : "不可改"}
+                    active={winAction !== null}
+                  />
+                </Pressable>
+              </GlassSurface>
             );
           })}
         </ScrollView>
@@ -2555,30 +2623,36 @@ function ToolTile({
   onPress: () => void;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={({ pressed }) => [
-        s.toolTile,
-        disabled && s.toolTileDisabled,
-        pressed && !disabled && { opacity: 0.72 },
-      ]}
+    <GlassSurface
+      isInteractive={!disabled}
+      elevated={false}
+      fallbackStyle={s.glassChipFallback}
+      style={[s.toolTileGlass, disabled && s.toolTileDisabled]}
     >
-      <View style={[s.toolIcon, { backgroundColor: color }]}>
-        <Icon size={18} color="#FFFFFF" aria-hidden />
-      </View>
-      <View style={s.toolBody}>
-        <ThemedText numberOfLines={1} style={s.toolLabel}>
-          {title}
-        </ThemedText>
-        <ThemedText numberOfLines={1} style={s.toolSub}>
-          {subtitle}
-        </ThemedText>
-      </View>
-    </Pressable>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={title}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        onPress={onPress}
+        style={({ pressed }) => [
+          s.toolTileInner,
+          pressed && !disabled && { opacity: 0.72 },
+        ]}
+      >
+        <View style={[s.toolIcon, { backgroundColor: color }]}>
+          <Icon size={18} color="#FFFFFF" aria-hidden />
+        </View>
+        <View style={s.toolBody}>
+          <ThemedText numberOfLines={1} style={s.toolLabel}>
+            {title}
+          </ThemedText>
+          <ThemedText numberOfLines={1} style={s.toolSub}>
+            {subtitle}
+          </ThemedText>
+        </View>
+      </Pressable>
+    </GlassSurface>
   );
 }
 
@@ -2952,13 +3026,15 @@ const s = StyleSheet.create({
   half: { flex: 1 },
   playerGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   optionGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  chip: {
+  chipGlass: {
     minHeight: 46,
     borderRadius: 14,
     borderCurve: "continuous",
-    backgroundColor: palette.grouped,
     borderWidth: 1,
     borderColor: "transparent",
+  },
+  chipInner: {
+    flex: 1,
     paddingHorizontal: 12,
     paddingVertical: 8,
     flexDirection: "row",
@@ -2966,9 +3042,12 @@ const s = StyleSheet.create({
     justifyContent: "center",
     gap: 6,
   },
+  glassChipFallback: {
+    backgroundColor: palette.grouped,
+  },
   chipHalf: { flexBasis: "47%", flexGrow: 1 },
   chipQuarter: { flexBasis: "22%", flexGrow: 1 },
-  chipSelected: { backgroundColor: palette.selected, borderColor: palette.primary },
+  chipSelected: { borderColor: palette.primary },
   chipEditing: { borderWidth: 2 },
   chipText: {
     fontSize: 15,
@@ -2992,16 +3071,18 @@ const s = StyleSheet.create({
     color: palette.primary,
   },
   fanGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  fanChip: {
+  fanChipGlass: {
     minWidth: 64,
     minHeight: 42,
     flexBasis: "17%",
     flexGrow: 1,
     borderRadius: 12,
     borderCurve: "continuous",
-    backgroundColor: palette.grouped,
     borderWidth: 1,
     borderColor: "transparent",
+  },
+  fanChipInner: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
     paddingHorizontal: 8,
@@ -3060,15 +3141,17 @@ const s = StyleSheet.create({
   },
   specialBody: { gap: 6 },
   footer: { flexDirection: "row", alignItems: "stretch", gap: 10 },
-  seatChip: {
+  seatChipGlass: {
     flexBasis: "47%",
     flexGrow: 1,
     minHeight: 62,
     borderRadius: 14,
     borderCurve: "continuous",
-    backgroundColor: palette.grouped,
     borderWidth: 1,
     borderColor: "transparent",
+  },
+  seatChipInner: {
+    flex: 1,
     paddingHorizontal: 12,
     paddingVertical: 10,
     gap: 4,
@@ -3141,15 +3224,16 @@ const s = StyleSheet.create({
     height: 46,
     borderRadius: 12,
     borderCurve: "continuous",
-    backgroundColor: palette.grouped,
     borderWidth: 1.5,
     borderColor: "transparent",
-    alignItems: "center",
-    justifyContent: "center",
   },
   avatarButtonActive: {
-    backgroundColor: palette.selected,
     borderColor: palette.primary,
+  },
+  avatarInner: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
   addInput: { flex: 1, minHeight: 46, fontSize: 16 },
   addButton: { minHeight: 46, paddingHorizontal: 14 },
@@ -3292,13 +3376,15 @@ const s = StyleSheet.create({
   reviseListScroll: { maxHeight: 240 },
   reviseListScrollLandscape: { maxHeight: 400 },
   reviseListContent: { gap: 8 },
-  reviseRow: {
+  reviseRowGlass: {
     minHeight: 48,
     borderRadius: 14,
     borderCurve: "continuous",
-    backgroundColor: palette.grouped,
     borderWidth: 1,
     borderColor: "transparent",
+  },
+  reviseRowInner: {
+    flex: 1,
     paddingHorizontal: 12,
     paddingVertical: 10,
     flexDirection: "row",
@@ -3324,13 +3410,15 @@ const s = StyleSheet.create({
   reviseDiffRight: { flexDirection: "row", alignItems: "baseline", gap: 6 },
   lifeActionGroup: { gap: 6 },
   toolGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  toolTile: {
+  toolTileGlass: {
     flexBasis: "47%",
     flexGrow: 1,
     minHeight: 72,
     borderRadius: 16,
     borderCurve: "continuous",
-    backgroundColor: palette.grouped,
+  },
+  toolTileInner: {
+    flex: 1,
     paddingHorizontal: 12,
     paddingVertical: 10,
     flexDirection: "row",

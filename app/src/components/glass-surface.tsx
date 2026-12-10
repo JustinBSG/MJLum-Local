@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   AccessibilityInfo,
   Pressable,
@@ -18,28 +18,47 @@ import { ChevronLeft, type LucideIcon } from "lucide-react-native";
 import { palette } from "@/constants/theme";
 import { ThemedText } from "./themed-text";
 
+let reduceTransparencySnapshot = false;
+let initializedGlassStore = false;
+const glassListeners = new Set<() => void>();
+
+function ensureGlassStore() {
+  if (initializedGlassStore) return;
+  initializedGlassStore = true;
+  AccessibilityInfo.isReduceTransparencyEnabled()
+    .then((enabled) => {
+      if (enabled !== reduceTransparencySnapshot) {
+        reduceTransparencySnapshot = enabled;
+        glassListeners.forEach((listener) => listener());
+      }
+    })
+    .catch(() => {});
+  AccessibilityInfo.addEventListener("reduceTransparencyChanged", (enabled) => {
+    if (enabled !== reduceTransparencySnapshot) {
+      reduceTransparencySnapshot = enabled;
+      glassListeners.forEach((listener) => listener());
+    }
+  });
+}
+
+function subscribeGlassStore(listener: () => void) {
+  ensureGlassStore();
+  glassListeners.add(listener);
+  return () => {
+    glassListeners.delete(listener);
+  };
+}
+
+function getReduceTransparencySnapshot() {
+  return reduceTransparencySnapshot;
+}
+
 export function useGlassAvailability() {
-  const [reduceTransparency, setReduceTransparency] = useState(false);
-
-  useEffect(() => {
-    let live = true;
-    AccessibilityInfo.isReduceTransparencyEnabled()
-      .then((enabled) => {
-        if (live) setReduceTransparency(enabled);
-      })
-      .catch(() => {});
-
-    const sub = AccessibilityInfo.addEventListener(
-      "reduceTransparencyChanged",
-      (enabled) => {
-        setReduceTransparency(enabled);
-      },
-    );
-    return () => {
-      live = false;
-      sub.remove();
-    };
-  }, []);
+  const reduceTransparency = useSyncExternalStore(
+    subscribeGlassStore,
+    getReduceTransparencySnapshot,
+    getReduceTransparencySnapshot,
+  );
 
   const canUseGlass =
     isLiquidGlassAvailable() && isGlassEffectAPIAvailable() && !reduceTransparency;
