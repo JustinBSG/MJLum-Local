@@ -49,6 +49,7 @@ import {
   scoreSign,
   SplitPoolPopup,
   SwapPopup,
+  ToolsPopup,
   WinPopup,
 } from "@/components/session-popups";
 import {
@@ -126,6 +127,8 @@ const WIDE_POPUP_KEYS = new Set<string>([
   "rules",
   "adjust",
   "roster",
+  "dealer",
+  "more",
   "revise",
   "life",
 ]);
@@ -818,37 +821,20 @@ export default function SessionScreen() {
           popupKey = "more";
           onClosePopup = () => setMore(false);
           popupBody = (
-            <>
-              <ThemedText type="subtitle">牌桌工具</ThemedText>
-              <View style={styles.row}>
-                <Choice label="牌局設定" onPress={() => setPanel("rules")} selected={false} />
-                <Choice label="調分" onPress={() => setPanel("adjust")} selected={false} />
-                <Choice label="玩家" onPress={() => setPanel("roster")} selected={false} />
-                <Choice label="還原分數" onPress={() => setPanel("undo")} selected={false} />
-                {session.redo.length > 0 ? (
-                  <Choice
-                    label="重做"
-                    onPress={() => {
-                      setMore(false);
-                      void persist(redoLatest(session));
-                    }}
-                    selected={false}
-                  />
-                ) : null}
-                <Choice label="修改記錄" onPress={() => setPanel("revise")} selected={false} />
-                <Choice label="牌局" onPress={() => setPanel("life")} selected={false} />
-                <Choice label="擲骰" onPress={() => setPanel("dice")} selected={false} />
-                <Choice
-                  label="分享賽果"
-                  onPress={() => {
-                    setMore(false);
-                    setShareOpen(true);
-                  }}
-                  selected={false}
-                />
-              </View>
-              <Action label="關閉" onPress={() => setMore(false)} />
-            </>
+            <ToolsPopup
+              session={session}
+              isWideLandscape={isWideLandscape}
+              onSelectPanel={setPanel}
+              onRedo={() => {
+                setMore(false);
+                void persist(redoLatest(session));
+              }}
+              onShare={() => {
+                setMore(false);
+                setShareOpen(true);
+              }}
+              onClose={() => setMore(false)}
+            />
           );
         } else if (shareOpen) {
           popupKey = "share";
@@ -979,6 +965,7 @@ export default function SessionScreen() {
           popupBody = (
             <DealerPopup
               session={session}
+              isWideLandscape={isWideLandscape}
               onPersist={persistAndClose}
               onClose={() => setPanel(null)}
             />

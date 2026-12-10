@@ -24,8 +24,17 @@ import {
   CheckCircle2,
   ChevronDown,
   ChevronUp,
+  Dices,
+  Flag,
   Pause,
+  PencilLine,
   Plus,
+  Redo2,
+  Settings2,
+  Share2,
+  SlidersHorizontal,
+  Undo2,
+  Users,
   type LucideIcon,
 } from "lucide-react-native";
 
@@ -53,7 +62,9 @@ import {
   compassWindForSeat,
   completeSession,
   formatBalance,
+  formatDealerBadge,
   formatStartDate,
+  formatWind,
   nextDealerId,
   pauseSession,
   removePlayer,
@@ -2270,10 +2281,12 @@ export function SplitPoolPopup({
 
 export function DealerPopup({
   session,
+  isWideLandscape,
   onPersist,
   onClose,
 }: {
   session: Session;
+  isWideLandscape: boolean;
   onPersist: (next: Session) => Promise<void>;
   onClose: () => void;
 }) {
@@ -2283,23 +2296,56 @@ export function DealerPopup({
   const [resetConsecutive, setResetConsecutive] = useState(true);
   const [restartWind, setRestartWind] = useState(false);
 
-  return (
-    <View style={s.panel}>
-      <ThemedText type="subtitle" accessibilityLanguage={APP_LOCALE}>
-        莊家設定
-      </ThemedText>
-      {session.seats.map((seat) => {
-        const player = session.players.find((item) => item.id === seat.playerId);
-        if (!player) return null;
-        return (
-          <Choice
-            key={player.id}
-            label={player.name}
-            onPress={() => setDealerId(player.id)}
-            selected={dealerId === player.id}
-          />
-        );
-      })}
+  const currentDealer = session.dealerId
+    ? (session.players.find((player) => player.id === session.dealerId) ?? null)
+    : null;
+  const selectedDealer = dealerId
+    ? (session.players.find((player) => player.id === dealerId) ?? null)
+    : null;
+  const selectedSeat = dealerId
+    ? (session.seats.find((seat) => seat.playerId === dealerId) ?? null)
+    : null;
+  const selectedWind = selectedSeat ? compassWindForSeat(session, selectedSeat.index) : null;
+  const dealerChanged = dealerId !== null && dealerId !== session.dealerId;
+  const hasChanges = dealerChanged || resetConsecutive || restartWind;
+  const currentWindLabel = formatWind(session.roundWind, session.seatWind);
+
+  const playerCard = (
+    <SectionCard
+      title="1 · 選擇莊家"
+      badge={
+        <StatusPill
+          label={selectedDealer ? `已揀 ${selectedDealer.name}` : "請揀玩家"}
+          active={selectedDealer !== null}
+        />
+      }
+    >
+      <View style={s.playerGrid}>
+        {session.seats.map((seat) => {
+          const player = session.players.find((item) => item.id === seat.playerId);
+          if (!player) return null;
+          const wind = compassWindForSeat(session, seat.index);
+          const isCurrent = player.id === session.dealerId;
+          return (
+            <PlayerChip
+              key={player.id}
+              avatar={player.avatar}
+              meta={`${wind ? `${compassLabel(wind)} · ` : ""}座位 ${seat.index + 1}`}
+              name={player.name}
+              balance={player.balance}
+              tag={isCurrent ? { label: "現莊", tone: "dealer" } : undefined}
+              selected={dealerId === player.id}
+              accessibilityLabel={`${wind ? `${compassLabel(wind)} ` : ""}${player.name}${isCurrent ? "，現莊" : ""}`}
+              onPress={() => setDealerId(player.id)}
+            />
+          );
+        })}
+      </View>
+    </SectionCard>
+  );
+
+  const optionsCard = (
+    <SectionCard title="2 · 連莊與圈風">
       <Choice
         label={`重置連莊數 ${resetConsecutive ? "開" : "關"}`}
         onPress={() => setResetConsecutive((value) => !value)}
@@ -2310,19 +2356,229 @@ export function DealerPopup({
         onPress={() => setRestartWind((value) => !value)}
         selected={restartWind}
       />
-      <View style={s.decision}>
-        <Choice
-          label="確定"
-          onPress={() => {
-            if (!dealerId) return;
-            void onPersist(selectDealer(session, dealerId, resetConsecutive, restartWind));
-          }}
-          selected={false}
-          style={s.half}
-        />
-        <Choice label="取消" onPress={onClose} selected={false} style={s.half} />
+      <ThemedText type="small" themeColor="textSecondary">
+        {resetConsecutive
+          ? "重置後將由新莊家重新計算連莊。"
+          : "保留現時連莊累計標記。"}
+      </ThemedText>
+    </SectionCard>
+  );
+
+  const previewCard = (
+    <SectionCard
+      title="設定預覽"
+      preview
+      liveRegion="polite"
+      badge={<StatusPill label={hasChanges ? "套用變更" : "維持現狀"} active={hasChanges} />}
+    >
+      <TransferPreview
+        leftLabel="現時莊家"
+        leftValue={currentDealer?.name ?? "未設定"}
+        leftFilled={currentDealer !== null}
+        rightLabel={selectedWind ? `新莊家 · ${compassLabel(selectedWind)}` : "新莊家"}
+        rightValue={selectedDealer?.name ?? "未選擇"}
+        rightFilled={selectedDealer !== null}
+        ready={selectedDealer !== null}
+      />
+      <View style={s.metricGrid}>
+        <View style={s.metricBox}>
+          <ThemedText style={s.metricLabel}>連莊狀態</ThemedText>
+          <ThemedText style={s.metricValue}>
+            {resetConsecutive ? "重置（莊）" : formatDealerBadge(session.dealerMark)}
+          </ThemedText>
+        </View>
+        <View style={s.metricBox}>
+          <ThemedText style={s.metricLabel}>圈風進度</ThemedText>
+          <ThemedText style={s.metricValue}>
+            {restartWind ? "重置為東圈東風" : currentWindLabel}
+          </ThemedText>
+        </View>
       </View>
-    </View>
+    </SectionCard>
+  );
+
+  return (
+    <PopupShell
+      title="莊家設定"
+      subtitle="揀選新莊家並決定連莊同圈風設定"
+      badge={currentDealer ? `現莊 · ${currentDealer.name}` : "未設莊家"}
+      isWideLandscape={isWideLandscape}
+      leftStyle={s.equalCol}
+      rightStyle={s.equalCol}
+      left={playerCard}
+      right={<>{optionsCard}{previewCard}</>}
+      stack={<>{playerCard}{optionsCard}{previewCard}</>}
+      footer={
+        <>
+          <Action label="取消" onPress={onClose} style={{ flex: 1 }} />
+          <Action
+            label="確認設定"
+            primary
+            disabled={!dealerId}
+            style={{ flex: 1 }}
+            onPress={() => {
+              if (!dealerId) return;
+              void onPersist(selectDealer(session, dealerId, resetConsecutive, restartWind));
+            }}
+          />
+        </>
+      }
+    />
+  );
+}
+
+type ToolPanelTarget = "rules" | "adjust" | "roster" | "undo" | "revise" | "life" | "dice";
+
+export function ToolsPopup({
+  session,
+  isWideLandscape,
+  onSelectPanel,
+  onRedo,
+  onShare,
+  onClose,
+}: {
+  session: Session;
+  isWideLandscape: boolean;
+  onSelectPanel: (panel: ToolPanelTarget) => void;
+  onRedo: () => void;
+  onShare: () => void;
+  onClose: () => void;
+}) {
+  const manageCard = (
+    <SectionCard title="牌局與玩家">
+      <View style={s.toolGrid}>
+        <ToolTile
+          title="牌局設定"
+          subtitle="規則與番數"
+          icon={Settings2}
+          color={palette.primary}
+          onPress={() => onSelectPanel("rules")}
+        />
+        <ToolTile
+          title="玩家管理"
+          subtitle="改名、頭像與換位"
+          icon={Users}
+          color={palette.indigo}
+          onPress={() => onSelectPanel("roster")}
+        />
+        <ToolTile
+          title="調分"
+          subtitle="手動加減分數"
+          icon={SlidersHorizontal}
+          color="#30B0C7"
+          onPress={() => onSelectPanel("adjust")}
+        />
+        <ToolTile
+          title="牌局管理"
+          subtitle="暫停、完成或作廢"
+          icon={Flag}
+          color={palette.orange}
+          onPress={() => onSelectPanel("life")}
+        />
+      </View>
+    </SectionCard>
+  );
+
+  const utilityCard = (
+    <SectionCard title="記錄與工具">
+      <View style={s.toolGrid}>
+        <ToolTile
+          title="修改記錄"
+          subtitle="修正已記番數"
+          icon={PencilLine}
+          color="#AF52DE"
+          onPress={() => onSelectPanel("revise")}
+        />
+        <ToolTile
+          title="還原分數"
+          subtitle={session.ledger.length > 0 ? "撤銷上一筆記錄" : "未有可還原記錄"}
+          icon={Undo2}
+          color={palette.negative}
+          disabled={session.ledger.length === 0}
+          onPress={() => onSelectPanel("undo")}
+        />
+        {session.redo.length > 0 ? (
+          <ToolTile
+            title="重做"
+            subtitle="恢復已還原記錄"
+            icon={Redo2}
+            color={palette.primary}
+            onPress={onRedo}
+          />
+        ) : null}
+        <ToolTile
+          title="擲骰"
+          subtitle="隨機擲 1–9 粒骰"
+          icon={Dices}
+          color={palette.positive}
+          onPress={() => onSelectPanel("dice")}
+        />
+        <ToolTile
+          title="分享賽果"
+          subtitle="匯出賽果圖卡"
+          icon={Share2}
+          color={palette.primary}
+          onPress={onShare}
+        />
+      </View>
+    </SectionCard>
+  );
+
+  return (
+    <PopupShell
+      title="牌桌工具"
+      subtitle="管理牌局設定、記錄修改與輔助功能"
+      badge={`第 ${session.handCount} 手`}
+      isWideLandscape={isWideLandscape}
+      leftStyle={s.equalCol}
+      rightStyle={s.equalCol}
+      left={manageCard}
+      right={utilityCard}
+      footer={<Action label="關閉" onPress={onClose} style={{ flex: 1 }} />}
+    />
+  );
+}
+
+function ToolTile({
+  title,
+  subtitle,
+  icon: Icon,
+  color,
+  disabled = false,
+  onPress,
+}: {
+  title: string;
+  subtitle: string;
+  icon: LucideIcon;
+  color: string;
+  disabled?: boolean;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={({ pressed }) => [
+        s.toolTile,
+        disabled && s.toolTileDisabled,
+        pressed && !disabled && { opacity: 0.72 },
+      ]}
+    >
+      <View style={[s.toolIcon, { backgroundColor: color }]}>
+        <Icon size={18} color="#FFFFFF" aria-hidden />
+      </View>
+      <View style={s.toolBody}>
+        <ThemedText numberOfLines={1} style={s.toolLabel}>
+          {title}
+        </ThemedText>
+        <ThemedText numberOfLines={1} style={s.toolSub}>
+          {subtitle}
+        </ThemedText>
+      </View>
+    </Pressable>
   );
 }
 
@@ -3067,5 +3323,31 @@ const s = StyleSheet.create({
   },
   reviseDiffRight: { flexDirection: "row", alignItems: "baseline", gap: 6 },
   lifeActionGroup: { gap: 6 },
+  toolGrid: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  toolTile: {
+    flexBasis: "47%",
+    flexGrow: 1,
+    minHeight: 72,
+    borderRadius: 16,
+    borderCurve: "continuous",
+    backgroundColor: palette.grouped,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  toolTileDisabled: { opacity: 0.45 },
+  toolIcon: {
+    width: 34,
+    height: 34,
+    borderRadius: 10,
+    borderCurve: "continuous",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  toolBody: { flex: 1, minWidth: 0, gap: 2 },
+  toolLabel: { fontSize: 15, lineHeight: 20, fontWeight: "700", color: palette.ink },
+  toolSub: { fontSize: 12, lineHeight: 16, color: palette.muted },
 });
 
