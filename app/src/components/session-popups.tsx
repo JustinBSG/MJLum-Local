@@ -1081,7 +1081,7 @@ export function WinPopup({
             onPress={() => {
               void confirm();
             }}
-            style={{ flex: 1.5 }}
+            style={{ flex: 1 }}
           />
         </>
       }
@@ -1233,7 +1233,7 @@ export function RulesPopup({
             label="改下一手玩法"
             primary
             onPress={onChangeNextRules}
-            style={{ flex: 1.5 }}
+            style={{ flex: 1 }}
           />
         </>
       }
@@ -1406,7 +1406,7 @@ export function AdjustPopup({
               void confirm();
             }}
             disabled={!adjustReady}
-            style={{ flex: 1.5 }}
+            style={{ flex: 1 }}
           />
         </>
       }
@@ -1663,7 +1663,7 @@ export function SwapPopup({
               void confirmSwap();
             }}
             disabled={!swapReady}
-            style={{ flex: 1.5 }}
+            style={{ flex: 1 }}
           />
         </>
       }
@@ -1819,7 +1819,7 @@ export function RosterPopup({
             label="改名"
             primary
             disabled={!canRename}
-            style={{ flex: 1.3 }}
+            style={{ flex: 1 }}
             onPress={() => {
               if (!playerId) return;
               const next = renamePlayer(session, playerId, name);
@@ -2212,7 +2212,7 @@ export function RevisePopup({
               void confirm();
             }}
             disabled={!reviseReady}
-            style={{ flex: 1.5 }}
+            style={{ flex: 1 }}
           />
         </>
       }

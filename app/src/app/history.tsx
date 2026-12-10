@@ -289,7 +289,7 @@ export default function HistoryScreen() {
                 onPress={() => {
                   void resume(selected);
                 }}
-                style={{ flex: 1.4 }}
+                style={{ flex: 1 }}
               />
             )}
             <Action
