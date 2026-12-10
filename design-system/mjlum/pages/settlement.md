@@ -2,12 +2,12 @@
 
 Overrides to ../MASTER.md for the physical-table Expo / React Native app.
 
-- Keep Minimalism / Soft UI Evolution, 4/8-point spacing, navy primary #1E3A8A, background #F8FAFC, white surfaces.
-- User-requested override: no purple CTA; use navy with white text. Ink #17243B, muted #475569, border #CBD5E1. Positive #166534, negative #B42318, always show signs and text.
-- Use platform sans-serif with Hong Kong Traditional Chinese fallback, not Playfair Display. Body 16/24, headings 24/34, balances 36/44 with tabular numbers.
-- Mobile tool layout, not FAQ/marketing layout. No search requirement for a four-person scoreboard.
-- Touch controls ≥52 units, gap ≥8, visible 3-unit focus ring, explicit selected state, safe areas and scrolling.
-- Lucide SVG; no emoji, gradients, glass or decorative animation. Respect system reduced-motion preferences; dice rolling has a short functional animation.
+- Keep Apple iOS System & Liquid Glass styling: 4/8-point spacing, iOS blue primary `#007AFF` with white CTA text, grouped canvas `#F2F2F7`, elevated `#FFFFFF` surfaces.
+- Palette tokens: ink `#000000`, secondary `#6C6C70`, hairline separator `rgba(60, 60, 67, 0.14)`, selected `rgba(0, 122, 255, 0.12)`. Positive `#248A3D`, negative `#D70015`, always show signs or text.
+- Use platform sans-serif (`system-ui` / `ui-rounded` / `ui-monospace`) with Hong Kong Traditional Chinese fallback, tabular numbers, and system font scaling.
+- Mobile and landscape iPadOS physical-table tool layout, not FAQ/marketing layout. No search requirement for a four-person scoreboard.
+- Touch controls >= 48pt, uniform full-label capsule `Action` buttons without truncation, explicit selected/disabled states, safe areas, and responsive phone/iPad layouts.
+- Native Liquid Glass (`GlassSurface`, `GlassPillButton`) on interactive controls and drag-to-swap `SessionTabBar` with automatic reduced-transparency fallback; Lucide SVG icons and 18 built-in SVG animal player avatars (no raw emoji chrome or decorative animation).
 - Traditional Chinese (Hong Kong) UI only; use the pool label 彩池 for Jackpot UI.
 - Product source: docs/guide.md as designated by docs/README.md. docs/product.md links to that guide; docs/features.md records the implemented Version 1 / Release 1 UI.
 - Keep existing exact-score engine, local repositories, player attribution and statistics formulas. Settlement shows non-zero roster balances and unallocated pool; no transfer calculation or payment tracking.

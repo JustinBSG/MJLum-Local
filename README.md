@@ -19,13 +19,13 @@ See the [release notes](docs/releases/v1.3.0.md) for the release scope and valid
 
 ## Features
 
-- **Rules and score tables:** Hong Kong Mahjong presets, custom tables, configurable fan limits, payout settings, and a numeric keypad for amounts.
+- **Rules and score tables:** Hong Kong Mahjong presets, custom tables, side-by-side player-count (`四人麻雀` / `三人麻雀`) and payment-mode (`全銃` / `半銃`) choice rows, configurable fan limits, payout settings, a numeric keypad for amounts, and direct rule switching (`選擇玩法`) from player seating.
 - **Player management:** seats, 18 built-in animal player logos with unique selection during creation and editing, dealer selection, substitutions, seat swaps, and separate displays for seated and unseated players.
 - **Hand scoring:** select winners, fan values, and self-draw or discard outcomes; preview balance changes before recording. Supported special cases include multiple winners, half-discard payments, false-win penalties, and liability payments.
 - **Live scores and progress:** large balance displays, dealer indicators, prevailing-wind or hand-count views, and confirmation dialogs for draws and undo.
 - **History and settlement:** locally saved sessions, event and score tables, undo/redo, supported record edits, net balances, and unallocated Jackpot funds. Settlement does not generate transfer pairings.
-- **Statistics and utilities:** player counts and rates, titles, radar charts, and animated rolls of one to nine dice with reduced-motion support.
-- **Table-friendly interface:** large touch targets, responsive phone and landscape iPadOS layouts, a light theme, and an original Mahjong-tile mascot and loading screen.
+- **Statistics and utilities:** player counts and rates, titles, and animated rolls of one to nine dice with reduced-motion support.
+- **Table-friendly interface:** Apple Liquid Glass interactive buttons, chips, numeric keypad, avatar pickers, and navigation chrome (with automatic reduced-transparency fallback), uniform full-label action buttons without truncation, grouped-card session modals (including `莊家設定` and `牌桌工具`), a fixed non-scrolling home screen, responsive phone and landscape iPadOS layouts, a light theme, and an original Mahjong-tile mascot and loading screen.
 
 Scoring follows the documented product rules. Unsupported combinations remain blocked rather than receiving an assumed formula. See the [scoring and session guide](docs/guide.md) for details.
 

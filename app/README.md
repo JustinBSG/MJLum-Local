@@ -36,7 +36,8 @@ npm test
 - `src/app/`: Expo Router screens. The table, scoring, history, settlement, and statistics share internal panels under `/session`.
 - `src/session/`, `src/score/`, `src/rules/`: session state, exact-score arithmetic, and scoring rules.
 - `src/storage/`: local SQLite storage on iOS and Android.
-- `src/components/`: tables, numeric keypad, dual-handle slider, dice animation, loading screen, and shared buttons.
+- `src/components/`: Apple Liquid Glass controls (`glass-surface.tsx`), grouped-card session popups (`session-popups.tsx`), animal avatars and unique logo picker (`player-avatar.tsx`), drag-to-swap `SessionTabBar` (`session-tab-bar.tsx`), share result cards (`share-results.tsx`), tables (`ledger-table.tsx`), numeric keypad (`number-field.tsx`), dual-handle slider (`fan-range.tsx`), dice animation (`dice-roller.tsx`), loading screen (`loading-screen.tsx`), and uniform full-label buttons (`table-ui.tsx`).
+- `src/constants/`: `theme.ts` system palette and layout tokens, `brand.ts` mascot SVG source, and `player-logos.ts` 18 built-in animal SVG avatars.
 - The web version uses an in-memory database for previews. Refreshing it clears that preview's data.
 
 ## Brand assets
