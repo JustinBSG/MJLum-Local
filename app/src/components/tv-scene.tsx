@@ -612,8 +612,8 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
   const idleTitleFont = Math.max(9, 3.0 * vw);
   const idleSubFont = Math.max(5.5, 1.5 * vw);
   const spBrandFont = Math.max(4.5, 1.25 * vw);
-  const spTitleFont = Math.max(6, 1.8 * vw);
-  const spArtistFont = Math.max(4.5, 1.3 * vw);
+  const spTitleFont = Math.max(5.5, 1.68 * vw);
+  const spArtistFont = Math.max(4.5, 1.25 * vw);
   const spTimeFont = Math.max(4, 1.05 * vw);
   const spMsgTitleFont = Math.max(5.5, 1.55 * vw);
   const spMsgSubFont = Math.max(4.5, 1.15 * vw);
@@ -877,8 +877,8 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
         </View>
       </View>
 
-      {/* Main 70 / 30 Split */}
-      <View style={[styles.mainSplit, { gap: 1.9 * vw }]}>
+      {/* Main Layout: Table Stage + iPod Spotify Card */}
+      <View style={[styles.mainSplit, { gap: 2.4 * vw }]}>
         {/* Left 70% */}
         <View style={[styles.leftPane, { gap: 1.0 * vw }]}>
           {isIdle || !payload.session ? (
@@ -930,13 +930,13 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                     borderColor: colors.border,
                     borderRadius: Math.max(5, 1.8 * vw),
                     paddingVertical: 1.1 * vw,
-                    paddingHorizontal: 1.8 * vw,
+                    paddingHorizontal: 1.6 * vw,
                     gap: 0.55 * vw,
                   },
                 ]}
               >
                 <View style={styles.compassRowCenter}>{renderSeat(byWind.north)}</View>
-                <View style={[styles.compassMiddleRow, { gap: 2.2 * vw }]}>
+                <View style={[styles.compassMiddleRow, { gap: 1.6 * vw }]}>
                   {renderSeat(byWind.west)}
                   <View style={[styles.hub, { gap: 0.6 * vw, minWidth: 13 * vw }]}>
                     {payload.session.trackDealer ? (
@@ -1111,13 +1111,13 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
           )}
         </View>
 
-        {/* Right 30%: Vertical Spotify Card */}
+        {/* Right: iPod-proportioned Spotify Card */}
         <View
           style={[
             styles.rightPane,
             {
-              borderRadius: Math.max(5, 1.8 * vw),
-              padding: 1.45 * vw,
+              borderRadius: Math.max(6, 2.0 * vw),
+              padding: 1.4 * vw,
             },
             sp.status === "empty"
               ? { backgroundColor: "transparent", borderColor: "transparent" }
@@ -1463,8 +1463,22 @@ const styles = StyleSheet.create({
   batText: { fontSize: 6.5, fontWeight: "800", letterSpacing: -0.2, fontVariant: ["tabular-nums"] },
   batCap: { width: 1.5, height: 4, borderTopRightRadius: 1, borderBottomRightRadius: 1 },
 
-  mainSplit: { flex: 1, flexDirection: "row", gap: 6, minHeight: 0 },
-  leftPane: { flex: 70, gap: 4, minHeight: 0, minWidth: 0 },
+  mainSplit: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "stretch",
+    justifyContent: "center",
+    gap: 6,
+    minHeight: 0,
+  },
+  leftPane: {
+    height: "100%",
+    aspectRatio: 21 / 20,
+    maxWidth: "56%",
+    gap: 4,
+    minHeight: 0,
+    minWidth: 0,
+  },
   compassBoard: {
     flex: 1,
     borderRadius: 8,
@@ -1564,7 +1578,10 @@ const styles = StyleSheet.create({
   idleSub: { fontSize: 7.5, textAlign: "center" },
 
   rightPane: {
-    flex: 30,
+    height: "100%",
+    aspectRatio: 618 / 1035,
+    maxWidth: "32%",
+    minHeight: 0,
     minWidth: 0,
     overflow: "hidden",
     borderRadius: 8,
