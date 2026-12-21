@@ -28,13 +28,14 @@ export function canStart(rules: RuleSetup, names: string[], dealerIndex: number 
 export function startSession(input: {
   rules: RuleSetup;
   names: string[];
+  avatars?: readonly string[];
   dealerIndex: number | null;
   startedAt: string;
 }): Session {
   if (!canStart(input.rules, input.names, input.dealerIndex)) {
     throw new Error('A session needs a name in every seat.');
   }
-  const players = input.names.map((name, index) => createPlayer(name.trim(), index));
+  const players = input.names.map((name, index) => createPlayer(name.trim(), index, input.avatars?.[index]));
   const track = input.rules.trackDealer;
   const dealerIndex = track ? input.dealerIndex : null;
   return {
@@ -112,8 +113,8 @@ export function blankRoster(session: Session): { players: Player[]; seatedIds: s
   };
 }
 
-export function namedPlayer(name: string, index: number): Player {
-  return createPlayer(name, index);
+export function namedPlayer(name: string, index: number, avatar?: string): Player {
+  return createPlayer(name, index, avatar);
 }
 
 export function sessionFromRoster(input: {
@@ -179,10 +180,10 @@ function clearRecord(player: Player): Player {
   };
 }
 
-export function addReserve(session: Session, name: string): Session {
+export function addReserve(session: Session, name: string, avatar?: string): Session {
   const trimmed = name.trim();
   if (trimmed === '') return session;
-  const player = createPlayer(trimmed, session.players.length);
+  const player = createPlayer(trimmed, session.players.length, avatar);
   return commitBoard(session, `加入 ${player.name}`, {
     ...boardOf(session),
     players: [...session.players, player],
@@ -227,6 +228,17 @@ export function renamePlayer(session: Session, playerId: string, name: string): 
     ...boardOf(session),
     players: session.players.map((player) => (player.id === playerId ? { ...player, name: trimmed } : player)),
   });
+}
+
+export function setPlayerAvatar(session: Session, playerId: string, avatar: string): Session {
+  const trimmed = avatar.trim();
+  const current = session.players.find((player) => player.id === playerId);
+  if (!current || trimmed === '' || current.avatar === trimmed) return session;
+  if (session.players.some((player) => player.id !== playerId && player.avatar === trimmed)) return session;
+  return {
+    ...session,
+    players: session.players.map((player) => (player.id === playerId ? { ...player, avatar: trimmed } : player)),
+  };
 }
 
 export function canRemovePlayer(session: Session, playerId: string): boolean {
@@ -596,11 +608,14 @@ function pointRows(before: BoardState, after: BoardState): { playerId: string; n
   }));
 }
 
-function createPlayer(name: string, index: number): Player {
+function createPlayer(name: string, index: number, avatar?: string): Player {
+  const chosenAvatar = avatar?.trim();
   return {
     id: createId('player'),
     name,
-    avatar: AVATARS[index] ?? `${AVATARS[index % AVATARS.length]}${Math.floor(index / AVATARS.length)}`,
+    avatar: chosenAvatar
+      ? chosenAvatar
+      : (AVATARS[index] ?? `${AVATARS[index % AVATARS.length]}${Math.floor(index / AVATARS.length)}`),
     balance: '0',
     wins: 0,
     selfDraws: 0,

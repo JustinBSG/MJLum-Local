@@ -188,7 +188,7 @@ export function DiceRoller({ onClose }: { onClose: () => void }) {
                 height={46}
                 rx={10}
                 fill={palette.surface}
-                stroke={palette.line}
+                stroke={palette.fillStrong}
                 strokeWidth={2}
               />
               {PIPS[face].map(([cx, cy], p) => (
@@ -199,8 +199,8 @@ export function DiceRoller({ onClose }: { onClose: () => void }) {
                   r={3.5}
                   fill={
                     face === 1 || face === 4
-                      ? palette.negative
-                      : palette.primary
+                      ? palette.destructive
+                      : "#1C1C1E"
                   }
                 />
               ))}
@@ -245,10 +245,10 @@ const styles = StyleSheet.create({
   panel: {
     gap: 20,
     padding: 20,
-    borderRadius: 20,
+    borderRadius: 24,
+    borderCurve: "continuous",
     backgroundColor: palette.surface,
-    borderWidth: 1,
-    borderColor: palette.line,
+    boxShadow: "0 1px 4px rgba(0, 0, 0, 0.04)",
   },
   controls: {
     flexDirection: "row",
@@ -265,8 +265,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 20,
     paddingTop: 32,
-    backgroundColor: palette.background,
-    borderRadius: 16,
+    backgroundColor: palette.grouped,
+    borderRadius: 18,
+    borderCurve: "continuous",
     minHeight: 112,
   },
   result: {

@@ -2,21 +2,27 @@
   "expo": {
     "name": "麻雀諗",
     "slug": "mjlum",
-    "version": "1.0.3",
+    "version": "1.3.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mjlum",
     "userInterfaceStyle": "light",
     "ios": {
+      "supportsTablet": true,
+      "requireFullScreen": true,
       "bundleIdentifier": "com.justinbsg.mjlum",
       "icon": "./assets/images/icon.png",
       "infoPlist": {
         "CFBundleDevelopmentRegion": "zh-Hant-HK",
         "CFBundleLocalizations": [
           "zh-Hant-HK"
+        ],
+        "UISupportedInterfaceOrientations~ipad": [
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
         ]
       },
-      "buildNumber": "4"
+      "buildNumber": "8"
     },
     "android": {
       "package": "com.justinbsg.mjlum",
@@ -27,7 +33,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 4
+      "versionCode": 8
     },
     "web": {
       "output": "server",
@@ -38,7 +44,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F8FAFC",
+          "backgroundColor": "#F2F2F7",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 180
         }

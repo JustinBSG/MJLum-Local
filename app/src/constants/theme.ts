@@ -9,18 +9,18 @@ import { Platform } from "react-native";
 
 export const Colors = {
   light: {
-    text: "#17243B",
-    background: "#F8FAFC",
+    text: "#000000",
+    background: "#F2F2F7",
     backgroundElement: "#FFFFFF",
-    backgroundSelected: "#E8EEF9",
-    textSecondary: "#475569",
+    backgroundSelected: "rgba(0, 122, 255, 0.12)",
+    textSecondary: "#6C6C70",
   },
   dark: {
-    text: "#ffffff",
+    text: "#FFFFFF",
     background: "#000000",
-    backgroundElement: "#212225",
-    backgroundSelected: "#2E3135",
-    textSecondary: "#B0B4BA",
+    backgroundElement: "#1C1C1E",
+    backgroundSelected: "rgba(10, 132, 255, 0.22)",
+    textSecondary: "#8E8E93",
   },
 } as const;
 
@@ -63,3 +63,28 @@ export const Spacing = {
 
 export const BottomTabInset = Platform.select({ ios: 50, android: 80 }) ?? 0;
 export const MaxContentWidth = 800;
+
+export const palette = {
+  ink: "#000000",
+  muted: "#6C6C70",
+  tertiary: "#AEAEB2",
+  primary: "#007AFF",
+  background: "#F2F2F7",
+  surface: "#FFFFFF",
+  grouped: "#F2F2F7",
+  fill: "rgba(120, 120, 128, 0.12)",
+  fillStrong: "#E5E5EA",
+  line: "rgba(60, 60, 67, 0.14)",
+  selected: "rgba(0, 122, 255, 0.12)",
+  positive: "#248A3D",
+  positiveTint: "rgba(52, 199, 89, 0.14)",
+  switchOn: "#34C759",
+  negative: "#D70015",
+  destructive: "#FF3B30",
+  negativeTint: "rgba(255, 59, 48, 0.12)",
+  orange: "#FF9500",
+  orangeText: "#C96A00",
+  orangeTint: "rgba(255, 149, 0, 0.14)",
+  indigo: "#5856D6",
+  grayTile: "#8E8E93",
+};

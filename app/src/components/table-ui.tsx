@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Pressable,
   StyleSheet,
@@ -8,25 +8,60 @@ import {
   type ViewStyle,
 } from "react-native";
 import { Check, ChevronRight, type LucideIcon } from "lucide-react-native";
+
+import { palette } from "@/constants/theme";
+import { GlassSurface } from "./glass-surface";
 import { ThemedText } from "./themed-text";
 
-export const palette = {
-  ink: "#17243B",
-  muted: "#475569",
-  primary: "#1E3A8A",
-  background: "#F8FAFC",
-  surface: "#FFFFFF",
-  line: "#CBD5E1",
-  selected: "#E8EEF9",
-  positive: "#166534",
-  negative: "#B42318",
-};
+export { palette } from "@/constants/theme";
+
+const OUTER_STYLE_KEYS = new Set<string>([
+  "flex",
+  "flexGrow",
+  "flexShrink",
+  "flexBasis",
+  "width",
+  "minWidth",
+  "maxWidth",
+  "alignSelf",
+  "margin",
+  "marginTop",
+  "marginBottom",
+  "marginLeft",
+  "marginRight",
+  "marginHorizontal",
+  "marginVertical",
+]);
+
+function splitActionStyle(style: StyleProp<ViewStyle>): {
+  outerStyle: ViewStyle;
+  innerStyle: ViewStyle;
+} {
+  const flat = StyleSheet.flatten(style);
+  if (!flat) return { outerStyle: {}, innerStyle: {} };
+  const outerStyle: Record<string, unknown> = {};
+  const innerStyle: Record<string, unknown> = {};
+  for (const [key, value] of Object.entries(flat)) {
+    if (value === undefined) continue;
+    if (OUTER_STYLE_KEYS.has(key)) {
+      outerStyle[key] = value;
+    } else {
+      innerStyle[key] = value;
+    }
+  }
+  return {
+    outerStyle: outerStyle as ViewStyle,
+    innerStyle: innerStyle as ViewStyle,
+  };
+}
+
 export function Action({
   label,
   onPress,
   selected = false,
   disabled = false,
   primary = false,
+  destructive = false,
   icon: Icon,
   style,
 }: {
@@ -35,6 +70,7 @@ export function Action({
   selected?: boolean;
   disabled?: boolean;
   primary?: boolean;
+  destructive?: boolean;
   icon?: LucideIcon;
   style?: StyleProp<ViewStyle>;
 }) {
@@ -46,129 +82,251 @@ export function Action({
   if (toggle)
     return (
       <View style={s.toggle}>
-        <ThemedText style={{ flex: 1 }}>{title}</ThemedText>
+        <ThemedText style={{ flex: 1, fontWeight: "500" }}>{title}</ThemedText>
         <Switch
           accessibilityLabel={title}
           disabled={disabled}
           value={selected}
           onValueChange={onPress}
-          thumbColor={palette.surface}
+          thumbColor="#FFFFFF"
+          ios_backgroundColor="#E9E9EA"
           hitSlop={8}
-          trackColor={{ false: "#94A3B8", true: palette.primary }}
+          trackColor={{ false: "#E9E9EA", true: palette.switchOn }}
         />
       </View>
     );
+  const { outerStyle, innerStyle } = splitActionStyle(style);
+  const tintColor = primary
+    ? destructive
+      ? palette.destructive
+      : palette.primary
+    : destructive
+      ? palette.negativeTint
+      : selected
+        ? palette.selected
+        : undefined;
+  const fgColor = primary
+    ? "#FFFFFF"
+    : destructive
+      ? palette.negative
+      : selected
+        ? palette.primary
+        : palette.ink;
+  const iconColor = primary
+    ? "#FFFFFF"
+    : destructive
+      ? palette.negative
+      : palette.primary;
+
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={title}
-      accessibilityState={{ selected, disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      onFocus={() => setFocus(true)}
-      onBlur={() => setFocus(false)}
-      style={({ pressed }) => [
-        s.action,
-        selected && s.selected,
-        primary && s.primary,
-        pressed && { opacity: 0.75 },
+    <GlassSurface
+      isInteractive={!disabled}
+      elevated={false}
+      tintColor={tintColor}
+      fallbackStyle={
+        tintColor === undefined
+          ? s.secondaryFallback
+          : primary
+            ? s.primaryFallback
+            : undefined
+      }
+      style={[
+        s.glassBase,
         disabled && { opacity: 0.4 },
-        focus && s.focus,
-        style,
+        outerStyle,
       ]}
     >
-      {Icon ? (
-        <Icon
-          size={20}
-          color={primary ? "white" : palette.primary}
-          aria-hidden={true}
-        />
-      ) : null}
-      <ThemedText
-        numberOfLines={1}
-        style={[
-          { flexShrink: 1, fontWeight: "600" },
-          primary && { color: "white" },
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={title}
+        accessibilityState={{ selected, disabled }}
+        disabled={disabled}
+        onPress={onPress}
+        onFocus={() => setFocus(true)}
+        onBlur={() => setFocus(false)}
+        style={({ pressed }) => [
+          s.action,
+          primary && s.primaryInner,
+          pressed && { opacity: 0.72 },
+          focus && s.focus,
+          innerStyle,
         ]}
       >
-        {title}
-      </ThemedText>
-      {selected ? (
-        <Check size={18} color={palette.primary} aria-hidden={true} />
-      ) : null}
-    </Pressable>
+        {Icon ? <Icon size={20} color={iconColor} aria-hidden /> : null}
+        <ThemedText
+          numberOfLines={1}
+          style={[
+            {
+              flexShrink: 1,
+              fontWeight: primary || selected ? "700" : "600",
+              color: fgColor,
+            },
+          ]}
+        >
+          {title}
+        </ThemedText>
+        {selected ? (
+          <Check size={18} color={primary ? "#FFFFFF" : palette.primary} aria-hidden />
+        ) : null}
+      </Pressable>
+    </GlassSurface>
   );
 }
+
+export function GroupedCard({
+  children,
+  style,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return <View style={[s.groupedCard, style]}>{children}</View>;
+}
+
+export function SectionHeader({
+  title,
+  style,
+}: {
+  title: string;
+  style?: StyleProp<ViewStyle>;
+}) {
+  return (
+    <View style={[s.sectionHeaderWrap, style]}>
+      <ThemedText style={s.sectionHeader}>{title}</ThemedText>
+    </View>
+  );
+}
+
 export function MenuRow({
   title,
   description,
   onPress,
   icon: Icon,
+  iconBg = palette.primary,
+  grouped = false,
+  showDivider = false,
 }: {
   title: string;
   description?: string;
   onPress: () => void;
   icon: LucideIcon;
+  iconBg?: string;
+  grouped?: boolean;
+  showDivider?: boolean;
 }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      style={({ pressed }) => [s.menu, pressed && s.selected]}
-    >
-      <Icon color={palette.primary} size={24} aria-hidden={true} />
-      <View style={{ flex: 1, gap: 4 }}>
-        <ThemedText style={{ fontWeight: "600" }}>{title}</ThemedText>
-        {description ? (
-          <ThemedText themeColor="textSecondary" type="small">
-            {description}
-          </ThemedText>
-        ) : null}
-      </View>
-      <ChevronRight color={palette.muted} size={20} aria-hidden={true} />
-    </Pressable>
+    <View style={grouped ? undefined : s.menuWrap}>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onPress}
+        style={({ pressed }) => [
+          s.menu,
+          grouped && s.menuGrouped,
+          pressed && s.menuPressed,
+        ]}
+      >
+        <View style={[s.menuIconTile, { backgroundColor: iconBg }]}>
+          <Icon color="#FFFFFF" size={18} aria-hidden />
+        </View>
+        <View style={{ flex: 1, gap: 2 }}>
+          <ThemedText style={{ fontWeight: "600" }}>{title}</ThemedText>
+          {description ? (
+            <ThemedText themeColor="textSecondary" type="small">
+              {description}
+            </ThemedText>
+          ) : null}
+        </View>
+        <ChevronRight color={palette.tertiary} size={18} aria-hidden />
+      </Pressable>
+      {grouped && showDivider ? <View style={s.menuDivider} /> : null}
+    </View>
   );
 }
+
 const s = StyleSheet.create({
+  glassBase: {
+    borderRadius: 999,
+  },
+  secondaryFallback: {
+    backgroundColor: palette.fill,
+  },
+  primaryFallback: {
+    boxShadow: "0 2px 8px rgba(0, 122, 255, 0.22)",
+  },
   action: {
     minHeight: 48,
-    paddingHorizontal: 16,
+    paddingHorizontal: 14,
     paddingVertical: 12,
-    borderWidth: 1,
-    borderColor: palette.muted,
-    borderRadius: 12,
-    backgroundColor: palette.surface,
+    borderRadius: 999,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 8,
+    gap: 6,
   },
-  selected: { backgroundColor: palette.selected, borderColor: palette.primary },
-  primary: {
-    backgroundColor: palette.primary,
-    borderColor: palette.primary,
-    minHeight: 56,
+  primaryInner: {
+    minHeight: 54,
   },
   focus: { outlineWidth: 3, outlineColor: palette.primary, outlineOffset: 3 },
   toggle: {
-    minHeight: 56,
+    minHeight: 52,
     flexDirection: "row",
     alignItems: "center",
     gap: 16,
     paddingVertical: 8,
-    borderBottomWidth: 1,
+    borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: palette.line,
     width: "100%",
   },
-  menu: {
-    minHeight: 68,
-    padding: 14,
+  groupedCard: {
     backgroundColor: palette.surface,
-    borderRadius: 16,
-    borderWidth: 1,
-    borderColor: palette.line,
+    borderRadius: 22,
+    borderCurve: "continuous",
+    overflow: "hidden",
+    boxShadow: "0 1px 4px rgba(0, 0, 0, 0.04)",
+  },
+  sectionHeaderWrap: {
+    paddingHorizontal: 16,
+    marginBottom: -4,
+  },
+  sectionHeader: {
+    fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "600",
+    color: palette.muted,
+  },
+  menuWrap: {
+    backgroundColor: palette.surface,
+    borderRadius: 22,
+    borderCurve: "continuous",
+    overflow: "hidden",
+    boxShadow: "0 1px 4px rgba(0, 0, 0, 0.04)",
+  },
+  menu: {
+    minHeight: 64,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    backgroundColor: palette.surface,
     flexDirection: "row",
     alignItems: "center",
-    gap: 16,
+    gap: 14,
+  },
+  menuGrouped: {
+    borderRadius: 0,
+  },
+  menuPressed: {
+    backgroundColor: "rgba(0, 0, 0, 0.05)",
+  },
+  menuIconTile: {
+    width: 34,
+    height: 34,
+    borderRadius: 9,
+    borderCurve: "continuous",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  menuDivider: {
+    height: StyleSheet.hairlineWidth,
+    backgroundColor: palette.line,
+    marginLeft: 64,
   },
 });

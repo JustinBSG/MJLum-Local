@@ -14,11 +14,13 @@ import {
   ledgerLabels,
   ledgerLines,
   markPoolTransfer,
+  namedPlayer,
   removePlayer,
   renamePlayer,
   reopenSession,
   seatedPlayerIds,
   selectDealer,
+  setPlayerAvatar,
   setProgressDisplay,
   stageRules,
   compassWindForSeat,
@@ -282,6 +284,28 @@ describe('roster edits', () => {
     assert.equal(swapped.dealerId, started.dealerId);
     assert.equal(swapped.roundWind, started.roundWind);
     assert.equal(swapped.players[0]?.balance, '0');
+  });
+
+  it('stores chosen player logos during creation, reserve creation, and avatar updates', () => {
+    const started = startSession({
+      rules: createCustomDraft(),
+      names: ['甲家', '乙家', '丙家', '丁家'],
+      avatars: ['cat', 'dog', 'panda', 'gold-ox'],
+      dealerIndex: 0,
+      startedAt,
+    });
+    assert.deepEqual(
+      started.players.map((player) => player.avatar),
+      ['cat', 'dog', 'panda', 'gold-ox'],
+    );
+    const reserved = addReserve(started, '戊家', 'snail');
+    assert.equal(reserved.players.at(-1)?.avatar, 'snail');
+    const customPlayer = namedPlayer('己家', 5, 'fox');
+    assert.equal(customPlayer.avatar, 'fox');
+    const updated = setPlayerAvatar(reserved, started.players[0]?.id ?? '', 'tiger');
+    assert.equal(updated.players[0]?.avatar, 'tiger');
+    assert.equal(setPlayerAvatar(updated, started.players[0]?.id ?? '', 'tiger'), updated);
+    assert.equal(setPlayerAvatar(updated, started.players[0]?.id ?? '', 'dog'), updated);
   });
 });
 

@@ -1,11 +1,19 @@
 import { Action, palette } from "@/components/table-ui";
 import { router, Stack, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, TextInput } from "react-native";
+import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
+import { PlayerAvatar, PlayerLogoPicker } from "@/components/player-avatar";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
+import {
+  defaultPlayerLogo,
+  isPlayerLogoId,
+  nextUnusedPlayerLogo,
+  type PlayerLogoId,
+} from "@/constants/player-logos";
 import { Spacing } from "@/constants/theme";
+import { useIPadLayout } from "@/hooks/use-ipad-layout";
 import { useTheme } from "@/hooks/use-theme";
 import { APP_LOCALE } from "@/locale";
 import { useRuleRepository } from "@/rules/repository";
@@ -28,33 +36,64 @@ import {
 
 export default function SeatScreen() {
   const theme = useTheme();
+  const { isWideLandscape } = useIPadLayout();
   const rulesRepo = useRuleRepository();
   const sessions = useSessionRepository();
   const [rules, setRules] = useState<RuleSetup | null>(null);
   const [roster, setRoster] = useState<StagedRoster | null>(null);
   const [names, setNames] = useState<string[]>([]);
+  const [avatars, setAvatars] = useState<PlayerLogoId[]>([]);
   const [chosen, setChosen] = useState<string[]>([]);
   const [extraNames, setExtraNames] = useState<string[]>([]);
+  const [extraAvatars, setExtraAvatars] = useState<PlayerLogoId[]>([]);
+  const [openPicker, setOpenPicker] = useState<number | null>(null);
   const [dealerIndex, setDealerIndex] = useState(0);
 
   const count = rules ? seatCount(rules) : 0;
   const matching = roster !== null && roster.seatedIds.length === count;
   if (!roster && rules && names.length !== count) {
     setNames(Array.from({ length: count }, () => ""));
+    setAvatars(Array.from({ length: count }, (_, index) => defaultPlayerLogo(index)));
+    setOpenPicker(null);
   }
   if (matching && roster && names.length !== count) {
+    const used = roster.players
+      .filter((player) => !roster.seatedIds.includes(player.id))
+      .map((player) => player.avatar);
     setNames(
       roster.seatedIds.map(
         (id) => roster.players.find((player) => player.id === id)?.name ?? "",
       ),
     );
+    setAvatars(
+      roster.seatedIds.map((id) => {
+        const existing = roster.players.find((player) => player.id === id)?.avatar;
+        const picked =
+          existing && isPlayerLogoId(existing) && !used.includes(existing)
+            ? existing
+            : nextUnusedPlayerLogo(used);
+        used.push(picked);
+        return picked;
+      }),
+    );
+    setOpenPicker(null);
     setDealerIndex(0);
   }
   const openSeats = Math.max(0, count - chosen.length);
   if (roster && !matching && extraNames.length !== openSeats) {
+    const used = roster.players.map((player) => player.avatar);
+    const nextAvatars: PlayerLogoId[] = [];
+    for (let i = 0; i < openSeats; i += 1) {
+      const preserved = extraAvatars[i];
+      const pick = preserved && !used.includes(preserved) ? preserved : nextUnusedPlayerLogo(used);
+      nextAvatars.push(pick);
+      used.push(pick);
+    }
     setExtraNames(
       Array.from({ length: openSeats }, (_, index) => extraNames[index] ?? ""),
     );
+    setExtraAvatars(nextAvatars);
+    setOpenPicker(null);
   }
 
   useFocusEffect(
@@ -88,7 +127,11 @@ export default function SeatScreen() {
       const players = roster.players.map((player) => {
         const seat = roster.seatedIds.indexOf(player.id);
         return seat >= 0
-          ? { ...player, name: names[seat]?.trim() ?? player.name }
+          ? {
+              ...player,
+              name: names[seat]?.trim() ?? player.name,
+              avatar: avatars[seat] ?? player.avatar,
+            }
           : player;
       });
       if (players.some((player) => player.name.trim() === "")) return;
@@ -113,7 +156,7 @@ export default function SeatScreen() {
       const players = [
         ...roster.players,
         ...extras.map((name, index) =>
-          namedPlayer(name, roster.players.length + index),
+          namedPlayer(name, roster.players.length + index, extraAvatars[index]),
         ),
       ];
       const session = sessionFromRoster({
@@ -134,6 +177,7 @@ export default function SeatScreen() {
     const session = startSession({
       rules,
       names,
+      avatars,
       dealerIndex: rules.trackDealer ? dealerIndex : null,
       startedAt,
     });
@@ -162,105 +206,137 @@ export default function SeatScreen() {
       <Stack.Screen options={{ title: "入座" }} />
       {rules ? (
         <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
           keyboardShouldPersistTaps="handled"
           automaticallyAdjustKeyboardInsets
           keyboardDismissMode="interactive"
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[
+            styles.content,
+            isWideLandscape && styles.contentLandscape,
+          ]}
         >
           <ThemedText type="subtitle">齊人就開枱</ThemedText>
           <ThemedText themeColor="textSecondary">
-            輸入玩家名稱，再揀邊位起莊。
+            輸入玩家名稱、揀選頭像，再揀邊位起莊。
           </ThemedText>
-          <ThemedText accessibilityLanguage={APP_LOCALE}>
-            {rules.name}
-          </ThemedText>
+          <View style={styles.ruleBadge}>
+            <ThemedText
+              accessibilityLanguage={APP_LOCALE}
+              type="smallBold"
+              style={styles.ruleBadgeText}
+            >
+              {rules.name}
+            </ThemedText>
+          </View>
           {missingHighFans(rules).length > 0 ? (
             <ThemedText
               accessibilityLanguage={APP_LOCALE}
+              style={{ color: palette.negative }}
             >{`請先填 ${missingHighFans(rules).join("、")} 番嘅食糊分數`}</ThemedText>
           ) : null}
           {roster && !matching ? (
-            <ThemedText accessibilityLanguage={APP_LOCALE}>
+            <ThemedText accessibilityLanguage={APP_LOCALE} themeColor="textSecondary">
               請選出今局入座嘅人。未入座者留作後備。
             </ThemedText>
           ) : null}
-          {roster && !matching
-            ? roster.players.map((player) => {
-                const seat = chosen.indexOf(player.id);
-                return (
-                  <ThemedView key={player.id} style={styles.seat}>
-                    <Pressable
-                      accessibilityLanguage={APP_LOCALE}
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: seat >= 0 }}
-                      onPress={() => toggle(player.id)}
-                      style={[
-                        styles.mark,
-                        {
-                          borderWidth: 1,
-                          borderColor: palette.line,
-                          borderRadius: 12,
-                        },
-                      ]}
+          <View style={isWideLandscape ? styles.seatGrid : styles.seatStack}>
+            {roster && !matching
+              ? roster.players.map((player) => {
+                  const seat = chosen.indexOf(player.id);
+                  return (
+                    <View
+                      key={player.id}
+                      style={[styles.seat, isWideLandscape && styles.seatGridCard]}
                     >
-                      <ThemedText>{`${seat >= 0 ? "入座 · 已選" : "入座"} ${player.name}`}</ThemedText>
-                    </Pressable>
-                    {seat >= 0 && rules.trackDealer ? (
-                      <Pressable
-                        accessibilityLanguage={APP_LOCALE}
-                        accessibilityRole="button"
-                        accessibilityState={{ selected: dealerIndex === seat }}
-                        onPress={() => setDealerIndex(seat)}
-                        style={[
-                          styles.mark,
-                          {
-                            borderWidth: 1,
-                            borderColor: palette.line,
-                            borderRadius: 12,
-                          },
-                        ]}
-                      >
-                        <ThemedText>
-                          {dealerIndex === seat ? "✓ 起莊玩家" : "設為起莊玩家"}
-                        </ThemedText>
-                      </Pressable>
-                    ) : null}
-                  </ThemedView>
-                );
-              })
-            : null}
-          {(roster && !matching ? extraNames : names).map((name, index) => (
-            <SeatField
-              dealerIndex={dealerIndex}
-              index={roster && !matching ? chosen.length + index : index}
-              key={`${roster && !matching ? "extra" : "seat"}-${index}`}
-              name={name}
-              onDealer={setDealerIndex}
-              onName={(text) => {
-                const source = roster && !matching ? extraNames : names;
-                const next = source.map((item, itemIndex) =>
-                  itemIndex === index ? text : item,
-                );
-                if (roster && !matching) setExtraNames(next);
-                else setNames(next);
-              }}
-              showDealer={rules.trackDealer}
-              themeText={theme.text}
-              themeSecondary={theme.textSecondary}
+                      <View style={styles.rosterSeatRow}>
+                        <PlayerAvatar avatar={player.avatar} size={36} />
+                        <Action
+                          label={`入座 ${player.name}`}
+                          selected={seat >= 0}
+                          onPress={() => toggle(player.id)}
+                          style={{ flex: 1 }}
+                        />
+                      </View>
+                      {seat >= 0 && rules.trackDealer ? (
+                        <Action
+                          label="起莊玩家"
+                          selected={dealerIndex === seat}
+                          onPress={() => setDealerIndex(seat)}
+                        />
+                      ) : null}
+                    </View>
+                  );
+                })
+              : null}
+            {(roster && !matching ? extraNames : names).map((name, index) => {
+              const avatarList = roster && !matching ? extraAvatars : avatars;
+              const avatar = avatarList[index] ?? defaultPlayerLogo(index);
+              const takenAvatars =
+                roster && !matching
+                  ? [
+                      ...roster.players.map((player) => player.avatar),
+                      ...extraAvatars.filter((_, itemIndex) => itemIndex !== index),
+                    ]
+                  : roster && matching
+                    ? [
+                        ...roster.players
+                          .filter((player) => !roster.seatedIds.includes(player.id))
+                          .map((player) => player.avatar),
+                        ...avatars.filter((_, itemIndex) => itemIndex !== index),
+                      ]
+                    : avatars.filter((_, itemIndex) => itemIndex !== index);
+              return (
+                <SeatField
+                  avatar={avatar}
+                  disabledAvatars={takenAvatars}
+                  dealerIndex={dealerIndex}
+                  index={roster && !matching ? chosen.length + index : index}
+                  key={`${roster && !matching ? "extra" : "seat"}-${index}`}
+                  name={name}
+                  onDealer={setDealerIndex}
+                  onName={(text) => {
+                    const source = roster && !matching ? extraNames : names;
+                    const next = source.map((item, itemIndex) =>
+                      itemIndex === index ? text : item,
+                    );
+                    if (roster && !matching) setExtraNames(next);
+                    else setNames(next);
+                  }}
+                  onSelectAvatar={(logoId) => {
+                    if (takenAvatars.includes(logoId)) return;
+                    const next = avatarList.map((item, itemIndex) =>
+                      itemIndex === index ? logoId : item,
+                    );
+                    if (roster && !matching) setExtraAvatars(next);
+                    else setAvatars(next);
+                    setOpenPicker(null);
+                  }}
+                  onTogglePicker={() =>
+                    setOpenPicker((current) => (current === index ? null : index))
+                  }
+                  pickerOpen={openPicker === index}
+                  showDealer={rules.trackDealer}
+                  themeText={theme.text}
+                  themeSecondary={theme.textSecondary}
+                  gridCard={isWideLandscape}
+                />
+              );
+            })}
+          </View>
+          <View style={isWideLandscape ? styles.ctaLandscape : undefined}>
+            <Action
+              label="開始記分"
+              primary
+              disabled={
+                missingHighFans(rules).length > 0 ||
+                (roster && !matching
+                  ? chosen.length + extraNames.filter((n) => n.trim()).length !==
+                    count
+                  : names.some((n) => !n.trim()) || names.length !== count)
+              }
+              onPress={start}
             />
-          ))}
-          <Action
-            label="開始記分"
-            primary
-            disabled={
-              missingHighFans(rules).length > 0 ||
-              (roster && !matching
-                ? chosen.length + extraNames.filter((n) => n.trim()).length !==
-                  count
-                : names.some((n) => !n.trim()) || names.length !== count)
-            }
-            onPress={start}
-          />
+          </View>
         </ScrollView>
       ) : null}
     </ThemedView>
@@ -268,64 +344,94 @@ export default function SeatScreen() {
 }
 
 function SeatField({
+  avatar,
+  disabledAvatars,
   name,
   index,
   dealerIndex,
   showDealer,
+  pickerOpen,
   onName,
   onDealer,
+  onTogglePicker,
+  onSelectAvatar,
   themeText,
   themeSecondary,
+  gridCard = false,
 }: {
+  avatar: PlayerLogoId;
+  disabledAvatars: readonly string[];
   name: string;
   index: number;
   dealerIndex: number;
   showDealer: boolean;
+  pickerOpen: boolean;
   onName: (text: string) => void;
   onDealer: (index: number) => void;
+  onTogglePicker: () => void;
+  onSelectAvatar: (logoId: PlayerLogoId) => void;
   themeText: string;
   themeSecondary: string;
+  gridCard?: boolean;
 }) {
   return (
-    <ThemedView style={styles.seat}>
-      <ThemedText
-        type="small"
-        themeColor="textSecondary"
-      >{`座位 ${index + 1}`}</ThemedText>
-      <TextInput
-        accessibilityLabel={`座位${index + 1}玩家名稱`}
-        accessibilityLanguage={APP_LOCALE}
-        onChangeText={onName}
-        placeholder="玩家名稱"
-        placeholderTextColor={themeSecondary}
-        style={[
-          styles.input,
-          { color: themeText, borderColor: themeSecondary },
-        ]}
-        value={name}
-      />
-      {showDealer ? (
+    <View style={[styles.seat, gridCard && styles.seatGridCard]}>
+      <View style={styles.seatHeader}>
+        <ThemedText
+          type="small"
+          themeColor="textSecondary"
+        >{`座位 ${index + 1}`}</ThemedText>
         <Pressable
-          accessibilityLanguage={APP_LOCALE}
           accessibilityRole="button"
-          accessibilityState={{ selected: dealerIndex === index }}
-          onPress={() => onDealer(index)}
-          style={[
-            styles.mark,
-            dealerIndex === index && {
-              backgroundColor: palette.selected,
-              borderWidth: 2,
-              borderColor: palette.primary,
-              borderRadius: 12,
-            },
-          ]}
+          hitSlop={6}
+          onPress={onTogglePicker}
         >
-          <ThemedText>
-            {dealerIndex === index ? "✓ 起莊玩家" : "設為起莊玩家"}
+          <ThemedText type="small" style={styles.pickerHint}>
+            {pickerOpen ? "收起頭像" : "揀選頭像"}
           </ThemedText>
         </Pressable>
+      </View>
+      <View style={styles.inputRow}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`座位${index + 1}揀選頭像`}
+          accessibilityLanguage={APP_LOCALE}
+          accessibilityState={{ expanded: pickerOpen }}
+          onPress={onTogglePicker}
+          style={({ pressed }) => [
+            styles.avatarButton,
+            pickerOpen && styles.avatarButtonActive,
+            pressed && { opacity: 0.75 },
+          ]}
+        >
+          <PlayerAvatar avatar={avatar} size={42} />
+        </Pressable>
+        <TextInput
+          accessibilityLabel={`座位${index + 1}玩家名稱`}
+          accessibilityLanguage={APP_LOCALE}
+          onChangeText={onName}
+          placeholder="玩家名稱"
+          placeholderTextColor={themeSecondary}
+          style={[styles.input, { flex: 1, color: themeText }]}
+          value={name}
+        />
+      </View>
+      {pickerOpen ? (
+        <PlayerLogoPicker
+          selected={avatar}
+          disabledIds={disabledAvatars}
+          onSelect={onSelectAvatar}
+          compact
+        />
       ) : null}
-    </ThemedView>
+      {showDealer ? (
+        <Action
+          label="起莊玩家"
+          selected={dealerIndex === index}
+          onPress={() => onDealer(index)}
+        />
+      ) : null}
+    </View>
   );
 }
 
@@ -335,31 +441,88 @@ const styles = StyleSheet.create({
     width: "100%",
     maxWidth: 720,
     alignSelf: "center",
-    padding: 24,
-    gap: 16,
+    padding: 20,
+    gap: 14,
     paddingBottom: Spacing.six,
+  },
+  contentLandscape: {
+    maxWidth: 1040,
+  },
+  seatStack: {
+    gap: 14,
+  },
+  seatGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 14,
+  },
+  seatGridCard: {
+    width: "48.8%",
+  },
+  ctaLandscape: {
+    width: "100%",
+    maxWidth: 420,
+    alignSelf: "center",
+    marginTop: 4,
+  },
+  ruleBadge: {
+    alignSelf: "flex-start",
+    backgroundColor: palette.selected,
+    paddingHorizontal: 12,
+    paddingVertical: 4,
+    borderRadius: 999,
+  },
+  ruleBadgeText: {
+    color: palette.primary,
   },
   seat: {
     gap: 12,
     padding: 16,
-    borderWidth: 1,
-    borderColor: palette.line,
-    borderRadius: 16,
+    borderRadius: 22,
+    borderCurve: "continuous",
     backgroundColor: palette.surface,
+    boxShadow: "0 1px 6px rgba(0, 0, 0, 0.04)",
+  },
+  seatHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
+  pickerHint: {
+    color: palette.primary,
+    fontWeight: "600",
+  },
+  rosterSeatRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  inputRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  avatarButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 14,
+    borderCurve: "continuous",
+    backgroundColor: palette.grouped,
+    borderWidth: 1.5,
+    borderColor: "transparent",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  avatarButtonActive: {
+    backgroundColor: palette.selected,
+    borderColor: palette.primary,
   },
   input: {
-    minHeight: 52,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 16,
-    fontSize: 16,
-  },
-  mark: {
     minHeight: 48,
-    justifyContent: "center",
-    paddingHorizontal: Spacing.two,
-    borderWidth: 1,
-    borderColor: palette.line,
     borderRadius: 12,
+    borderCurve: "continuous",
+    backgroundColor: palette.grouped,
+    paddingHorizontal: 14,
+    fontSize: 17,
   },
 });

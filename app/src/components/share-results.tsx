@@ -1,5 +1,14 @@
-import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, ScrollView, StyleSheet, View } from "react-native";
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
+import { AccessibilityInfo, ActivityIndicator, LayoutAnimation, Pressable, StyleSheet, View } from "react-native";
+import Animated, {
+  Extrapolation,
+  interpolate,
+  useAnimatedScrollHandler,
+  useAnimatedStyle,
+  useSharedValue,
+  type SharedValue,
+} from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 import { Directory, File, Paths } from "expo-file-system";
 import { captureRef, releaseCapture } from "react-native-view-shot";
 
@@ -15,6 +24,7 @@ import {
 } from "@/session/share-cards";
 import type { Session, Wind } from "@/session/types";
 import { BrandMark } from "./brand-mark";
+import { PlayerAvatar } from "./player-avatar";
 import { Action, palette } from "./table-ui";
 import { ThemedText } from "./themed-text";
 
@@ -27,13 +37,16 @@ export function ShareResults({
   session: Session;
   onClose: () => void;
 }) {
-  const cards = shareCards(session);
+  const cards = useMemo(() => shareCards(session), [session]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(0);
   const views = useRef<Partial<Record<ShareCard["key"], CardNode | null>>>({});
   const alive = useRef(true);
   const current = cards[page] ?? cards[0];
+  const registerCard = useCallback((key: ShareCard["key"], node: CardNode | null) => {
+    views.current[key] = node;
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -89,9 +102,7 @@ export function ShareResults({
         cards={cards}
         page={page}
         onPage={setPage}
-        onCard={(key, node) => {
-          views.current[key] = node;
-        }}
+        onCard={registerCard}
       />
       {error ? (
         <ThemedText accessibilityLiveRegion="polite" style={{ color: palette.negative }}>
@@ -140,64 +151,131 @@ function PhotoStrip({
   onPage: (page: number) => void;
   onCard: (key: ShareCard["key"], node: CardNode | null) => void;
 }) {
+  const scrollRef = useRef<ComponentRef<typeof Animated.ScrollView>>(null);
   const [pageWidth, setPageWidth] = useState(0);
   const [heights, setHeights] = useState<Partial<Record<ShareCard["key"], number>>>({});
-  const current = cards[page];
+  const scrollX = useSharedValue(0);
+  const pageWidthShared = useSharedValue(0);
+  const lastPage = useSharedValue(0);
+  const reduceMotionRef = useRef(false);
+  const pageRef = useRef(page);
+  const current = cards[page] ?? cards[0];
   const frameHeight = current ? (heights[current.key] ?? 0) : 0;
+  const cardCount = cards.length;
 
-  function syncPage(offsetX: number) {
-    const next = Math.round(offsetX / pageWidth);
-    onPage(Math.max(0, Math.min(cards.length - 1, next)));
-  }
+  useEffect(() => {
+    let active = true;
+    AccessibilityInfo.isReduceMotionEnabled()
+      .then((enabled) => {
+        if (active) reduceMotionRef.current = enabled;
+      })
+      .catch(() => {});
+    const subscription = AccessibilityInfo.addEventListener(
+      "reduceMotionChanged",
+      (enabled) => {
+        reduceMotionRef.current = enabled;
+      },
+    );
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, []);
+
+  useEffect(() => {
+    pageRef.current = page;
+  }, [page]);
+
+  useEffect(() => {
+    if (pageWidth <= 0) return;
+    const x = pageRef.current * pageWidth;
+    scrollRef.current?.scrollTo({ x, y: 0, animated: false });
+    scrollX.set(x);
+  }, [pageWidth, scrollX]);
+
+  const handlePage = useCallback(
+    (next: number) => {
+      if (!reduceMotionRef.current) {
+        LayoutAnimation.configureNext({
+          duration: 200,
+          update: { type: LayoutAnimation.Types.easeInEaseOut },
+        });
+      }
+      onPage(next);
+    },
+    [onPage],
+  );
+
+  const onScroll = useAnimatedScrollHandler(
+    {
+      onScroll: (event) => {
+        const x = event.contentOffset.x;
+        scrollX.set(x);
+        const w = pageWidthShared.get();
+        if (w <= 0) return;
+        const next = Math.max(0, Math.min(cardCount - 1, Math.round(x / w)));
+        if (next !== lastPage.get()) {
+          lastPage.set(next);
+          scheduleOnRN(handlePage, next);
+        }
+      },
+    },
+    [cardCount, handlePage, lastPage, pageWidthShared, scrollX],
+  );
 
   return (
     <View
       onLayout={(event) => {
-        const next = Math.round(event.nativeEvent.layout.width);
-        setPageWidth((width) => (width === next ? width : next));
+        const next = Math.floor(event.nativeEvent.layout.width);
+        if (next > 0 && next !== pageWidth) {
+          setPageWidth(next);
+          pageWidthShared.set(next);
+          setHeights({});
+        }
       }}
     >
       {pageWidth > 0 ? (
-        <ScrollView
+        <Animated.ScrollView
+          ref={scrollRef}
           horizontal
           pagingEnabled
           bounces={false}
           directionalLockEnabled
-          disableIntervalMomentum
+          nestedScrollEnabled
           showsHorizontalScrollIndicator={false}
-          decelerationRate="fast"
-          snapToInterval={pageWidth}
-          snapToAlignment="start"
+          scrollEventThrottle={16}
+          onScroll={onScroll}
           contentContainerStyle={styles.pageRow}
-          style={frameHeight > 0 ? { height: frameHeight, flexGrow: 0 } : { flexGrow: 0 }}
-          onScrollEndDrag={(event) => {
-            if (Math.abs(event.nativeEvent.velocity?.x ?? 0) === 0) {
-              syncPage(event.nativeEvent.contentOffset.x);
-            }
-          }}
-          onMomentumScrollEnd={(event) => {
-            syncPage(event.nativeEvent.contentOffset.x);
-          }}
+          style={
+            frameHeight > 0
+              ? { width: pageWidth, height: frameHeight, flexGrow: 0 }
+              : { width: pageWidth, flexGrow: 0 }
+          }
         >
           {cards.map((card) => (
             <View
               key={card.key}
               style={[styles.page, { width: pageWidth }]}
-              onLayout={(event) => {
-                const next = Math.ceil(event.nativeEvent.layout.height);
-                setHeights((currentHeights) =>
-                  currentHeights[card.key] === next ? currentHeights : { ...currentHeights, [card.key]: next },
-                );
-              }}
             >
-              <ShareCardView
-                card={card}
-                width={pageWidth}
-                cardRef={(node) => onCard(card.key, node)}
-              />
+              <View
+                onLayout={(event) => {
+                  const next = Math.ceil(event.nativeEvent.layout.height);
+                  if (next > 0) {
+                    setHeights((prev) =>
+                      prev[card.key] === next ? prev : { ...prev, [card.key]: next },
+                    );
+                  }
+                }}
+              >
+                <ShareCardView
+                  card={card}
+                  width={pageWidth}
+                  onCard={onCard}
+                />
+              </View>
             </View>
           ))}
-        </ScrollView>
+        </Animated.ScrollView>
       ) : null}
       {current ? (
         <ThemedText type="small" style={styles.pageLabel}>
@@ -206,22 +284,84 @@ function PhotoStrip({
       ) : null}
       <View style={styles.dots}>
         {cards.map((card, dot) => (
-          <View key={card.key} style={[styles.dot, dot === page && styles.dotOn]} />
+          <PageDot
+            key={card.key}
+            index={dot}
+            label={`第 ${dot + 1} 張，${card.title}`}
+            scrollX={scrollX}
+            pageWidth={pageWidthShared}
+            onPress={() => {
+              if (pageWidth <= 0) return;
+              scrollRef.current?.scrollTo({
+                x: dot * pageWidth,
+                y: 0,
+                animated: true,
+              });
+            }}
+          />
         ))}
       </View>
     </View>
   );
 }
 
-function ShareCardView({
+function PageDot({
+  index,
+  label,
+  scrollX,
+  pageWidth,
+  onPress,
+}: {
+  index: number;
+  label: string;
+  scrollX: SharedValue<number>;
+  pageWidth: SharedValue<number>;
+  onPress: () => void;
+}) {
+  const dotStyle = useAnimatedStyle(() => {
+    const w = pageWidth.get();
+    if (w <= 0) {
+      return {
+        width: index === 0 ? 20 : 8,
+        opacity: index === 0 ? 1 : 0.35,
+      };
+    }
+    const center = index * w;
+    const inputRange = [center - w, center, center + w];
+    return {
+      width: interpolate(scrollX.get(), inputRange, [8, 20, 8], Extrapolation.CLAMP),
+      opacity: interpolate(scrollX.get(), inputRange, [0.35, 1, 0.35], Extrapolation.CLAMP),
+    };
+  });
+
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      hitSlop={8}
+      onPress={onPress}
+      style={styles.dotHit}
+    >
+      <Animated.View style={[styles.dotPill, dotStyle]} />
+    </Pressable>
+  );
+}
+
+const ShareCardView = memo(function ShareCardView({
   card,
-  cardRef,
+  onCard,
   width = sheetWidth,
 }: {
   card: ShareCard;
-  cardRef?: (node: CardNode | null) => void;
+  onCard?: (key: ShareCard["key"], node: CardNode | null) => void;
   width?: number;
 }) {
+  const cardRef = useCallback(
+    (node: CardNode | null) => {
+      onCard?.(card.key, node);
+    },
+    [card.key, onCard],
+  );
   return (
     <View ref={cardRef as never} collapsable={false} style={[styles.sheet, { width }]}>
       {card.key === "scores" ? <CompassSheet seats={card.seats} /> : null}
@@ -238,7 +378,7 @@ function ShareCardView({
       </View>
     </View>
   );
-}
+});
 
 function CompassSheet({ seats }: { seats: ShareSeat[] }) {
   const seat = (wind: Wind) => seats.find((item) => item.wind === wind);
@@ -258,7 +398,7 @@ function CompassSeat({ seat }: { seat: ShareSeat | undefined }) {
   if (!seat) return <View style={styles.seatGap} />;
   return (
     <View style={styles.seat}>
-      <ThemedText style={styles.avatar}>{seat.avatar}</ThemedText>
+      <PlayerAvatar avatar={seat.avatar} size={38} />
       <ThemedText style={styles.seatName}>{seat.name}</ThemedText>
       <ThemedText style={[styles.seatScore, { color: toneColor(seat.tone) }]}>{seat.score}</ThemedText>
       {seat.title ? <TitleMark title={seat.title} /> : null}
@@ -275,9 +415,10 @@ function RankSheet({ rows }: { rows: ShareRank[] }) {
             {row.crown ? "1" : row.place}
           </ThemedText>
           <View style={styles.rankBody}>
-            <ThemedText style={styles.person}>
-              {row.avatar} {row.name}
-            </ThemedText>
+            <View style={styles.personRow}>
+              <PlayerAvatar avatar={row.avatar} size={26} />
+              <ThemedText style={styles.person}>{row.name}</ThemedText>
+            </View>
             <View style={styles.titleRow}>
               {row.titles.map((title) => (
                 <TitleMark key={title} title={title} />
@@ -297,9 +438,10 @@ function StatsSheet({ players }: { players: ShareStat[] }) {
       {players.map((player) => (
         <View key={player.name} style={styles.statCard}>
           <View style={styles.rankRow}>
-            <ThemedText style={styles.person}>
-              {player.avatar} {player.name}
-            </ThemedText>
+            <View style={styles.personRow}>
+              <PlayerAvatar avatar={player.avatar} size={26} />
+              <ThemedText style={styles.person}>{player.name}</ThemedText>
+            </View>
             <View style={styles.titleRow}>
               {player.titles.map((title) => (
                 <ThemedText key={title} style={styles.chip}>
@@ -337,13 +479,15 @@ function TransferSheet({ transfers, empty }: { transfers: ShareTransfer[]; empty
     <View style={styles.stackTight}>
       {transfers.map((transfer, index) => (
         <View key={`${transfer.fromName}-${transfer.toName}-${index}`} style={styles.transfer}>
-          <ThemedText style={styles.person}>
-            {transfer.fromAvatar} {transfer.fromName}
-          </ThemedText>
+          <View style={styles.personRow}>
+            <PlayerAvatar avatar={transfer.fromAvatar} size={22} />
+            <ThemedText style={styles.person}>{transfer.fromName}</ThemedText>
+          </View>
           <ThemedText style={styles.arrow}>→</ThemedText>
-          <ThemedText style={styles.person}>
-            {transfer.toAvatar} {transfer.toName}
-          </ThemedText>
+          <View style={styles.personRow}>
+            <PlayerAvatar avatar={transfer.toAvatar} size={22} />
+            <ThemedText style={styles.person}>{transfer.toName}</ThemedText>
+          </View>
           <ThemedText style={styles.transferAmount}>{transfer.amount}</ThemedText>
         </View>
       ))}
@@ -367,16 +511,15 @@ const styles = StyleSheet.create({
   page: { alignItems: "center" },
   pageRow: { alignItems: "flex-start" },
   pageLabel: { color: palette.primary, fontWeight: "700", textAlign: "center" },
-  dots: { flexDirection: "row", justifyContent: "center", gap: 8, paddingTop: 8 },
-  dot: { width: 8, height: 8, borderRadius: 4, backgroundColor: palette.line },
-  dotOn: { backgroundColor: palette.primary },
+  dots: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingTop: 6 },
+  dotHit: { paddingHorizontal: 2, paddingVertical: 4 },
+  dotPill: { height: 8, borderRadius: 4, backgroundColor: palette.primary },
   sheet: {
     backgroundColor: palette.background,
-    borderColor: palette.line,
-    borderRadius: 20,
+    borderRadius: 22,
+    borderCurve: "continuous",
     borderTopColor: palette.primary,
     borderTopWidth: 4,
-    borderWidth: 1,
     gap: 16,
     padding: 20,
   },
@@ -392,9 +535,9 @@ const styles = StyleSheet.create({
   seat: {
     alignItems: "center",
     backgroundColor: palette.surface,
-    borderColor: palette.line,
-    borderRadius: 14,
-    borderWidth: 1,
+    borderRadius: 16,
+    borderCurve: "continuous",
+    boxShadow: "0 1px 4px rgba(0, 0, 0, 0.05)",
     gap: 4,
     minHeight: 148,
     paddingHorizontal: 8,
@@ -402,15 +545,15 @@ const styles = StyleSheet.create({
     width: 108,
   },
   seatGap: { width: 108 },
-  avatar: { fontSize: 22, fontWeight: "700" },
   seatName: { color: palette.muted, fontWeight: "600" },
   seatScore: { fontSize: 28, fontWeight: "700", lineHeight: 34 },
+  personRow: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 },
   rankCard: {
     alignItems: "center",
     backgroundColor: palette.surface,
-    borderColor: palette.line,
     borderRadius: 16,
-    borderWidth: 1,
+    borderCurve: "continuous",
+    boxShadow: "0 1px 4px rgba(0, 0, 0, 0.05)",
     flexDirection: "row",
     gap: 8,
     padding: 12,
@@ -418,22 +561,22 @@ const styles = StyleSheet.create({
   rankRow: { alignItems: "center", flexDirection: "row", gap: 8 },
   rankBody: { flex: 1, gap: 4 },
   place: { color: palette.muted, fontWeight: "700", width: 36 },
-  placeFirst: { color: palette.primary, fontSize: 22 },
+  placeFirst: { color: palette.orangeText, fontSize: 22 },
   person: { flexShrink: 1, fontWeight: "700" },
   titleRow: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
   rankScore: { fontSize: 22, fontWeight: "700" },
   statCard: {
     backgroundColor: palette.surface,
-    borderColor: palette.line,
     borderRadius: 16,
-    borderWidth: 1,
+    borderCurve: "continuous",
+    boxShadow: "0 1px 4px rgba(0, 0, 0, 0.05)",
     gap: 8,
     padding: 12,
   },
   chip: {
-    backgroundColor: palette.selected,
-    borderRadius: 6,
-    color: palette.primary,
+    backgroundColor: palette.orangeTint,
+    borderRadius: 999,
+    color: palette.orangeText,
     fontSize: 12,
     fontWeight: "700",
     overflow: "hidden",
@@ -443,15 +586,15 @@ const styles = StyleSheet.create({
   countRow: { flexDirection: "row" },
   count: { alignItems: "center", flex: 1, gap: 2 },
   crown: { color: palette.surface, fontSize: 12, fontWeight: "700", lineHeight: 16 },
-  crownOn: { color: palette.primary },
+  crownOn: { color: palette.orangeText },
   countValue: { fontSize: 22, fontWeight: "700" },
   countCrowned: { color: palette.primary },
   transfer: {
     alignItems: "center",
     backgroundColor: palette.surface,
-    borderColor: palette.line,
     borderRadius: 16,
-    borderWidth: 1,
+    borderCurve: "continuous",
+    boxShadow: "0 1px 4px rgba(0, 0, 0, 0.05)",
     flexDirection: "row",
     gap: 8,
     padding: 12,

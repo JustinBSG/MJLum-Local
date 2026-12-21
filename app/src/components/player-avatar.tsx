@@ -1,0 +1,156 @@
+import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
+import { SvgXml } from "react-native-svg";
+
+import { PLAYER_LOGOS, playerLogoSvg, type PlayerLogoId } from "@/constants/player-logos";
+import { APP_LOCALE } from "@/locale";
+import { palette } from "./table-ui";
+import { ThemedText } from "./themed-text";
+
+export function PlayerAvatar({
+  avatar,
+  size = 32,
+  style,
+}: {
+  avatar: string;
+  size?: number;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const svg = playerLogoSvg(avatar);
+  if (svg) {
+    return (
+      <View style={[{ width: size, height: size }, style]} accessible={false}>
+        <SvgXml xml={svg} width={size} height={size} />
+      </View>
+    );
+  }
+  const label = avatar.trim() || "?";
+  return (
+    <View
+      style={[
+        styles.fallbackCircle,
+        { width: size, height: size, borderRadius: size / 2 },
+        style,
+      ]}
+    >
+      <ThemedText
+        numberOfLines={1}
+        style={[styles.fallbackText, { fontSize: Math.max(11, Math.round(size * 0.44)) }]}
+      >
+        {label}
+      </ThemedText>
+    </View>
+  );
+}
+
+export function PlayerLogoPicker({
+  selected,
+  disabledIds,
+  onSelect,
+  compact = false,
+}: {
+  selected: string;
+  disabledIds?: readonly string[];
+  onSelect: (logoId: PlayerLogoId) => void;
+  compact?: boolean;
+}) {
+  const iconSize = compact ? 38 : 44;
+  const disabledSet = new Set(disabledIds ?? []);
+  return (
+    <View style={[styles.grid, compact && styles.gridCompact]}>
+      {PLAYER_LOGOS.map((logo) => {
+        const active = selected === logo.id;
+        const taken = !active && disabledSet.has(logo.id);
+        return (
+          <Pressable
+            key={logo.id}
+            disabled={taken}
+            accessibilityRole="button"
+            accessibilityLabel={taken ? `頭像 ${logo.label}（已使用）` : `頭像 ${logo.label}`}
+            accessibilityLanguage={APP_LOCALE}
+            accessibilityState={{ selected: active, disabled: taken }}
+            onPress={() => {
+              if (!taken) onSelect(logo.id);
+            }}
+            style={({ pressed }) => [
+              styles.option,
+              compact && styles.optionCompact,
+              active && styles.optionSelected,
+              taken && styles.optionDisabled,
+              pressed && !taken && { opacity: 0.75 },
+            ]}
+          >
+            <PlayerAvatar avatar={logo.id} size={iconSize} />
+            <ThemedText
+              numberOfLines={1}
+              style={[
+                styles.optionLabel,
+                compact && styles.optionLabelCompact,
+                active && styles.optionLabelSelected,
+              ]}
+            >
+              {taken ? "已用" : logo.label}
+            </ThemedText>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  fallbackCircle: {
+    backgroundColor: palette.selected,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  fallbackText: {
+    color: palette.primary,
+    fontWeight: "700",
+  },
+  grid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  gridCompact: {
+    gap: 6,
+  },
+  option: {
+    width: 64,
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    borderRadius: 14,
+    borderCurve: "continuous",
+    backgroundColor: palette.grouped,
+    borderWidth: 1.5,
+    borderColor: "transparent",
+    alignItems: "center",
+    gap: 4,
+  },
+  optionCompact: {
+    width: 56,
+    paddingVertical: 6,
+    borderRadius: 12,
+  },
+  optionSelected: {
+    backgroundColor: palette.selected,
+    borderColor: palette.primary,
+  },
+  optionDisabled: {
+    opacity: 0.32,
+  },
+  optionLabel: {
+    fontSize: 12,
+    lineHeight: 16,
+    color: palette.muted,
+    fontWeight: "600",
+  },
+  optionLabelCompact: {
+    fontSize: 11,
+    lineHeight: 14,
+  },
+  optionLabelSelected: {
+    color: palette.primary,
+    fontWeight: "700",
+  },
+});
