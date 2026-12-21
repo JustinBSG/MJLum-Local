@@ -210,21 +210,22 @@ export function buildTvHtmlDocument(
   .left-pane { display: flex; flex-direction: column; gap: 1.2vw; min-height: 0; min-width: 0; }
   .compass-board {
     flex: 1; min-height: 0; background: var(--tv-board-bg);
-    border: 1.5px solid var(--tv-border); border-radius: 1.8vw; padding: 1.4vw 2.2vw;
-    display: grid; grid-template-columns: 1fr 1.15fr 1fr; grid-template-rows: 1fr 1.05fr 1fr;
+    border: 1.5px solid var(--tv-border); border-radius: 1.8vw; padding: 1.2vw 2.2vw;
+    display: grid; grid-template-columns: 1fr auto 1fr; grid-template-rows: repeat(3, minmax(0, 1fr));
     grid-template-areas: ". north ." "west center east" ". south .";
-    align-items: center; justify-items: center; gap: 0.6vw 1.2vw;
+    align-items: center; justify-items: center; gap: 0.75vw 2.4vw;
   }
-  .seat-north { grid-area: north; }
-  .seat-south { grid-area: south; }
-  .seat-west { grid-area: west; }
-  .seat-east { grid-area: east; }
-  .table-hub { grid-area: center; }
+  .seat-north { grid-area: north; justify-self: center; }
+  .seat-south { grid-area: south; justify-self: center; }
+  .seat-west { grid-area: west; justify-self: end; }
+  .seat-east { grid-area: east; justify-self: start; }
+  .table-hub { grid-area: center; padding: 0 0.8vw; }
 
   .seat-card {
-    width: 100%; max-width: 16.5vw; height: 100%; max-height: 14.5vw;
-    background: var(--tv-surface); border: 1.5px solid var(--tv-border); border-radius: 1.5vw;
-    padding: 0.9vw 1.0vw; display: flex; flex-direction: column; align-items: center;
+    height: 100%; max-height: 15.6vw; width: auto; max-width: 100%;
+    aspect-ratio: 19 / 26; min-width: 0; min-height: 0; overflow: hidden;
+    background: var(--tv-surface); border: 1.5px solid var(--tv-border); border-radius: 1.45vw;
+    padding: 0.65vw 0.6vw; display: flex; flex-direction: column; align-items: center;
     justify-content: center; gap: 0.3vw; position: relative; box-shadow: var(--tv-shadow); text-align: center;
   }
   .seat-card.is-dealer {
@@ -232,26 +233,26 @@ export function buildTvHtmlDocument(
     background: linear-gradient(180deg, var(--tv-dealer-bg) 0%, var(--tv-surface) 42%);
   }
   .seat-dealer-badge {
-    position: absolute; top: 0.6vw; right: 0.7vw; padding: 0.14vw 0.56vw;
-    border-radius: 0.5vw; background: var(--tv-dealer-bg); border: 1px solid var(--tv-dealer-border);
-    color: var(--tv-dealer-text); font-size: 1.02vw; font-weight: 800; line-height: 1.2; white-space: nowrap;
+    position: absolute; top: 0.5vw; right: 0.5vw; padding: 0.12vw 0.42vw;
+    border-radius: 0.45vw; background: var(--tv-dealer-bg); border: 1px solid var(--tv-dealer-border);
+    color: var(--tv-dealer-text); font-size: 0.9vw; font-weight: 800; line-height: 1.2; white-space: nowrap;
   }
-  .seat-wind { font-size: 1.2vw; font-weight: 600; color: var(--tv-muted); line-height: 1; }
-  .seat-avatar { width: 3.4vw; height: 3.4vw; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; }
+  .seat-wind { font-size: 1.1vw; font-weight: 600; color: var(--tv-muted); line-height: 1; }
+  .seat-avatar { width: 3.1vw; height: 3.1vw; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; }
   .seat-avatar svg { width: 100%; height: 100%; }
   .seat-avatar-fallback {
     width: 100%; height: 100%; border-radius: 50%; background: var(--tv-surface-2);
     color: var(--tv-text); display: flex; align-items: center; justify-content: center;
-    font-size: 1.4vw; font-weight: 800;
+    font-size: 1.3vw; font-weight: 800;
   }
-  .seat-name { font-size: 1.55vw; font-weight: 700; line-height: 1.15; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .seat-score { font-size: 2.7vw; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .seat-name { font-size: 1.35vw; font-weight: 700; line-height: 1.15; width: 100%; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seat-score { font-size: 2.35vw; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
   .score-pos { color: var(--tv-pos); }
   .score-neg { color: var(--tv-neg); }
   .score-zero { color: var(--tv-text); }
   .seat-delta {
-    position: absolute; bottom: 0.5vw; right: 0.65vw; font-size: 1.02vw; font-weight: 800;
-    font-variant-numeric: tabular-nums; padding: 0.12vw 0.45vw; border-radius: 0.45vw; background: var(--tv-pill-bg);
+    position: absolute; bottom: 0.4vw; right: 0.5vw; font-size: 0.9vw; font-weight: 800;
+    font-variant-numeric: tabular-nums; padding: 0.1vw 0.38vw; border-radius: 0.4vw; background: var(--tv-pill-bg);
   }
 
   .table-hub { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.7vw; text-align: center; }
