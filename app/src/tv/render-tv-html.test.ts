@@ -217,7 +217,7 @@ describe('render-tv-html', () => {
     assert.ok(html.includes('scaleY('));
   });
 
-  it('locks Spotify panel width to 30% with square artwork and marquee auto-slider', () => {
+  it('sizes player stage to table layout and locks Spotify panel to iPod ratio with marquee', () => {
     const payload = buildTvDisplayPayload({
       session: null,
       isOnActiveTable: false,
@@ -231,8 +231,9 @@ describe('render-tv-html', () => {
     });
 
     const html = buildTvHtmlDocument(payload, { lanMode: false });
-    assert.ok(html.includes('grid-template-columns: minmax(0, 70fr) minmax(0, 30fr);'));
-    assert.ok(html.includes('width: min(100%, 21.5vw);'));
+    assert.ok(html.includes('aspect-ratio: 21 / 20;'));
+    assert.ok(html.includes('aspect-ratio: 618 / 1035;'));
+    assert.ok(html.includes('width: min(100%, 20.5vw);'));
     assert.ok(html.includes('class="marquee-viewport track-title" id="spTitleWrap"'));
     assert.ok(html.includes('class="marquee-viewport track-artist" id="spArtistWrap"'));
     assert.ok(html.includes('@keyframes mjlumMarquee'));
