@@ -1,16 +1,18 @@
 import { memo, useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } from "react";
-import { AccessibilityInfo, ActivityIndicator, LayoutAnimation, Pressable, StyleSheet, View } from "react-native";
-import Animated, {
-  Extrapolation,
-  interpolate,
-  useAnimatedScrollHandler,
-  useAnimatedStyle,
-  useSharedValue,
-  type SharedValue,
-} from "react-native-reanimated";
-import { scheduleOnRN } from "react-native-worklets";
+import {
+  ActivityIndicator,
+  Animated,
+  LayoutAnimation,
+  Pressable,
+  StyleSheet,
+  View,
+  type NativeScrollEvent,
+  type NativeSyntheticEvent,
+} from "react-native";
 import { Directory, File, Paths } from "expo-file-system";
 import { captureRef, releaseCapture } from "react-native-view-shot";
+
+import { useReduceMotion } from "./glass-surface";
 
 import { ui } from "@/locale";
 import {
@@ -154,33 +156,12 @@ function PhotoStrip({
   const scrollRef = useRef<ComponentRef<typeof Animated.ScrollView>>(null);
   const [pageWidth, setPageWidth] = useState(0);
   const [heights, setHeights] = useState<Partial<Record<ShareCard["key"], number>>>({});
-  const scrollX = useSharedValue(0);
-  const pageWidthShared = useSharedValue(0);
-  const lastPage = useSharedValue(0);
-  const reduceMotionRef = useRef(false);
+  const [scrollX] = useState(() => new Animated.Value(0));
+  const reduceMotion = useReduceMotion();
   const pageRef = useRef(page);
   const current = cards[page] ?? cards[0];
   const frameHeight = current ? (heights[current.key] ?? 0) : 0;
   const cardCount = cards.length;
-
-  useEffect(() => {
-    let active = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((enabled) => {
-        if (active) reduceMotionRef.current = enabled;
-      })
-      .catch(() => {});
-    const subscription = AccessibilityInfo.addEventListener(
-      "reduceMotionChanged",
-      (enabled) => {
-        reduceMotionRef.current = enabled;
-      },
-    );
-    return () => {
-      active = false;
-      subscription.remove();
-    };
-  }, []);
 
   useEffect(() => {
     pageRef.current = page;
@@ -190,12 +171,12 @@ function PhotoStrip({
     if (pageWidth <= 0) return;
     const x = pageRef.current * pageWidth;
     scrollRef.current?.scrollTo({ x, y: 0, animated: false });
-    scrollX.set(x);
+    scrollX.setValue(x);
   }, [pageWidth, scrollX]);
 
   const handlePage = useCallback(
     (next: number) => {
-      if (!reduceMotionRef.current) {
+      if (!reduceMotion) {
         LayoutAnimation.configureNext({
           duration: 200,
           update: { type: LayoutAnimation.Types.easeInEaseOut },
@@ -203,24 +184,21 @@ function PhotoStrip({
       }
       onPage(next);
     },
-    [onPage],
+    [onPage, reduceMotion],
   );
 
-  const onScroll = useAnimatedScrollHandler(
-    {
-      onScroll: (event) => {
-        const x = event.contentOffset.x;
-        scrollX.set(x);
-        const w = pageWidthShared.get();
-        if (w <= 0) return;
-        const next = Math.max(0, Math.min(cardCount - 1, Math.round(x / w)));
-        if (next !== lastPage.get()) {
-          lastPage.set(next);
-          scheduleOnRN(handlePage, next);
-        }
-      },
+  const onScroll = useCallback(
+    (event: NativeSyntheticEvent<NativeScrollEvent>) => {
+      const x = event.nativeEvent.contentOffset.x;
+      scrollX.setValue(x);
+      if (pageWidth <= 0) return;
+      const next = Math.max(0, Math.min(cardCount - 1, Math.round(x / pageWidth)));
+      if (next !== pageRef.current) {
+        pageRef.current = next;
+        handlePage(next);
+      }
     },
-    [cardCount, handlePage, lastPage, pageWidthShared, scrollX],
+    [cardCount, handlePage, pageWidth, scrollX],
   );
 
   return (
@@ -229,7 +207,6 @@ function PhotoStrip({
         const next = Math.floor(event.nativeEvent.layout.width);
         if (next > 0 && next !== pageWidth) {
           setPageWidth(next);
-          pageWidthShared.set(next);
           setHeights({});
         }
       }}
@@ -289,7 +266,7 @@ function PhotoStrip({
             index={dot}
             label={`第 ${dot + 1} 張，${card.title}`}
             scrollX={scrollX}
-            pageWidth={pageWidthShared}
+            pageWidth={pageWidth}
             onPress={() => {
               if (pageWidth <= 0) return;
               scrollRef.current?.scrollTo({
@@ -314,24 +291,22 @@ function PageDot({
 }: {
   index: number;
   label: string;
-  scrollX: SharedValue<number>;
-  pageWidth: SharedValue<number>;
+  scrollX: Animated.Value;
+  pageWidth: number;
   onPress: () => void;
 }) {
-  const dotStyle = useAnimatedStyle(() => {
-    const w = pageWidth.get();
-    if (w <= 0) {
-      return {
-        width: index === 0 ? 20 : 8,
-        opacity: index === 0 ? 1 : 0.35,
-      };
-    }
-    const center = index * w;
-    const inputRange = [center - w, center, center + w];
-    return {
-      width: interpolate(scrollX.get(), inputRange, [8, 20, 8], Extrapolation.CLAMP),
-      opacity: interpolate(scrollX.get(), inputRange, [0.35, 1, 0.35], Extrapolation.CLAMP),
-    };
+  const safeWidth = Math.max(1, pageWidth);
+  const center = index * safeWidth;
+  const inputRange = [center - safeWidth, center, center + safeWidth];
+  const width = scrollX.interpolate({
+    inputRange,
+    outputRange: [8, 20, 8],
+    extrapolate: "clamp",
+  });
+  const opacity = scrollX.interpolate({
+    inputRange,
+    outputRange: [0.35, 1, 0.35],
+    extrapolate: "clamp",
   });
 
   return (
@@ -342,7 +317,7 @@ function PageDot({
       onPress={onPress}
       style={styles.dotHit}
     >
-      <Animated.View style={[styles.dotPill, dotStyle]} />
+      <Animated.View style={[styles.dotPill, { width, opacity }]} />
     </Pressable>
   );
 }

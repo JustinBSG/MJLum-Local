@@ -7,7 +7,7 @@ import {
   type StyleProp,
   type ViewStyle,
 } from "react-native";
-import { Check, ChevronRight, type LucideIcon } from "lucide-react-native";
+import { Check, ChevronRight, type LucideIcon } from "./icons";
 
 import { palette } from "@/constants/theme";
 import { GlassSurface } from "./glass-surface";
@@ -146,7 +146,6 @@ export function Action({
         onBlur={() => setFocus(false)}
         style={({ pressed }) => [
           s.action,
-          primary && s.primaryInner,
           pressed && { opacity: 0.72 },
           focus && s.focus,
           innerStyle,
@@ -155,6 +154,8 @@ export function Action({
         {Icon ? <Icon size={20} color={iconColor} aria-hidden /> : null}
         <ThemedText
           numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.75}
           style={[
             {
               flexShrink: 1,
@@ -246,6 +247,7 @@ export function MenuRow({
 const s = StyleSheet.create({
   glassBase: {
     borderRadius: 999,
+    minWidth: 0,
   },
   secondaryFallback: {
     backgroundColor: palette.fill,
@@ -254,17 +256,14 @@ const s = StyleSheet.create({
     boxShadow: "0 2px 8px rgba(0, 122, 255, 0.22)",
   },
   action: {
-    minHeight: 48,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
+    minHeight: 50,
+    paddingHorizontal: 10,
+    paddingVertical: 10,
     borderRadius: 999,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
     gap: 6,
-  },
-  primaryInner: {
-    minHeight: 54,
   },
   focus: { outlineWidth: 3, outlineColor: palette.primary, outlineOffset: 3 },
   toggle: {

@@ -1,12 +1,14 @@
+import { memo, useMemo } from "react";
 import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "react-native";
 import { SvgXml } from "react-native-svg";
 
 import { PLAYER_LOGOS, playerLogoSvg, type PlayerLogoId } from "@/constants/player-logos";
 import { APP_LOCALE } from "@/locale";
+import { GlassSurface } from "./glass-surface";
 import { palette } from "./table-ui";
 import { ThemedText } from "./themed-text";
 
-export function PlayerAvatar({
+export const PlayerAvatar = memo(function PlayerAvatar({
   avatar,
   size = 32,
   style,
@@ -40,9 +42,9 @@ export function PlayerAvatar({
       </ThemedText>
     </View>
   );
-}
+});
 
-export function PlayerLogoPicker({
+export const PlayerLogoPicker = memo(function PlayerLogoPicker({
   selected,
   disabledIds,
   onSelect,
@@ -54,48 +56,59 @@ export function PlayerLogoPicker({
   compact?: boolean;
 }) {
   const iconSize = compact ? 38 : 44;
-  const disabledSet = new Set(disabledIds ?? []);
+  const disabledSet = useMemo(() => new Set(disabledIds ?? []), [disabledIds]);
   return (
     <View style={[styles.grid, compact && styles.gridCompact]}>
       {PLAYER_LOGOS.map((logo) => {
         const active = selected === logo.id;
         const taken = !active && disabledSet.has(logo.id);
         return (
-          <Pressable
+          <GlassSurface
             key={logo.id}
-            disabled={taken}
-            accessibilityRole="button"
-            accessibilityLabel={taken ? `頭像 ${logo.label}（已使用）` : `頭像 ${logo.label}`}
-            accessibilityLanguage={APP_LOCALE}
-            accessibilityState={{ selected: active, disabled: taken }}
-            onPress={() => {
-              if (!taken) onSelect(logo.id);
-            }}
-            style={({ pressed }) => [
-              styles.option,
+            isInteractive={!taken}
+            elevated={false}
+            tintColor={active ? palette.selected : undefined}
+            fallbackStyle={active ? undefined : styles.optionFallback}
+            style={[
+              styles.optionGlass,
               compact && styles.optionCompact,
               active && styles.optionSelected,
               taken && styles.optionDisabled,
-              pressed && !taken && { opacity: 0.75 },
             ]}
           >
-            <PlayerAvatar avatar={logo.id} size={iconSize} />
-            <ThemedText
-              numberOfLines={1}
-              style={[
-                styles.optionLabel,
-                compact && styles.optionLabelCompact,
-                active && styles.optionLabelSelected,
+            <Pressable
+              disabled={taken}
+              accessibilityRole="button"
+              accessibilityLabel={taken ? `頭像 ${logo.label}（已使用）` : `頭像 ${logo.label}`}
+              accessibilityLanguage={APP_LOCALE}
+              accessibilityState={{ selected: active, disabled: taken }}
+              onPress={() => {
+                if (!taken) onSelect(logo.id);
+              }}
+              style={({ pressed }) => [
+                styles.optionInner,
+                compact && styles.optionInnerCompact,
+                pressed && !taken && { opacity: 0.75 },
               ]}
             >
-              {taken ? "已用" : logo.label}
-            </ThemedText>
-          </Pressable>
+              <PlayerAvatar avatar={logo.id} size={iconSize} />
+              <ThemedText
+                numberOfLines={1}
+                style={[
+                  styles.optionLabel,
+                  compact && styles.optionLabelCompact,
+                  active && styles.optionLabelSelected,
+                ]}
+              >
+                {taken ? "已用" : logo.label}
+              </ThemedText>
+            </Pressable>
+          </GlassSurface>
         );
       })}
     </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   fallbackCircle: {
@@ -115,25 +128,30 @@ const styles = StyleSheet.create({
   gridCompact: {
     gap: 6,
   },
-  option: {
+  optionGlass: {
     width: 64,
-    paddingVertical: 8,
-    paddingHorizontal: 4,
     borderRadius: 14,
     borderCurve: "continuous",
-    backgroundColor: palette.grouped,
     borderWidth: 1.5,
     borderColor: "transparent",
-    alignItems: "center",
-    gap: 4,
+  },
+  optionFallback: {
+    backgroundColor: palette.grouped,
   },
   optionCompact: {
     width: 56,
-    paddingVertical: 6,
     borderRadius: 12,
   },
+  optionInner: {
+    paddingVertical: 8,
+    paddingHorizontal: 4,
+    alignItems: "center",
+    gap: 4,
+  },
+  optionInnerCompact: {
+    paddingVertical: 6,
+  },
   optionSelected: {
-    backgroundColor: palette.selected,
     borderColor: palette.primary,
   },
   optionDisabled: {

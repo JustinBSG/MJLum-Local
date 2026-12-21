@@ -1,8 +1,10 @@
 import { Action, palette } from "@/components/table-ui";
 import { router, Stack, useFocusEffect, type Href } from "expo-router";
+import { Settings2 } from "@/components/icons";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
+import { GlassPillButton, GlassSurface } from "@/components/glass-surface";
 import { PlayerAvatar, PlayerLogoPicker } from "@/components/player-avatar";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
@@ -219,14 +221,26 @@ export default function SeatScreen() {
           <ThemedText themeColor="textSecondary">
             輸入玩家名稱、揀選頭像，再揀邊位起莊。
           </ThemedText>
-          <View style={styles.ruleBadge}>
-            <ThemedText
-              accessibilityLanguage={APP_LOCALE}
-              type="smallBold"
-              style={styles.ruleBadgeText}
-            >
-              {rules.name}
-            </ThemedText>
+          <View style={styles.ruleRow}>
+            <View style={styles.ruleInfo}>
+              <ThemedText type="small" themeColor="textSecondary">
+                現時玩法
+              </ThemedText>
+              <View style={styles.ruleBadge}>
+                <ThemedText
+                  accessibilityLanguage={APP_LOCALE}
+                  type="smallBold"
+                  style={styles.ruleBadgeText}
+                >
+                  {rules.name}
+                </ThemedText>
+              </View>
+            </View>
+            <GlassPillButton
+              label="選擇玩法"
+              icon={Settings2}
+              onPress={() => router.push("/rules/hong-kong" as Href)}
+            />
           </View>
           {missingHighFans(rules).length > 0 ? (
             <ThemedText
@@ -392,20 +406,27 @@ function SeatField({
         </Pressable>
       </View>
       <View style={styles.inputRow}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`座位${index + 1}揀選頭像`}
-          accessibilityLanguage={APP_LOCALE}
-          accessibilityState={{ expanded: pickerOpen }}
-          onPress={onTogglePicker}
-          style={({ pressed }) => [
-            styles.avatarButton,
-            pickerOpen && styles.avatarButtonActive,
-            pressed && { opacity: 0.75 },
-          ]}
+        <GlassSurface
+          isInteractive
+          elevated={false}
+          tintColor={pickerOpen ? palette.selected : undefined}
+          fallbackStyle={pickerOpen ? undefined : styles.avatarFallback}
+          style={[styles.avatarButton, pickerOpen && styles.avatarButtonActive]}
         >
-          <PlayerAvatar avatar={avatar} size={42} />
-        </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`座位${index + 1}揀選頭像`}
+            accessibilityLanguage={APP_LOCALE}
+            accessibilityState={{ expanded: pickerOpen }}
+            onPress={onTogglePicker}
+            style={({ pressed }) => [
+              styles.avatarPressable,
+              pressed && { opacity: 0.75 },
+            ]}
+          >
+            <PlayerAvatar avatar={avatar} size={42} />
+          </Pressable>
+        </GlassSurface>
         <TextInput
           accessibilityLabel={`座位${index + 1}玩家名稱`}
           accessibilityLanguage={APP_LOCALE}
@@ -465,6 +486,19 @@ const styles = StyleSheet.create({
     alignSelf: "center",
     marginTop: 4,
   },
+  ruleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flexWrap: "wrap",
+    gap: 10,
+  },
+  ruleInfo: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    flexShrink: 1,
+  },
   ruleBadge: {
     alignSelf: "flex-start",
     backgroundColor: palette.selected,
@@ -507,15 +541,19 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: 14,
     borderCurve: "continuous",
-    backgroundColor: palette.grouped,
     borderWidth: 1.5,
     borderColor: "transparent",
-    alignItems: "center",
-    justifyContent: "center",
+  },
+  avatarFallback: {
+    backgroundColor: palette.grouped,
   },
   avatarButtonActive: {
-    backgroundColor: palette.selected,
     borderColor: palette.primary,
+  },
+  avatarPressable: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
   },
   input: {
     minHeight: 48,

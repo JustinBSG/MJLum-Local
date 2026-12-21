@@ -5,7 +5,15 @@ import { GlassBackButton } from "@/components/glass-surface";
 import { GroupedCard, Action, palette, SectionHeader } from "@/components/table-ui";
 import { router, Stack, useLocalSearchParams, useNavigation } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { Modal, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import {
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+  type StyleProp,
+  type ViewStyle,
+} from "react-native";
 
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
@@ -283,11 +291,13 @@ export default function EditRuleSetupScreen() {
                       label="四人麻雀"
                       selected={setup.playerFormat === "four"}
                       onPress={() => setSetup(setPlayerFormat(setup, "four"))}
+                      style={{ flex: 1 }}
                     />
                     <Choice
                       label="三人麻雀"
                       selected={setup.playerFormat === "three"}
                       onPress={() => setSetup(setPlayerFormat(setup, "three"))}
+                      style={{ flex: 1 }}
                     />
                   </View>
                   <View style={styles.choices}>
@@ -295,11 +305,13 @@ export default function EditRuleSetupScreen() {
                       label="全銃"
                       selected={setup.paymentMode === "full-discard"}
                       onPress={() => setSetup(setPaymentMode(setup, "full-discard"))}
+                      style={{ flex: 1 }}
                     />
                     <Choice
                       label="半銃"
                       selected={setup.paymentMode === "half-discard"}
                       onPress={() => setSetup(setPaymentMode(setup, "half-discard"))}
+                      style={{ flex: 1 }}
                     />
                   </View>
                 </GroupedCard>
@@ -597,12 +609,14 @@ function Choice({
   label,
   selected,
   onPress,
+  style,
 }: {
   label: string;
   selected: boolean;
   onPress: () => void;
+  style?: StyleProp<ViewStyle>;
 }) {
-  return <Action label={label} selected={selected} onPress={onPress} />;
+  return <Action label={label} selected={selected} onPress={onPress} style={style} />;
 }
 
 function PromptBar({
@@ -669,13 +683,13 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
-    padding: 24,
+    padding: 20,
     backgroundColor: "rgba(0, 0, 0, 0.4)",
   },
   dialog: {
     width: "100%",
     maxWidth: 480,
-    padding: 24,
+    padding: 20,
     gap: 20,
     borderRadius: 28,
     borderCurve: "continuous",
@@ -745,8 +759,8 @@ const styles = StyleSheet.create({
     fontSize: 16,
     textAlign: "center",
   },
-  choices: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.two },
-  decision: { flexDirection: "row", alignItems: "stretch", gap: 12 },
+  choices: { flexDirection: "row", alignItems: "stretch", gap: 10 },
+  decision: { flexDirection: "row", alignItems: "stretch", gap: 8 },
   tableCard: {
     borderRadius: 22,
     borderCurve: "continuous",

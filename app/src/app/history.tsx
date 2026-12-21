@@ -1,8 +1,8 @@
-import { useCallback, useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { memo, useCallback, useMemo, useState } from "react";
+import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { router, Stack, useFocusEffect, type Href } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ChevronRight, History, Play, Trash2, X } from "lucide-react-native";
+import { ChevronRight, History, Play, Trash2, X } from "@/components/icons";
 
 import { GlassBackButton } from "@/components/glass-surface";
 import { LedgerControls, LedgerTable } from "@/components/ledger-table";
@@ -171,89 +171,21 @@ export default function HistoryScreen() {
     </View>
   );
 
-  const sessionCards = rows.map((session) => {
-    const active = isWideLandscape && selected?.id === session.id;
-    const tone = statusTone(session.status);
-    const when = sessionDate(session);
-    return (
-      <Pressable
-        key={session.id}
-        accessibilityRole="button"
-        accessibilityLabel={`${heading(session)}，${session.rules.name}，${sessionStatusLabel(session.status)}`}
-        accessibilityState={{ selected: active }}
-        onPress={() => {
-          setSelectedId(session.id);
-          setNotice(null);
-        }}
-        style={({ pressed }) => [
-          styles.sessionCard,
-          active && styles.sessionCardSelected,
-          pressed && { opacity: 0.82 },
-        ]}
-      >
-        <View style={styles.cardTopRow}>
-          <View style={{ flex: 1, gap: 2 }}>
-            <ThemedText numberOfLines={1} style={styles.cardTitle}>
-              {session.title || when}
-            </ThemedText>
-            {session.title ? (
-              <ThemedText type="small" themeColor="textSecondary">
-                {when}
-              </ThemedText>
-            ) : null}
-          </View>
-          <View style={styles.cardTopRight}>
-            <View style={[styles.statusPill, { backgroundColor: tone.bg }]}>
-              <ThemedText style={[styles.statusPillText, { color: tone.fg }]}>
-                {sessionStatusLabel(session.status)}
-              </ThemedText>
-            </View>
-            <ChevronRight
-              size={16}
-              color={active ? palette.primary : palette.muted}
-              aria-hidden
-            />
-          </View>
-        </View>
+  const handleSelectSession = useCallback((id: string) => {
+    setSelectedId(id);
+    setNotice(null);
+  }, []);
 
-        <View style={styles.cardMetaRow}>
-          <View style={styles.rulePill}>
-            <ThemedText style={styles.rulePillText}>
-              {session.rules.name}
-            </ThemedText>
-          </View>
-          <View style={styles.metaPill}>
-            <ThemedText style={styles.metaPillText}>
-              {`第 ${session.handCount} 手`}
-            </ThemedText>
-          </View>
-          <View style={styles.metaPill}>
-            <ThemedText style={styles.metaPillText}>
-              {`${session.players.length} 位玩家`}
-            </ThemedText>
-          </View>
-        </View>
-
-        <View style={styles.playerGrid}>
-          {session.players.map((player) => (
-            <View key={player.id} style={styles.playerPill}>
-              <ThemedText numberOfLines={1} style={styles.playerName}>
-                {player.name}
-              </ThemedText>
-              <ThemedText
-                style={[
-                  styles.playerBalance,
-                  { color: balanceColor(scoreSign(player.balance)) },
-                ]}
-              >
-                {formatBalance(player.balance)}
-              </ThemedText>
-            </View>
-          ))}
-        </View>
-      </Pressable>
-    );
-  });
+  const renderHistoryItem = useCallback(
+    ({ item }: { item: Session }) => (
+      <SessionHistoryCard
+        session={item}
+        active={isWideLandscape && selected?.id === item.id}
+        onSelect={handleSelectSession}
+      />
+    ),
+    [handleSelectSession, isWideLandscape, selected?.id],
+  );
 
   const detailShell = selected ? (() => {
     const tone = statusTone(selected.status);
@@ -289,7 +221,7 @@ export default function HistoryScreen() {
                 onPress={() => {
                   void resume(selected);
                 }}
-                style={{ flex: 1.4 }}
+                style={{ flex: 1 }}
               />
             )}
             <Action
@@ -339,13 +271,19 @@ export default function HistoryScreen() {
             <View style={styles.emptyWrap}>{emptyStateCard}</View>
           ) : (
             <View style={styles.splitColumns}>
-              <ScrollView
+              <FlatList
+                data={rows}
+                keyExtractor={(item) => item.id}
+                renderItem={renderHistoryItem}
+                extraData={selected?.id}
+                initialNumToRender={12}
+                maxToRenderPerBatch={10}
+                windowSize={5}
+                removeClippedSubviews
                 contentInsetAdjustmentBehavior="automatic"
                 style={styles.masterPane}
                 contentContainerStyle={styles.paneContent}
-              >
-                {sessionCards}
-              </ScrollView>
+              />
               <View style={styles.detailPane}>{detailShell}</View>
             </View>
           )}
@@ -376,21 +314,118 @@ export default function HistoryScreen() {
           {detailShell}
         </View>
       ) : (
-        <ScrollView
+        <FlatList
+          data={rows}
+          keyExtractor={(item) => item.id}
+          renderItem={renderHistoryItem}
+          ListHeaderComponent={
+            <View style={styles.listHeaderWrap}>
+              {listHeaderRow}
+              {noticeBanner}
+            </View>
+          }
+          ListEmptyComponent={emptyStateCard}
+          initialNumToRender={12}
+          maxToRenderPerBatch={10}
+          windowSize={5}
+          removeClippedSubviews
           contentInsetAdjustmentBehavior="automatic"
           contentContainerStyle={[
             styles.content,
             { paddingBottom: Math.max(24, insets.bottom + 16) },
           ]}
-        >
-          {listHeaderRow}
-          {noticeBanner}
-          {rows.length === 0 ? emptyStateCard : sessionCards}
-        </ScrollView>
+        />
       )}
     </ThemedView>
   );
 }
+
+const SessionHistoryCard = memo(function SessionHistoryCard({
+  session,
+  active,
+  onSelect,
+}: {
+  session: Session;
+  active: boolean;
+  onSelect: (id: string) => void;
+}) {
+  const tone = statusTone(session.status);
+  const when = sessionDate(session);
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${heading(session)}，${session.rules.name}，${sessionStatusLabel(session.status)}`}
+      accessibilityState={{ selected: active }}
+      onPress={() => onSelect(session.id)}
+      style={({ pressed }) => [
+        styles.sessionCard,
+        active && styles.sessionCardSelected,
+        pressed && { opacity: 0.82 },
+      ]}
+    >
+      <View style={styles.cardTopRow}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <ThemedText numberOfLines={1} style={styles.cardTitle}>
+            {session.title || when}
+          </ThemedText>
+          {session.title ? (
+            <ThemedText type="small" themeColor="textSecondary">
+              {when}
+            </ThemedText>
+          ) : null}
+        </View>
+        <View style={styles.cardTopRight}>
+          <View style={[styles.statusPill, { backgroundColor: tone.bg }]}>
+            <ThemedText style={[styles.statusPillText, { color: tone.fg }]}>
+              {sessionStatusLabel(session.status)}
+            </ThemedText>
+          </View>
+          <ChevronRight
+            size={16}
+            color={active ? palette.primary : palette.muted}
+            aria-hidden
+          />
+        </View>
+      </View>
+
+      <View style={styles.cardMetaRow}>
+        <View style={styles.rulePill}>
+          <ThemedText style={styles.rulePillText}>
+            {session.rules.name}
+          </ThemedText>
+        </View>
+        <View style={styles.metaPill}>
+          <ThemedText style={styles.metaPillText}>
+            {`第 ${session.handCount} 手`}
+          </ThemedText>
+        </View>
+        <View style={styles.metaPill}>
+          <ThemedText style={styles.metaPillText}>
+            {`${session.players.length} 位玩家`}
+          </ThemedText>
+        </View>
+      </View>
+
+      <View style={styles.playerGrid}>
+        {session.players.map((player) => (
+          <View key={player.id} style={styles.playerPill}>
+            <ThemedText numberOfLines={1} style={styles.playerName}>
+              {player.name}
+            </ThemedText>
+            <ThemedText
+              style={[
+                styles.playerBalance,
+                { color: balanceColor(scoreSign(player.balance)) },
+              ]}
+            >
+              {formatBalance(player.balance)}
+            </ThemedText>
+          </View>
+        ))}
+      </View>
+    </Pressable>
+  );
+});
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
@@ -458,6 +493,9 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
+  },
+  listHeaderWrap: {
+    gap: 10,
   },
   countPill: {
     backgroundColor: palette.selected,

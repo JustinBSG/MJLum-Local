@@ -3,7 +3,7 @@ import { StartupCover } from "@/components/loading-screen";
 import { DefaultTheme, Stack, ThemeProvider } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
-import { GestureHandlerRootView } from "react-native-gesture-handler";
+import { View } from "react-native";
 
 import { ui } from "@/locale";
 import { LocalStoreRoot } from "@/storage/local-store-root";
@@ -26,7 +26,7 @@ export default function RootLayout() {
   return (
     <ThemeProvider value={appleTheme}>
       <StatusBar style="dark" />
-      <GestureHandlerRootView style={{ flex: 1 }}>
+      <View style={{ flex: 1 }}>
         <LocalStoreRoot>
           <AppFrame>
             <Stack
@@ -40,7 +40,7 @@ export default function RootLayout() {
           </AppFrame>
           <StartupCover />
         </LocalStoreRoot>
-      </GestureHandlerRootView>
+      </View>
     </ThemeProvider>
   );
 }

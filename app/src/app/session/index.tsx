@@ -8,7 +8,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  AccessibilityInfo,
   LayoutAnimation,
   Pressable,
   ScrollView,
@@ -29,10 +28,10 @@ import {
   Undo2,
   Wallet,
   X,
-} from "lucide-react-native";
+} from "@/components/icons";
 
 import { DiceRoller } from "@/components/dice-roller";
-import { GlassBackButton, GlassPillButton, GlassSurface } from "@/components/glass-surface";
+import { GlassBackButton, GlassPillButton, GlassSurface, useReduceMotion } from "@/components/glass-surface";
 import { LedgerControls, LedgerTable } from "@/components/ledger-table";
 import { PlayerAvatar } from "@/components/player-avatar";
 import {
@@ -49,6 +48,7 @@ import {
   scoreSign,
   SplitPoolPopup,
   SwapPopup,
+  ToolsPopup,
   WinPopup,
 } from "@/components/session-popups";
 import {
@@ -60,7 +60,6 @@ import { ShareResults } from "@/components/share-results";
 import { Action, palette } from "@/components/table-ui";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { Spacing } from "@/constants/theme";
 import { useIPadLayout } from "@/hooks/use-ipad-layout";
 import { APP_LOCALE } from "@/locale";
 import { useRuleRepository } from "@/rules/repository";
@@ -126,6 +125,8 @@ const WIDE_POPUP_KEYS = new Set<string>([
   "rules",
   "adjust",
   "roster",
+  "dealer",
+  "more",
   "revise",
   "life",
 ]);
@@ -150,7 +151,7 @@ export default function SessionScreen() {
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const lastScrollY = useRef(0);
   const [barMinimized, setBarMinimized] = useState(false);
-  const [reduceMotion, setReduceMotion] = useState(false);
+  const reduceMotion = useReduceMotion();
   const [more, setMore] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [reservesOpen, setReservesOpen] = useState(false);
@@ -167,22 +168,6 @@ export default function SessionScreen() {
     setBarMinimized(false);
     lastScrollY.current = 0;
     setPanelState(next);
-  }, []);
-
-  useEffect(() => {
-    let live = true;
-    AccessibilityInfo.isReduceMotionEnabled()
-      .then((enabled) => {
-        if (live) setReduceMotion(enabled);
-      })
-      .catch(() => {});
-    const sub = AccessibilityInfo.addEventListener("reduceMotionChanged", (enabled) =>
-      setReduceMotion(enabled),
-    );
-    return () => {
-      live = false;
-      sub.remove();
-    };
   }, []);
 
   useEffect(() => {
@@ -393,7 +378,6 @@ export default function SessionScreen() {
     w: number,
     h: number,
     maxW: number,
-    includeReserveSlot: boolean,
   ) {
     if (!session) return null;
     const avatarSize = Math.max(24, Math.min(44, Math.round(w * 0.26)));
@@ -450,17 +434,8 @@ export default function SessionScreen() {
           </View>
           <View style={{ width: w, height: h }}>{compassCard("east", avatarSize)}</View>
         </View>
-        <View style={styles.compassSouth}>
+        <View style={styles.compassEnd}>
           <View style={{ width: w, height: h }}>{compassCard("south", avatarSize)}</View>
-          {includeReserveSlot ? (
-            <View style={[styles.reserveSlot, { width: w }]}>
-              <Action
-                label="未入座"
-                onPress={() => setReservesOpen(true)}
-                style={styles.reserveButton}
-              />
-            </View>
-          ) : null}
         </View>
       </View>
     );
@@ -520,7 +495,7 @@ export default function SessionScreen() {
                   {`下一手 ${session.pendingRules.name}`}
                 </ThemedText>
               ) : null}
-              {renderCompass(ipadTileWidth, ipadTileHeight, ipadCompassMaxWidth, false)}
+              {renderCompass(ipadTileWidth, ipadTileHeight, ipadCompassMaxWidth)}
             </View>
             <View style={[styles.ipadRightRail, { width: ipadRailWidth }]}>
               <View style={styles.ipadRailCard}>
@@ -774,6 +749,11 @@ export default function SessionScreen() {
                   onPress={() => setPanel("fresh")}
                   style={styles.tableShortcut}
                 />
+                <Action
+                  label="未入座"
+                  onPress={() => setReservesOpen(true)}
+                  style={styles.tableShortcut}
+                />
               </View>
               <ThemedText type="small" themeColor="textSecondary">
                 {`${formatStartDate(session.startedAt)} · 第 ${session.handCount} 手 · ${sessionStatusLabel(session.status)}`}
@@ -787,7 +767,7 @@ export default function SessionScreen() {
                   {`下一手 ${session.pendingRules.name}`}
                 </ThemedText>
               ) : null}
-              {renderCompass(tileWidth, tileHeight, compassMaxWidth, true)}
+              {renderCompass(tileWidth, tileHeight, compassMaxWidth)}
               {session.status === "paused" ? (
                 <Action
                   label="繼續牌局"
@@ -818,37 +798,20 @@ export default function SessionScreen() {
           popupKey = "more";
           onClosePopup = () => setMore(false);
           popupBody = (
-            <>
-              <ThemedText type="subtitle">牌桌工具</ThemedText>
-              <View style={styles.row}>
-                <Choice label="牌局設定" onPress={() => setPanel("rules")} selected={false} />
-                <Choice label="調分" onPress={() => setPanel("adjust")} selected={false} />
-                <Choice label="玩家" onPress={() => setPanel("roster")} selected={false} />
-                <Choice label="還原分數" onPress={() => setPanel("undo")} selected={false} />
-                {session.redo.length > 0 ? (
-                  <Choice
-                    label="重做"
-                    onPress={() => {
-                      setMore(false);
-                      void persist(redoLatest(session));
-                    }}
-                    selected={false}
-                  />
-                ) : null}
-                <Choice label="修改記錄" onPress={() => setPanel("revise")} selected={false} />
-                <Choice label="牌局" onPress={() => setPanel("life")} selected={false} />
-                <Choice label="擲骰" onPress={() => setPanel("dice")} selected={false} />
-                <Choice
-                  label="分享賽果"
-                  onPress={() => {
-                    setMore(false);
-                    setShareOpen(true);
-                  }}
-                  selected={false}
-                />
-              </View>
-              <Action label="關閉" onPress={() => setMore(false)} />
-            </>
+            <ToolsPopup
+              session={session}
+              isWideLandscape={isWideLandscape}
+              onSelectPanel={setPanel}
+              onRedo={() => {
+                setMore(false);
+                void persist(redoLatest(session));
+              }}
+              onShare={() => {
+                setMore(false);
+                setShareOpen(true);
+              }}
+              onClose={() => setMore(false)}
+            />
           );
         } else if (shareOpen) {
           popupKey = "share";
@@ -979,6 +942,7 @@ export default function SessionScreen() {
           popupBody = (
             <DealerPopup
               session={session}
+              isWideLandscape={isWideLandscape}
               onPersist={persistAndClose}
               onClose={() => setPanel(null)}
             />
@@ -1207,8 +1171,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     gap: 8,
   },
-  tableShortcuts: { flexDirection: "row", alignItems: "stretch", gap: 8 },
-  tableShortcut: { flex: 1 },
+  tableShortcuts: { flexDirection: "row", alignItems: "stretch", gap: 6 },
+  tableShortcut: { flex: 1, paddingHorizontal: 6 },
   content: {
     width: "100%",
     maxWidth: 720,
@@ -1296,7 +1260,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     gap: 12,
   },
-  row: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.two },
   decision: { flexDirection: "row", alignItems: "stretch", gap: 12 },
   half: { flex: 1 },
   handActions: {
@@ -1327,17 +1290,6 @@ const styles = StyleSheet.create({
   },
   compass: { width: "100%", alignSelf: "center", gap: 12 },
   compassEnd: { alignItems: "center" },
-  compassSouth: { alignItems: "center", position: "relative" },
-  reserveSlot: {
-    position: "absolute",
-    right: 0,
-    top: 0,
-    bottom: 0,
-    width: "28%",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  reserveButton: { width: "100%", minHeight: 48, paddingHorizontal: 8 },
   compassMiddle: {
     flexDirection: "row",
     justifyContent: "space-between",

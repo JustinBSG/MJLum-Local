@@ -11,8 +11,9 @@ import {
   type TextInputProps,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Delete } from "lucide-react-native";
+import { Delete } from "./icons";
 import { MODAL_SUPPORTED_ORIENTATIONS } from "@/hooks/use-ipad-layout";
+import { GlassSurface } from "./glass-surface";
 import { Action, palette } from "./table-ui";
 import { ThemedText } from "./themed-text";
 
@@ -116,25 +117,31 @@ export function NumberField(props: TextInputProps) {
                   "刪除",
                   ...(!integer ? ["/", "−", "清除"] : []),
                 ].map((k) => (
-                  <Pressable
+                  <GlassSurface
                     key={k}
-                    accessibilityRole="button"
-                    accessibilityLabel={k === "/" ? "分數線" : k}
-                    onPress={() => key(k === "−" ? "-" : k)}
-                    style={({ pressed }) => [
-                      s.key,
-                      compact && { minHeight: 46 },
-                      pressed && { backgroundColor: palette.fillStrong },
-                    ]}
+                    isInteractive
+                    elevated={false}
+                    fallbackStyle={s.keyFallback}
+                    style={[s.keyGlass, compact && { minHeight: 46 }]}
                   >
-                    {k === "刪除" ? (
-                      <Delete color={palette.ink} size={24} aria-hidden />
-                    ) : (
-                      <ThemedText style={{ fontSize: k === "清除" ? 16 : 24 }}>
-                        {k}
-                      </ThemedText>
-                    )}
-                  </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={k === "/" ? "分數線" : k}
+                      onPress={() => key(k === "−" ? "-" : k)}
+                      style={({ pressed }) => [
+                        s.keyInner,
+                        pressed && { opacity: 0.65 },
+                      ]}
+                    >
+                      {k === "刪除" ? (
+                        <Delete color={palette.ink} size={24} aria-hidden />
+                      ) : (
+                        <ThemedText style={{ fontSize: k === "清除" ? 16 : 24 }}>
+                          {k}
+                        </ThemedText>
+                      )}
+                    </Pressable>
+                  </GlassSurface>
                 ))}
               </View>
               <View style={{ flexDirection: "row", alignItems: "stretch", gap: 12 }}>
@@ -201,14 +208,19 @@ const s = StyleSheet.create({
     textAlign: "right",
   },
   keys: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  key: {
+  keyGlass: {
     width: "31%",
     flexGrow: 1,
     minHeight: 54,
-    borderRadius: 12,
+    borderRadius: 14,
     borderCurve: "continuous",
+  },
+  keyFallback: {
     backgroundColor: palette.surface,
     boxShadow: "0 1px 0 rgba(0, 0, 0, 0.16)",
+  },
+  keyInner: {
+    flex: 1,
     alignItems: "center",
     justifyContent: "center",
   },

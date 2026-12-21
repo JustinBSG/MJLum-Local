@@ -17,9 +17,9 @@ export const PLAYER_LOGOS = [
   {
     id: "cat",
     label: "貓",
-    svg: `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
-  <circle cx="128" cy="128" r="120" fill="#FFF2DC"/>
-  <path d="M 128 84 C 140 84, 150 86, 158 89 C 169 75, 181 62, 190 59 C 198 56, 204 63, 204 73 C 204 88, 202 106, 200 120 C 206 131, 209 143, 208 156 C 206 186, 178 206, 128 206 C 78 206, 50 186, 48 156 C 47 143, 50 131, 56 120 C 54 106, 52 88, 52 73 C 52 63, 58 56, 66 59 C 75 62, 87 75, 98 89 C 106 86, 116 84, 128 84 Z" fill="#F7B267" stroke="${NAVY}" stroke-width="6" stroke-linejoin="round"/>
+    svg: wrapBadgeSvg(
+      "#FFF2DC",
+      `<path d="M 128 84 C 140 84, 150 86, 158 89 C 169 75, 181 62, 190 59 C 198 56, 204 63, 204 73 C 204 88, 202 106, 200 120 C 206 131, 209 143, 208 156 C 206 186, 178 206, 128 206 C 78 206, 50 186, 48 156 C 47 143, 50 131, 56 120 C 54 106, 52 88, 52 73 C 52 63, 58 56, 66 59 C 75 62, 87 75, 98 89 C 106 86, 116 84, 128 84 Z" fill="#F7B267" stroke="${NAVY}" stroke-width="6" stroke-linejoin="round"/>
   <path d="M 168 95 C 176 84, 185 75, 190 74 C 193 73, 195 77, 194 84 C 193 93, 191 103, 189 111 Z" fill="#F9B5AC"/>
   <path d="M 88 95 C 80 84, 71 75, 66 74 C 63 73, 61 77, 62 84 C 63 93, 65 103, 67 111 Z" fill="#F9B5AC"/>
   <path d="M 128 91 V 107 M 112 93 L 115 106 M 144 93 L 141 106" stroke="#D97E38" stroke-width="7" stroke-linecap="round"/>
@@ -33,8 +33,8 @@ export const PLAYER_LOGOS = [
   <path d="M 120 155 Q 128 153 136 155 Q 134 164 128 166 Q 122 164 120 155 Z" fill="#E76F7A"/>
   <path d="M 128 165 V 172" stroke="${NAVY}" stroke-width="5" stroke-linecap="round"/>
   <path d="M 111 173 Q 119.5 182 128 172 Q 136.5 182 145 173" fill="none" stroke="${NAVY}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M 42 148 L 62 152 M 40 164 L 61 163 M 214 148 L 194 152 M 216 164 L 195 163" stroke="${NAVY}" stroke-width="5" stroke-linecap="round"/>
-</svg>`,
+  <path d="M 42 148 L 62 152 M 40 164 L 61 163 M 214 148 L 194 152 M 216 164 L 195 163" stroke="${NAVY}" stroke-width="5" stroke-linecap="round"/>`,
+    ),
   },
   {
     id: "dog",

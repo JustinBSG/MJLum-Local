@@ -10,22 +10,22 @@ MJLum runs on one device at the table, stores records locally, and requires no a
 
 | Item | Value |
 |---|---|
-| App version | `1.3.0` |
-| Release / native build | `1` / `8` |
-| Git tag | [`v1.3.0`](https://github.com/JustinBSG/MJLum/tree/v1.3.0) |
+| App version | `1.4.0` |
+| Release / native build | `1` / `9` |
+| Git tag | [`v1.4.0`](https://github.com/JustinBSG/MJLum/tree/v1.4.0) |
 | Target platforms | iOS, iPadOS, and Android |
 
-See the [release notes](docs/releases/v1.3.0.md) for the release scope and validation record. This is a source-code release; signed installers and app-store distribution are separate steps.
+See the [release notes](docs/releases/v1.4.0.md) for the release scope and validation record. This is a source-code release; signed installers and app-store distribution are separate steps.
 
 ## Features
 
-- **Rules and score tables:** Hong Kong Mahjong presets, custom tables, configurable fan limits, payout settings, and a numeric keypad for amounts.
+- **Rules and score tables:** Hong Kong Mahjong presets, custom tables, side-by-side player-count (`四人麻雀` / `三人麻雀`) and payment-mode (`全銃` / `半銃`) choice rows, configurable fan limits, payout settings, a numeric keypad for amounts, and direct rule switching (`選擇玩法`) from player seating.
 - **Player management:** seats, 18 built-in animal player logos with unique selection during creation and editing, dealer selection, substitutions, seat swaps, and separate displays for seated and unseated players.
 - **Hand scoring:** select winners, fan values, and self-draw or discard outcomes; preview balance changes before recording. Supported special cases include multiple winners, half-discard payments, false-win penalties, and liability payments.
 - **Live scores and progress:** large balance displays, dealer indicators, prevailing-wind or hand-count views, and confirmation dialogs for draws and undo.
 - **History and settlement:** locally saved sessions, event and score tables, undo/redo, supported record edits, net balances, and unallocated Jackpot funds. Settlement does not generate transfer pairings.
-- **Statistics and utilities:** player counts and rates, titles, radar charts, and animated rolls of one to nine dice with reduced-motion support.
-- **Table-friendly interface:** large touch targets, responsive phone and landscape iPadOS layouts, a light theme, and an original Mahjong-tile mascot and loading screen.
+- **Statistics and utilities:** player counts and rates, titles, and animated rolls of one to nine dice with reduced-motion support.
+- **Table-friendly interface:** Apple Liquid Glass interactive buttons, chips, numeric keypad, avatar pickers, and navigation chrome (with automatic reduced-transparency fallback), uniform full-label action buttons without truncation, grouped-card session modals (including `莊家設定` and `牌桌工具`), a fixed non-scrolling home screen, responsive phone and landscape iPadOS layouts, a light theme, and an original Mahjong-tile mascot and loading screen.
 
 Scoring follows the documented product rules. Unsupported combinations remain blocked rather than receiving an assumed formula. See the [scoring and session guide](docs/guide.md) for details.
 
@@ -84,7 +84,7 @@ iOS and Android persist records locally. The web version is an interface preview
 | Document | Contents |
 |---|---|
 | [Documentation index](docs/README.md) | Product scope and document map |
-| [Release notes](docs/releases/v1.3.0.md) | Version 1.3.0 |
+| [Release notes](docs/releases/v1.4.0.md) | Version 1.4.0 |
 | [Standalone installation](docs/deployment.md) | Android APK, free iPhone signing, EAS distribution, offline checks, and troubleshooting |
 | [Product and scoring guide](docs/guide.md) | Scoring rules, session behavior, and evidence behind decisions |
 | [Feature guide](docs/features.md) | Implemented features and interactions |

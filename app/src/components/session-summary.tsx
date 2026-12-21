@@ -5,7 +5,7 @@ import {
   ArrowUpRight,
   Wallet,
   ChartNoAxesColumn,
-} from "lucide-react-native";
+} from "./icons";
 
 import type { Session } from "@/session/types";
 import { Score } from "@/score/score";
@@ -19,7 +19,6 @@ import {
 import { formatAmount } from "@/rules/setup";
 import { useIPadLayout } from "@/hooks/use-ipad-layout";
 import { PlayerAvatar } from "./player-avatar";
-import { RadarChart } from "./radar-chart";
 import { Action, palette } from "./table-ui";
 import { ThemedText } from "./themed-text";
 
@@ -161,7 +160,14 @@ export const StatisticsSummary = memo(function StatisticsSummary({
   session: Session;
 }) {
   const { isWideLandscape } = useIPadLayout();
-  const [detail, setDetail] = useState<string | null>(null);
+  const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
+  const toggleExpanded = (id: string) =>
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
   const rows = useMemo(() => rosterStatistics(session), [session]);
   const avatarById = useMemo(
     () => new Map(session.players.map((player) => [player.id, player.avatar])),
@@ -171,6 +177,81 @@ export const StatisticsSummary = memo(function StatisticsSummary({
     () => Math.max(0, ...rows.map((row) => row.hands)),
     [rows],
   );
+  const renderPlayerCard = (row: (typeof rows)[number]) => {
+    const avatar = avatarById.get(row.playerId);
+    const isOpen = expanded.has(row.playerId);
+    return (
+      <View style={s.card} key={row.playerId}>
+        <View style={s.line}>
+          <View style={s.playerHeading}>
+            {avatar ? <PlayerAvatar avatar={avatar} size={34} /> : null}
+            <ThemedText type="subtitle">{row.name}</ThemedText>
+          </View>
+          <ThemedText
+            themeColor="textSecondary"
+            type="small"
+          >{`參與 ${row.hands} 手`}</ThemedText>
+        </View>
+        <View style={s.counts}>
+          {[
+            { label: "食糊", value: row.wins },
+            { label: "自摸", value: row.selfDraws },
+            { label: "出銃", value: row.discards },
+          ].map((item) => (
+            <View key={item.label} style={s.count}>
+              <ThemedText style={s.countNumber}>{item.value}</ThemedText>
+              <ThemedText type="small" themeColor="textSecondary">
+                {item.label}
+              </ThemedText>
+            </View>
+          ))}
+        </View>
+        {row.titles.length ? (
+          <View style={s.tags}>
+            {row.titles.map((title) => (
+              <ThemedText key={title} style={s.tag}>
+                {title}
+              </ThemedText>
+            ))}
+          </View>
+        ) : null}
+        <Action
+          label={isOpen ? "收起詳細統計" : "查看詳細統計"}
+          selected={isOpen}
+          onPress={() => toggleExpanded(row.playerId)}
+        />
+        {isOpen ? (
+          <>
+            {[
+              [
+                "自摸率",
+                formatCountRate(row.selfDrawRate, row.selfDraws, row.wins),
+              ],
+              ["食糊率", formatCountRate(row.winRate, row.wins, row.hands)],
+              [
+                "出銃率",
+                formatCountRate(row.discardRate, row.discards, row.hands),
+              ],
+              ["平均番數", formatAverage(row.averageFan)],
+              ["平均出銃番數", formatAverage(row.averageDiscardFan)],
+            ].map(([label, value]) => (
+              <View key={label} style={s.line}>
+                <ThemedText themeColor="textSecondary">{label}</ThemedText>
+                <ThemedText
+                  style={{ fontWeight: "700", fontVariant: ["tabular-nums"] }}
+                >
+                  {value}
+                </ThemedText>
+              </View>
+            ))}
+            <ThemedText type="small" themeColor="textSecondary">
+              平均出銃番數按同一手多響番數合計。
+            </ThemedText>
+          </>
+        ) : null}
+      </View>
+    );
+  };
   return (
     <View style={s.stack}>
       <View style={s.line}>
@@ -187,93 +268,18 @@ export const StatisticsSummary = memo(function StatisticsSummary({
           </ThemedText>
         </View>
       ) : null}
-      <View style={isWideLandscape ? s.statsGrid : s.stack}>
-        {rows.map((row) => {
-          const avatar = avatarById.get(row.playerId);
-          return (
-          <View style={[s.card, isWideLandscape && s.statsGridCard]} key={row.playerId}>
-          <View style={s.line}>
-            <View style={s.playerHeading}>
-              {avatar ? <PlayerAvatar avatar={avatar} size={34} /> : null}
-              <ThemedText type="subtitle">{row.name}</ThemedText>
-            </View>
-            <ThemedText
-              themeColor="textSecondary"
-              type="small"
-            >{`參與 ${row.hands} 手`}</ThemedText>
+      {isWideLandscape ? (
+        <View style={s.statsGrid}>
+          <View style={s.statsColumn}>
+            {rows.filter((_, idx) => idx % 2 === 0).map(renderPlayerCard)}
           </View>
-          <View style={s.counts}>
-            {[
-              { label: "食糊", value: row.wins },
-              { label: "自摸", value: row.selfDraws },
-              { label: "出銃", value: row.discards },
-            ].map((item) => (
-              <View key={item.label} style={s.count}>
-                <ThemedText style={s.countNumber}>{item.value}</ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  {item.label}
-                </ThemedText>
-              </View>
-            ))}
+          <View style={s.statsColumn}>
+            {rows.filter((_, idx) => idx % 2 === 1).map(renderPlayerCard)}
           </View>
-          {row.titles.length ? (
-            <View style={s.tags}>
-              {row.titles.map((title) => (
-                <ThemedText key={title} style={s.tag}>
-                  {title}
-                </ThemedText>
-              ))}
-            </View>
-          ) : null}
-          <Action
-            label={detail === row.playerId ? "收起詳細統計" : "查看詳細統計"}
-            selected={detail === row.playerId}
-            onPress={() =>
-              setDetail(detail === row.playerId ? null : row.playerId)
-            }
-          />
-          {detail === row.playerId ? (
-            <>
-              {[
-                [
-                  "自摸率",
-                  formatCountRate(row.selfDrawRate, row.selfDraws, row.wins),
-                ],
-                ["食糊率", formatCountRate(row.winRate, row.wins, row.hands)],
-                [
-                  "出銃率",
-                  formatCountRate(row.discardRate, row.discards, row.hands),
-                ],
-                ["平均番數", formatAverage(row.averageFan)],
-                ["平均出銃番數", formatAverage(row.averageDiscardFan)],
-              ].map(([label, value]) => (
-                <View key={label} style={s.line}>
-                  <ThemedText themeColor="textSecondary">{label}</ThemedText>
-                  <ThemedText
-                    style={{ fontWeight: "700", fontVariant: ["tabular-nums"] }}
-                  >
-                    {value}
-                  </ThemedText>
-                </View>
-              ))}
-              <ThemedText type="small" themeColor="textSecondary">
-                平均出銃番數按同一手多響番數合計。
-              </ThemedText>
-              <View style={{ alignSelf: "center" }}>
-                <RadarChart
-                  attack={row.attack}
-                  strength={row.strength}
-                  defense={row.defense}
-                  color={palette.primary}
-                  track="rgba(0, 122, 255, 0.06)"
-                />
-              </View>
-            </>
-          ) : null}
-          </View>
-          );
-        })}
-      </View>
+        </View>
+      ) : (
+        <View style={s.stack}>{rows.map(renderPlayerCard)}</View>
+      )}
     </View>
   );
 });
@@ -294,11 +300,12 @@ const s = StyleSheet.create({
   },
   statsGrid: {
     flexDirection: "row",
-    flexWrap: "wrap",
+    alignItems: "flex-start",
     gap: 16,
   },
-  statsGridCard: {
-    width: "48.8%",
+  statsColumn: {
+    flex: 1,
+    gap: 16,
   },
   card: {
     borderRadius: 24,

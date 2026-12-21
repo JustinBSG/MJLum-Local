@@ -1,14 +1,15 @@
 import { router, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useState } from "react";
 import { BrandMark } from "@/components/brand-mark";
-import { Modal, ScrollView, StyleSheet, View } from "react-native";
+import { Modal, StyleSheet, View } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   CirclePlus,
   History,
   Settings2,
   ArrowRight,
   ShieldCheck,
-} from "lucide-react-native";
+} from "@/components/icons";
 
 import { Action, GroupedCard, MenuRow, palette } from "@/components/table-ui";
 
@@ -22,6 +23,7 @@ import { useSessionRepository } from "@/session/repository";
 export default function HomeScreen() {
   const rules = useRuleRepository();
   const sessions = useSessionRepository();
+  const insets = useSafeAreaInsets();
   const { isWideLandscape } = useIPadLayout();
   const [clearPrompt, setClearPrompt] = useState(false);
   const [ready, setReady] = useState(false);
@@ -123,11 +125,11 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.safe}>
-      <ScrollView
-        contentInsetAdjustmentBehavior="automatic"
-        contentContainerStyle={[
+      <View
+        style={[
           styles.container,
           isWideLandscape && styles.containerLandscape,
+          { paddingBottom: Math.max(20, insets.bottom) },
         ]}
       >
         {isWideLandscape ? (
@@ -169,7 +171,7 @@ export default function HomeScreen() {
             <View style={styles.footer}>{privacyNote}</View>
           </>
         )}
-      </ScrollView>
+      </View>
       <Modal
         visible={clearPrompt}
         transparent
@@ -211,15 +213,14 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: palette.background },
   container: {
-    flexGrow: 1,
+    flex: 1,
     justifyContent: "center",
     width: "100%",
     maxWidth: 600,
     alignSelf: "center",
     paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 28,
-    gap: 16,
+    paddingTop: 8,
+    gap: 14,
   },
   containerLandscape: {
     maxWidth: 1020,

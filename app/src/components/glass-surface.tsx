@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { memo, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   AccessibilityInfo,
   Pressable,
@@ -13,41 +13,58 @@ import {
   isGlassEffectAPIAvailable,
   isLiquidGlassAvailable,
 } from "expo-glass-effect";
-import { ChevronLeft, type LucideIcon } from "lucide-react-native";
+import { ChevronLeft, type LucideIcon } from "./icons";
 
 import { palette } from "@/constants/theme";
 import { ThemedText } from "./themed-text";
 
-export function useGlassAvailability() {
-  const [reduceTransparency, setReduceTransparency] = useState(false);
-
-  useEffect(() => {
-    let live = true;
-    AccessibilityInfo.isReduceTransparencyEnabled()
-      .then((enabled) => {
-        if (live) setReduceTransparency(enabled);
-      })
-      .catch(() => {});
-
-    const sub = AccessibilityInfo.addEventListener(
-      "reduceTransparencyChanged",
-      (enabled) => {
-        setReduceTransparency(enabled);
-      },
-    );
+function createAccessibilityStore(
+  read: () => Promise<boolean>,
+  eventName: "reduceTransparencyChanged" | "reduceMotionChanged",
+) {
+  let snapshot = false;
+  let initialized = false;
+  const listeners = new Set<() => void>();
+  const getSnapshot = () => snapshot;
+  const notify = (next: boolean) => {
+    if (next === snapshot) return;
+    snapshot = next;
+    listeners.forEach((listener) => listener());
+  };
+  const ensure = () => {
+    if (initialized) return;
+    initialized = true;
+    read().then(notify).catch(() => {});
+    AccessibilityInfo.addEventListener(eventName, notify);
+  };
+  const subscribe = (listener: () => void) => {
+    ensure();
+    listeners.add(listener);
     return () => {
-      live = false;
-      sub.remove();
+      listeners.delete(listener);
     };
-  }, []);
+  };
+  return () => useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
+}
 
+const useReduceTransparency = createAccessibilityStore(
+  () => AccessibilityInfo.isReduceTransparencyEnabled(),
+  "reduceTransparencyChanged",
+);
+
+export const useReduceMotion = createAccessibilityStore(
+  () => AccessibilityInfo.isReduceMotionEnabled(),
+  "reduceMotionChanged",
+);
+
+export function useGlassAvailability() {
+  const reduceTransparency = useReduceTransparency();
   const canUseGlass =
     isLiquidGlassAvailable() && isGlassEffectAPIAvailable() && !reduceTransparency;
-
   return { canUseGlass, reduceTransparency };
 }
 
-export function GlassSurface({
+export const GlassSurface = memo(function GlassSurface({
   children,
   style,
   fallbackStyle,
@@ -92,9 +109,9 @@ export function GlassSurface({
       {children}
     </View>
   );
-}
+});
 
-export function GlassPillButton({
+export const GlassPillButton = memo(function GlassPillButton({
   label,
   icon: Icon,
   onPress,
@@ -146,9 +163,9 @@ export function GlassPillButton({
       </Pressable>
     </GlassSurface>
   );
-}
+});
 
-export function GlassBackButton({
+export const GlassBackButton = memo(function GlassBackButton({
   label = "返回",
   onPress,
 }: {
@@ -163,7 +180,7 @@ export function GlassBackButton({
       onPress={onPress}
     />
   );
-}
+});
 
 const styles = StyleSheet.create({
   fallback: {

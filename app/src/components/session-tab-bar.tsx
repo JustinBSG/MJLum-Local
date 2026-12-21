@@ -1,19 +1,17 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable, StyleSheet, View, type LayoutChangeEvent } from "react-native";
-import { Gesture, GestureDetector } from "react-native-gesture-handler";
-import Animated, {
+import { memo, useCallback, useEffect, useRef, useState, type ComponentRef, type ReactElement } from "react";
+import {
+  Animated,
   Easing,
-  ReduceMotion,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-  withTiming,
-} from "react-native-reanimated";
-import { scheduleOnRN } from "react-native-worklets";
-import type { LucideIcon } from "lucide-react-native";
+  PanResponder,
+  Pressable,
+  StyleSheet,
+  View,
+  type LayoutChangeEvent,
+} from "react-native";
+import type { LucideIcon } from "./icons";
 
+import { GlassSurface, useReduceMotion } from "./glass-surface";
 import { palette } from "./table-ui";
-import { GlassSurface } from "./glass-surface";
 import { ThemedText } from "./themed-text";
 
 type TabRect = { x: number; width: number };
@@ -21,28 +19,19 @@ type TabRect = { x: number; width: number };
 const EASE_OUT = Easing.bezier(0.23, 1, 0.32, 1);
 
 function rubberBand(value: number, min: number, max: number, factor = 0.25): number {
-  "worklet";
-  if (value < min) {
-    return min - (min - value) * factor;
-  }
-  if (value > max) {
-    return max + (value - max) * factor;
-  }
+  if (value < min) return min - (min - value) * factor;
+  if (value > max) return max + (value - max) * factor;
   return value;
 }
 
 function findTabIndexForX(rects: TabRect[], centerX: number): number {
-  "worklet";
   if (rects.length === 0) return 0;
   let nearestIdx = 0;
   let nearestDist = Infinity;
   for (let i = 0; i < rects.length; i++) {
     const rect = rects[i];
-    if (centerX >= rect.x && centerX <= rect.x + rect.width) {
-      return i;
-    }
-    const tabCenter = rect.x + rect.width / 2;
-    const dist = Math.abs(centerX - tabCenter);
+    if (centerX >= rect.x && centerX <= rect.x + rect.width) return i;
+    const dist = Math.abs(centerX - (rect.x + rect.width / 2));
     if (dist < nearestDist) {
       nearestDist = dist;
       nearestIdx = i;
@@ -52,7 +41,6 @@ function findTabIndexForX(rects: TabRect[], centerX: number): number {
 }
 
 function interpolateWidth(rects: TabRect[], leftX: number): number {
-  "worklet";
   if (rects.length === 0) return 0;
   if (leftX <= rects[0].x) return rects[0].width;
   const last = rects[rects.length - 1];
@@ -63,14 +51,13 @@ function interpolateWidth(rects: TabRect[], leftX: number): number {
     if (leftX >= a.x && leftX <= b.x) {
       const span = b.x - a.x;
       if (span <= 0) return a.width;
-      const t = (leftX - a.x) / span;
-      return a.width + (b.width - a.width) * t;
+      return a.width + (b.width - a.width) * ((leftX - a.x) / span);
     }
   }
   return last.width;
 }
 
-export function SessionTabBar<T extends string | null>({
+export const SessionTabBar = memo(function SessionTabBar<T extends string | null>({
   tabs,
   activeKey,
   variant,
@@ -85,47 +72,104 @@ export function SessionTabBar<T extends string | null>({
     0,
     tabs.findIndex((tab) => tab.key === activeKey),
   );
+  const reduceMotion = useReduceMotion();
 
+  const trackRef = useRef<ComponentRef<typeof View>>(null);
+  const trackLeftRef = useRef(0);
   const rectsRef = useRef<TabRect[]>([]);
   const measuredRef = useRef(false);
   const positionedRef = useRef(false);
+  const isDraggingRef = useRef(false);
+  const dragOffsetXRef = useRef(0);
+  const currentPillXRef = useRef(0);
+  const currentPillWidthRef = useRef(0);
+  const lastIndexRef = useRef(activeIndex);
   const [measured, setMeasured] = useState(false);
   const [layoutTick, setLayoutTick] = useState(0);
 
-  const latestRef = useRef({ tabs, onSelect });
+  const stateRef = useRef({ tabs, onSelect, activeIndex, reduceMotion });
   useEffect(() => {
-    latestRef.current = { tabs, onSelect };
-  }, [tabs, onSelect]);
+    stateRef.current = { tabs, onSelect, activeIndex, reduceMotion };
+  }, [activeIndex, onSelect, reduceMotion, tabs]);
 
-  const selectByIndex = useCallback((index: number) => {
-    const target = latestRef.current.tabs[index];
-    if (target) {
-      latestRef.current.onSelect(target.key);
-    }
+  const pillX = useRef(new Animated.Value(0)).current;
+  const pillWidth = useRef(new Animated.Value(0)).current;
+  const pillScale = useRef(new Animated.Value(1)).current;
+
+  const measureTrack = useCallback(() => {
+    trackRef.current?.measureInWindow((wx: number) => {
+      if (Number.isFinite(wx)) trackLeftRef.current = wx;
+    });
   }, []);
 
-  const tabRects = useSharedValue<TabRect[]>([]);
-  const pillX = useSharedValue(0);
-  const pillWidth = useSharedValue(0);
-  const pillScale = useSharedValue(1);
-  const dragOffsetX = useSharedValue(0);
-  const isDragging = useSharedValue(false);
-  const lastIndex = useSharedValue(activeIndex);
-  const activeIndexShared = useSharedValue(activeIndex);
+  const animatePill = useCallback(
+    (target: TabRect, useSpring: boolean, velocityX = 0) => {
+      pillX.stopAnimation();
+      pillWidth.stopAnimation();
+      pillScale.stopAnimation();
+      currentPillXRef.current = target.x;
+      currentPillWidthRef.current = target.width;
+
+      if (stateRef.current.reduceMotion) {
+        pillX.setValue(target.x);
+        pillWidth.setValue(target.width);
+        pillScale.setValue(1);
+        return;
+      }
+
+      if (useSpring) {
+        Animated.parallel([
+          Animated.spring(pillX, {
+            toValue: target.x,
+            speed: 18,
+            bounciness: 4,
+            velocity: velocityX * 0.001,
+            useNativeDriver: false,
+          }),
+          Animated.spring(pillWidth, {
+            toValue: target.width,
+            speed: 18,
+            bounciness: 4,
+            useNativeDriver: false,
+          }),
+          Animated.spring(pillScale, {
+            toValue: 1,
+            speed: 22,
+            bounciness: 2,
+            useNativeDriver: false,
+          }),
+        ]).start();
+      } else {
+        Animated.parallel([
+          Animated.timing(pillX, {
+            toValue: target.x,
+            duration: 200,
+            easing: EASE_OUT,
+            useNativeDriver: false,
+          }),
+          Animated.timing(pillWidth, {
+            toValue: target.width,
+            duration: 200,
+            easing: EASE_OUT,
+            useNativeDriver: false,
+          }),
+        ]).start();
+      }
+    },
+    [pillScale, pillWidth, pillX],
+  );
 
   const handleTabLayout = useCallback(
     (index: number, event: LayoutChangeEvent) => {
       const { x, width } = event.nativeEvent.layout;
       const prev = rectsRef.current[index];
-      if (prev && prev.x === x && prev.width === width) {
-        return;
-      }
+      if (prev && prev.x === x && prev.width === width) return;
       rectsRef.current[index] = { x, width };
       const ready =
-        rectsRef.current.length === tabs.length &&
+        rectsRef.current.length === stateRef.current.tabs.length &&
         rectsRef.current.every((r) => Boolean(r && r.width > 0));
       if (ready) {
-        tabRects.set([...rectsRef.current]);
+        measureTrack();
         if (!measuredRef.current) {
           measuredRef.current = true;
           setMeasured(true);
@@ -134,274 +178,185 @@ export function SessionTabBar<T extends string | null>({
         }
       }
     },
-    [tabRects, tabs.length],
+    [measureTrack],
   );
 
   useEffect(() => {
-    activeIndexShared.set(activeIndex);
-    if (!measured || isDragging.get()) return;
+    if (!measured || isDraggingRef.current) return;
     const rect = rectsRef.current[activeIndex];
     if (!rect) return;
-    lastIndex.set(activeIndex);
-    if (!positionedRef.current) {
+    lastIndexRef.current = activeIndex;
+    if (!positionedRef.current || reduceMotion) {
       positionedRef.current = true;
-      pillX.set(rect.x);
-      pillWidth.set(rect.width);
+      currentPillXRef.current = rect.x;
+      currentPillWidthRef.current = rect.width;
+      pillX.setValue(rect.x);
+      pillWidth.setValue(rect.width);
       return;
     }
-    pillX.set(
-      withTiming(rect.x, {
-        duration: 200,
-        easing: EASE_OUT,
-        reduceMotion: ReduceMotion.System,
-      }),
-    );
-    pillWidth.set(
-      withTiming(rect.width, {
-        duration: 200,
-        easing: EASE_OUT,
-        reduceMotion: ReduceMotion.System,
-      }),
-    );
-  }, [activeIndex, activeIndexShared, isDragging, lastIndex, layoutTick, measured, pillWidth, pillX]);
+    animatePill(rect, false);
+  }, [activeIndex, animatePill, layoutTick, measured, pillWidth, pillX, reduceMotion]);
 
-  const tabCount = tabs.length;
-  // Gesture.Pan invokes these callbacks on the UI thread only during gestures, after render.
-  // Keep one gesture instance across live tab swaps while reading the latest onSelect callback.
-  /* eslint-disable react-hooks/refs */
-  const panGesture = useMemo(
-    () =>
-      Gesture.Pan()
-        .activeOffsetX([-8, 8])
-        .failOffsetY([-24, 24])
-        .onStart((e) => {
-          const rects = tabRects.get();
-          if (rects.length < tabCount) return;
-          const startIdx = activeIndexShared.get();
-          isDragging.set(true);
-          lastIndex.set(startIdx);
-          pillScale.set(
-            withSpring(1.04, {
-              duration: 200,
-              dampingRatio: 1,
-              reduceMotion: ReduceMotion.System,
-            }),
-          );
-          const currentLeft = pillX.get();
-          const currentWidth = pillWidth.get();
-          if (e.x >= currentLeft && e.x <= currentLeft + currentWidth) {
-            dragOffsetX.set(e.x - currentLeft);
-          } else {
-            const half = currentWidth / 2;
-            dragOffsetX.set(half);
-            const first = rects[0];
-            const last = rects[rects.length - 1];
-            const snapped = Math.max(first.x, Math.min(last.x, e.x - half));
-            pillX.set(snapped);
-            pillWidth.set(interpolateWidth(rects, snapped));
-          }
-        })
-        .onUpdate((e) => {
-          const rects = tabRects.get();
-          if (rects.length < tabCount) return;
-          const first = rects[0];
-          const last = rects[rects.length - 1];
-          const rawX = e.x - dragOffsetX.get();
-          const nextX = rubberBand(rawX, first.x, last.x);
-          const nextWidth = interpolateWidth(rects, nextX);
-          pillX.set(nextX);
-          pillWidth.set(nextWidth);
-          const hovered = findTabIndexForX(rects, nextX + nextWidth / 2);
-          if (hovered !== lastIndex.get()) {
-            lastIndex.set(hovered);
-            scheduleOnRN(selectByIndex, hovered);
-          }
-        })
-        .onEnd((e) => {
-          const rects = tabRects.get();
-          if (rects.length < tabCount) {
-            isDragging.set(false);
-            pillScale.set(
-              withSpring(1, {
-                duration: 200,
-                dampingRatio: 1,
-                reduceMotion: ReduceMotion.System,
-              }),
-            );
-            return;
-          }
-          const projectedCenter =
-            pillX.get() + pillWidth.get() / 2 + e.velocityX * 0.08;
-          const targetIdx = findTabIndexForX(rects, projectedCenter);
-          if (targetIdx !== lastIndex.get()) {
-            lastIndex.set(targetIdx);
-            scheduleOnRN(selectByIndex, targetIdx);
-          }
-          const target = rects[targetIdx];
-          pillX.set(
-            withSpring(target.x, {
-              duration: 300,
-              dampingRatio: 0.85,
-              velocity: e.velocityX,
-              overshootClamping: true,
-              reduceMotion: ReduceMotion.System,
-            }),
-          );
-          pillWidth.set(
-            withSpring(target.width, {
-              duration: 300,
-              dampingRatio: 0.85,
-              overshootClamping: true,
-              reduceMotion: ReduceMotion.System,
-            }),
-          );
-          pillScale.set(
-            withSpring(1, {
-              duration: 200,
-              dampingRatio: 1,
-              reduceMotion: ReduceMotion.System,
-            }),
-          );
-          isDragging.set(false);
-        })
-        .onFinalize(() => {
-          if (!isDragging.get()) return;
-          isDragging.set(false);
-          pillScale.set(
-            withSpring(1, {
-              duration: 200,
-              dampingRatio: 1,
-              reduceMotion: ReduceMotion.System,
-            }),
-          );
-          const rects = tabRects.get();
-          const target = rects[lastIndex.get()];
-          if (target) {
-            pillX.set(
-              withSpring(target.x, {
-                duration: 300,
-                dampingRatio: 0.85,
-                overshootClamping: true,
-                reduceMotion: ReduceMotion.System,
-              }),
-            );
-            pillWidth.set(
-              withSpring(target.width, {
-                duration: 300,
-                dampingRatio: 0.85,
-                overshootClamping: true,
-                reduceMotion: ReduceMotion.System,
-              }),
-            );
-          }
-        }),
-    [
-      activeIndexShared,
-      dragOffsetX,
-      isDragging,
-      lastIndex,
-      pillScale,
-      pillWidth,
-      pillX,
-      selectByIndex,
-      tabCount,
-      tabRects,
-    ],
+  const finishDrag = useCallback(
+    (vx: number) => {
+      if (!isDraggingRef.current) return;
+      isDraggingRef.current = false;
+      const rects = rectsRef.current;
+      if (rects.length < stateRef.current.tabs.length) {
+        pillScale.setValue(1);
+        return;
+      }
+      const projectedCenter =
+        currentPillXRef.current + currentPillWidthRef.current / 2 + vx * 80;
+      const targetIdx = findTabIndexForX(rects, projectedCenter);
+      if (targetIdx !== lastIndexRef.current) {
+        lastIndexRef.current = targetIdx;
+        const targetTab = stateRef.current.tabs[targetIdx];
+        if (targetTab) stateRef.current.onSelect(targetTab.key);
+      }
+      const target = rects[targetIdx];
+      if (target) animatePill(target, true, vx);
+    },
+    [animatePill, pillScale],
   );
-  /* eslint-enable react-hooks/refs */
 
-  const pillStyle = useAnimatedStyle(() => ({
-    transform: [{ translateX: pillX.get() }, { scale: pillScale.get() }],
-    width: pillWidth.get(),
-  }));
+  const panResponder = useRef(
+    PanResponder.create({
+      onMoveShouldSetPanResponder: (_, gs) =>
+        Math.abs(gs.dx) > 8 && Math.abs(gs.dx) > Math.abs(gs.dy) * 1.1,
+      onMoveShouldSetPanResponderCapture: (_, gs) =>
+        Math.abs(gs.dx) > 8 && Math.abs(gs.dx) > Math.abs(gs.dy) * 1.1,
+      onPanResponderTerminationRequest: () => false,
+      onPanResponderGrant: (evt) => {
+        const rects = rectsRef.current;
+        if (rects.length < stateRef.current.tabs.length) return;
+        measureTrack();
+        isDraggingRef.current = true;
+        lastIndexRef.current = stateRef.current.activeIndex;
+        if (!stateRef.current.reduceMotion) {
+          Animated.spring(pillScale, {
+            toValue: 1.04,
+            speed: 22,
+            bounciness: 2,
+            useNativeDriver: false,
+          }).start();
+        }
+        const localX = evt.nativeEvent.pageX - trackLeftRef.current;
+        const curLeft = currentPillXRef.current;
+        const curWidth = currentPillWidthRef.current;
+        if (localX >= curLeft && localX <= curLeft + curWidth) {
+          dragOffsetXRef.current = localX - curLeft;
+        } else {
+          const half = curWidth / 2;
+          dragOffsetXRef.current = half;
+          const snapped = Math.max(rects[0].x, Math.min(rects[rects.length - 1].x, localX - half));
+          const snappedW = interpolateWidth(rects, snapped);
+          currentPillXRef.current = snapped;
+          currentPillWidthRef.current = snappedW;
+          pillX.setValue(snapped);
+          pillWidth.setValue(snappedW);
+        }
+      },
+      onPanResponderMove: (evt) => {
+        const rects = rectsRef.current;
+        if (!isDraggingRef.current || rects.length < stateRef.current.tabs.length) return;
+        const localX = evt.nativeEvent.pageX - trackLeftRef.current;
+        const nextX = rubberBand(
+          localX - dragOffsetXRef.current,
+          rects[0].x,
+          rects[rects.length - 1].x,
+        );
+        const nextWidth = interpolateWidth(rects, nextX);
+        currentPillXRef.current = nextX;
+        currentPillWidthRef.current = nextWidth;
+        pillX.setValue(nextX);
+        pillWidth.setValue(nextWidth);
+        const hovered = findTabIndexForX(rects, nextX + nextWidth / 2);
+        if (hovered !== lastIndexRef.current) {
+          lastIndexRef.current = hovered;
+          const targetTab = stateRef.current.tabs[hovered];
+          if (targetTab) stateRef.current.onSelect(targetTab.key);
+        }
+      },
+      onPanResponderRelease: (_, gs) => finishDrag(gs.vx),
+      onPanResponderTerminate: () => finishDrag(0),
+    }),
+  ).current;
 
   const isTop = variant === "top";
 
   return (
     <GlassSurface style={isTop ? styles.topGlass : styles.bottomGlass}>
-      <GestureDetector gesture={panGesture}>
-        <View
-          accessibilityRole="tablist"
-          style={[styles.track, !isTop && styles.bottomTrack]}
-        >
-          {measured ? (
-            <Animated.View
-              pointerEvents="none"
-              style={[styles.pill, pillStyle]}
-            />
-          ) : null}
-          {tabs.map((tab, index) => {
-            const selected = index === activeIndex;
-            return (
-              <Pressable
-                key={tab.label}
-                accessibilityRole="tab"
-                accessibilityState={{ selected }}
-                onLayout={(e) => handleTabLayout(index, e)}
-                onPress={() => onSelect(tab.key)}
-                style={({ pressed }) => [
-                  isTop ? styles.topTabItem : styles.bottomTabItem,
-                  ((!measured && selected) || (pressed && !selected)) && {
-                    backgroundColor: palette.selected,
+      <View
+        ref={trackRef}
+        onLayout={measureTrack}
+        accessibilityRole="tablist"
+        style={[styles.track, !isTop && styles.bottomTrack]}
+        {...panResponder.panHandlers}
+      >
+        {measured ? (
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              styles.pill,
+              {
+                width: pillWidth,
+                transform: [{ translateX: pillX }, { scale: pillScale }],
+              },
+            ]}
+          />
+        ) : null}
+        {tabs.map((tab, index) => {
+          const selected = index === activeIndex;
+          return (
+            <Pressable
+              key={tab.label}
+              accessibilityRole="tab"
+              accessibilityState={{ selected }}
+              onLayout={(e) => handleTabLayout(index, e)}
+              onPress={() => onSelect(tab.key)}
+              style={({ pressed }) => [
+                isTop ? styles.topTabItem : styles.bottomTabItem,
+                ((!measured && selected) || (pressed && !selected)) && {
+                  backgroundColor: palette.selected,
+                },
+              ]}
+            >
+              <tab.icon
+                size={isTop ? 17 : 20}
+                color={selected ? palette.primary : palette.muted}
+                aria-hidden
+              />
+              <ThemedText
+                numberOfLines={1}
+                style={[
+                  isTop ? styles.topLabel : styles.bottomLabel,
+                  {
+                    fontWeight: selected ? "700" : "600",
+                    color: selected ? palette.primary : palette.muted,
                   },
                 ]}
               >
-                <tab.icon
-                  size={isTop ? 17 : 20}
-                  color={selected ? palette.primary : palette.muted}
-                  aria-hidden
-                />
-                <ThemedText
-                  numberOfLines={1}
-                  style={
-                    isTop
-                      ? [
-                          styles.topLabel,
-                          {
-                            fontWeight: selected ? "700" : "600",
-                            color: selected ? palette.primary : palette.muted,
-                          },
-                        ]
-                      : [
-                          styles.bottomLabel,
-                          {
-                            fontWeight: selected ? "700" : "600",
-                            color: selected ? palette.primary : palette.muted,
-                          },
-                        ]
-                  }
-                >
-                  {tab.label}
-                </ThemedText>
-              </Pressable>
-            );
-          })}
-        </View>
-      </GestureDetector>
+                {tab.label}
+              </ThemedText>
+            </Pressable>
+          );
+        })}
+      </View>
     </GlassSurface>
   );
-}
+}) as <T extends string | null>(props: {
+  tabs: readonly { key: T; label: string; icon: LucideIcon }[];
+  activeKey: T;
+  variant: "top" | "bottom";
+  onSelect: (key: T) => void;
+}) => ReactElement;
 
 const styles = StyleSheet.create({
-  topGlass: {
-    borderRadius: 999,
-    padding: 4,
-  },
-  bottomGlass: {
-    width: "100%",
-    maxWidth: 460,
-    borderRadius: 999,
-    padding: 4,
-  },
-  track: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    position: "relative",
-  },
-  bottomTrack: {
-    width: "100%",
-  },
+  topGlass: { borderRadius: 999, padding: 4 },
+  bottomGlass: { width: "100%", maxWidth: 460, borderRadius: 999, padding: 4 },
+  track: { flexDirection: "row", alignItems: "center", gap: 4, position: "relative" },
+  bottomTrack: { width: "100%" },
   pill: {
     position: "absolute",
     top: 0,
@@ -427,12 +382,6 @@ const styles = StyleSheet.create({
     gap: 2,
     borderRadius: 999,
   },
-  topLabel: {
-    fontSize: 14,
-    lineHeight: 18,
-  },
-  bottomLabel: {
-    fontSize: 12,
-    lineHeight: 16,
-  },
+  topLabel: { fontSize: 14, lineHeight: 18 },
+  bottomLabel: { fontSize: 12, lineHeight: 16 },
 });

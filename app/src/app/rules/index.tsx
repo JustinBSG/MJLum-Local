@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react-native";
+import { ChevronRight } from "@/components/icons";
 import { GroupedCard, palette, SectionHeader } from "@/components/table-ui";
 import { router, Stack, type Href } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";

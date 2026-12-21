@@ -1,4 +1,4 @@
-import { ChevronRight, Plus } from "lucide-react-native";
+import { ChevronRight, Plus } from "@/components/icons";
 import { GroupedCard, palette, SectionHeader } from "@/components/table-ui";
 import { router, Stack, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useState } from "react";
