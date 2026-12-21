@@ -27,7 +27,7 @@ import {
   requestTvNotificationPermission,
   sendTvDisconnectedNotification,
 } from './notifications.ts';
-import { canStartLanServer } from './phone-status-logic.ts';
+import { canStartLanServer, isUsableLanIpv4 } from './phone-status-logic.ts';
 import { buildTvHtmlDocument } from './render-tv-html.ts';
 import { useTvSettingsRepository } from './settings-repository.ts';
 import {
@@ -98,6 +98,7 @@ export type TvDisplayContextValue = {
   setTvTheme: (theme: TvTheme) => Promise<void>;
   openMiracastPicker: () => Promise<boolean>;
   startLanSharing: () => Promise<{ ok: boolean; title?: string; message?: string }>;
+  stopLanSharing: () => Promise<void>;
   stopTvSharing: () => Promise<void>;
   resumeTvSharing: () => Promise<void>;
   connectSpotify: (clientIdOverride?: string) => Promise<void>;
@@ -136,6 +137,9 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
     return Boolean(getMjlumTvDisplayModule()?.getDisplayStatus().lanClientConnected);
   });
   const [lanError, setLanError] = useState<string | null>(null);
+  const [nativeLanIp, setNativeLanIp] = useState<string | null>(() => {
+    return getMjlumTvDisplayModule()?.getDisplayStatus().ip || null;
+  });
 
   const [spotifyTokens, setSpotifyTokens] = useState<SpotifyTokens | null>(null);
   const [spotifyState, setSpotifyState] = useState<TvSpotifyState>(() =>
@@ -151,9 +155,10 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
   const nativeSupported = useMemo(() => isNativeTvSupported(), []);
   const { phoneStatus, ipAddress } = usePhoneStatus(settings.timeFormat);
   const lanUrl = useMemo(() => {
-    if (!lanPort || !ipAddress) return null;
-    return `http://${ipAddress}:${lanPort}`;
-  }, [lanPort, ipAddress]);
+    const effectiveIp = isUsableLanIpv4(nativeLanIp) ? nativeLanIp : ipAddress;
+    if (!lanPort || !effectiveIp) return null;
+    return `http://${effectiveIp}:${lanPort}`;
+  }, [lanPort, ipAddress, nativeLanIp]);
 
   // Load persisted TV settings and Spotify tokens on mount.
   useEffect(() => {
@@ -305,7 +310,7 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
   }, []);
 
   // Resume live updates automatically when the app returns to foreground after phone sleep
-  // or returning from iOS Control Center Screen Mirroring.
+  // or returning from another app / Control Center Screen Mirroring.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {
@@ -315,9 +320,18 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
           const status = mod.getDisplayStatus();
           if (Platform.OS === 'ios') {
             setConnected(Boolean(status.connected));
-            setConnectionMode(status.connected ? status.mode : 'idle');
+            setConnectionMode(status.connected || status.lanRunning ? status.mode : 'idle');
+            setLanPin(status.lanRunning && status.pin ? status.pin : null);
+            setLanPort(status.lanRunning && status.port ? status.port : null);
+            setLanClientConnected(Boolean(status.lanClientConnected));
+            if (status.ip) {
+              setNativeLanIp(status.ip);
+            }
           }
           void mod.updatePayload(JSON.stringify(payloadRef.current)).catch(() => {});
+          void mod
+            .updateArtwork(payloadRef.current.spotify.albumArtDataUri ?? null, null)
+            .catch(() => {});
         }
       }
     });
@@ -390,23 +404,42 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
     return mod.openWirelessDisplayPicker();
   }, []);
 
+  const stopLanSharing = useCallback(async (): Promise<void> => {
+    const mod = getMjlumTvDisplayModule();
+    await mod?.stopLanServer().catch(() => {});
+    setLanPin(null);
+    setLanPort(null);
+    setLanClientConnected(false);
+    setLanError(null);
+    const status = mod?.getDisplayStatus();
+    if (status?.connected && status.mode !== 'lan') {
+      setConnectionMode(status.mode);
+      setConnected(true);
+    } else {
+      setConnectionMode('idle');
+      setConnected(false);
+    }
+  }, []);
+
   const startLanSharing = useCallback(async (): Promise<{
     ok: boolean;
     title?: string;
     message?: string;
   }> => {
-    if (Platform.OS !== 'android') {
-      return { ok: false, title: '僅支援 Android', message: '區域網絡電視瀏覽器模式僅供 Android 裝置使用。' };
-    }
-    if (!canStartLanServer(phoneStatus.networkType, ipAddress)) {
-      setLanError(NO_WIFI_PROMPT_MESSAGE);
-      return { ok: false, title: NO_WIFI_PROMPT_TITLE, message: NO_WIFI_PROMPT_MESSAGE };
+    if (Platform.OS !== 'android' && Platform.OS !== 'ios') {
+      return { ok: false, title: '不支援網頁預覽', message: '區域網絡電視瀏覽器模式僅供 iOS 及 Android 裝置使用。' };
     }
     const mod = getMjlumTvDisplayModule();
     if (!mod) {
       const msg = '目前為 Expo Go 預覽模式，請使用 Development Build 以啟動區域網絡電視投放。';
       setLanError(msg);
       return { ok: false, title: '需要開發建置版本', message: msg };
+    }
+    const statusIp = mod.getDisplayStatus().ip || null;
+    const effectiveIp = isUsableLanIpv4(statusIp) ? statusIp : ipAddress;
+    if (!canStartLanServer(phoneStatus.networkType, effectiveIp)) {
+      setLanError(NO_WIFI_PROMPT_MESSAGE);
+      return { ok: false, title: NO_WIFI_PROMPT_TITLE, message: NO_WIFI_PROMPT_MESSAGE };
     }
     await requestTvNotificationPermission();
     setLanError(null);
@@ -421,23 +454,26 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
       setLanError(msg);
       return { ok: false, title: '啟動失敗', message: msg };
     }
+    setNativeLanIp(res.ip || effectiveIp || null);
     setConnectionMode('lan');
     setLanPin(res.pin);
     setLanPort(res.port);
     setLanClientConnected(false);
     setErrorOverlay(null);
+    void mod
+      .updateArtwork(payloadRef.current.spotify.albumArtDataUri ?? null, null)
+      .catch(() => {});
     return { ok: true };
   }, [phoneStatus.networkType, ipAddress]);
 
   const stopTvSharing = useCallback(async (): Promise<void> => {
+    if (connectionMode === 'lan' || lanPin !== null) {
+      await stopLanSharing();
+      return;
+    }
     const mod = getMjlumTvDisplayModule();
     if (Platform.OS === 'android') {
-      await mod?.stopLanServer().catch(() => {});
-      setLanPin(null);
-      setLanPort(null);
-      setLanClientConnected(false);
-      setConnectionMode('idle');
-      setConnected(false);
+      await stopLanSharing();
       return;
     }
     if (Platform.OS === 'ios') {
@@ -451,7 +487,7 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
         ?.showErrorFallback(IOS_DISCONNECTED_ERROR.title, IOS_DISCONNECTED_ERROR.suggestion)
         .catch(() => {});
     }
-  }, []);
+  }, [connectionMode, lanPin, stopLanSharing]);
 
   const resumeTvSharing = useCallback(async (): Promise<void> => {
     const mod = getMjlumTvDisplayModule();
@@ -519,6 +555,7 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
       setTvTheme,
       openMiracastPicker,
       startLanSharing,
+      stopLanSharing,
       stopTvSharing,
       resumeTvSharing,
       connectSpotify,
@@ -547,6 +584,7 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
       setTvTheme,
       openMiracastPicker,
       startLanSharing,
+      stopLanSharing,
       stopTvSharing,
       resumeTvSharing,
       connectSpotify,

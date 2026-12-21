@@ -549,6 +549,11 @@ export function buildTvHtmlDocument(
   var ws = null;
   var pollTimer = null;
   var reconnectTimer = null;
+  var wsConnected = !LAN_MODE;
+  var hasRenderedScoreboard = false;
+  var stoppedByHost = false;
+  var disconnectedSinceMs = null;
+  var RECONNECT_WINDOW_MS = 30 * 60 * 1000;
 
   var PIP_MAPS = [
     [],
@@ -612,6 +617,7 @@ export function buildTvHtmlDocument(
   }
 
   function updateSpotifyProgress() {
+    if (LAN_MODE && !wsConnected) return;
     var sp = currentPayload && currentPayload.spotify;
     if (!sp || (sp.status !== 'playing' && sp.status !== 'paused')) return;
     var dur = Math.max(0, sp.durationMs || 0);
@@ -657,10 +663,21 @@ export function buildTvHtmlDocument(
     // Error scene
     var errEl = document.getElementById('black-error-scene');
     if (payload.scene === 'error' && payload.error) {
+      if (LAN_MODE) {
+        stoppedByHost = true;
+        wsConnected = false;
+        lanToken = null;
+        sessionStorage.removeItem('mjlum_lan_token');
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+        if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
+      }
       document.getElementById('errTitle').textContent = payload.error.title || '電視畫面已中斷';
       document.getElementById('errSuggest').textContent = payload.error.suggestion || '';
       errEl.classList.remove('hidden');
       return;
+    }
+    if (LAN_MODE && lanToken) {
+      hasRenderedScoreboard = true;
     }
     errEl.classList.add('hidden');
 
@@ -835,16 +852,31 @@ export function buildTvHtmlDocument(
       document.getElementById('black-error-scene').classList.remove('hidden');
     }
 
+    function handleTransientDisconnect() {
+      wsConnected = false;
+      if (stoppedByHost || !lanToken) return;
+      if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+      if (disconnectedSinceMs === null) disconnectedSinceMs = Date.now();
+      if (!hasRenderedScoreboard || (Date.now() - disconnectedSinceMs >= RECONNECT_WINDOW_MS)) {
+        showLanError('電視連線已中斷', '請檢查手機與電視是否連接同一 Wi-Fi 網絡；如斷線超過 30 分鐘，請重新輸入驗證碼。');
+      }
+      if (reconnectTimer) clearTimeout(reconnectTimer);
+      reconnectTimer = setTimeout(attemptTokenReconnect, 3000);
+    }
+
     function startPolling() {
       if (pollTimer) clearInterval(pollTimer);
       pollTimer = setInterval(function() {
-        if (!lanToken) return;
+        if (!lanToken || stoppedByHost) return;
         fetch('/api/state?token=' + encodeURIComponent(lanToken))
           .then(function(r) {
             if (r.status === 401) {
               sessionStorage.removeItem('mjlum_lan_token');
               lanToken = null;
+              hasRenderedScoreboard = false;
+              wsConnected = false;
               clearInterval(pollTimer);
+              pollTimer = null;
               showPinScreen('已斷線超過 30 分鐘，請重新輸入驗證碼。');
               return null;
             }
@@ -854,29 +886,31 @@ export function buildTvHtmlDocument(
             if (data) render(data);
           })
           .catch(function() {
-            showLanError('電視連線已中斷', '請檢查手機與電視是否連接同一 Wi-Fi 網絡；如斷線少於 30 分鐘，網絡恢復後將自動重新連線。');
+            handleTransientDisconnect();
           });
       }, 2000);
     }
 
     function connectWs() {
-      if (!lanToken) return;
+      if (!lanToken || stoppedByHost) return;
       if (ws) { try { ws.close(); } catch (e) {} }
       var proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
       try {
         ws = new WebSocket(proto + '//' + location.host + '/ws?token=' + encodeURIComponent(lanToken));
         ws.onopen = function() {
+          wsConnected = true;
+          disconnectedSinceMs = null;
+          stoppedByHost = false;
           pinOverlay.classList.add('hidden');
           document.getElementById('black-error-scene').classList.add('hidden');
+          if (!pollTimer) startPolling();
         };
         ws.onmessage = function(ev) {
           try { render(JSON.parse(ev.data)); } catch (e) {}
         };
         ws.onclose = function() {
-          if (!lanToken) return;
-          showLanError('電視連線已中斷', '請檢查手機與電視是否連接同一 Wi-Fi 網絡；如斷線少於 30 分鐘，網絡恢復後將自動重新連線。');
-          if (reconnectTimer) clearTimeout(reconnectTimer);
-          reconnectTimer = setTimeout(function() { attemptTokenReconnect(); }, 3000);
+          if (stoppedByHost || !lanToken) return;
+          handleTransientDisconnect();
         };
       } catch (e) {
         startPolling();
@@ -884,6 +918,7 @@ export function buildTvHtmlDocument(
     }
 
     function attemptTokenReconnect() {
+      if (stoppedByHost) return;
       var saved = sessionStorage.getItem('mjlum_lan_token');
       if (!saved) { showPinScreen(''); return; }
       fetch('/api/auth', {
@@ -896,14 +931,23 @@ export function buildTvHtmlDocument(
           if (res.status === 200 && res.body.token) {
             lanToken = res.body.token;
             sessionStorage.setItem('mjlum_lan_token', lanToken);
+            document.getElementById('black-error-scene').classList.add('hidden');
             connectWs();
+          } else if (res.status === 409) {
+            showPinScreen(res.body.message || '已有另一部電視連線中，目前只支援 1 部電視同時顯示。');
           } else {
             sessionStorage.removeItem('mjlum_lan_token');
             lanToken = null;
+            hasRenderedScoreboard = false;
+            wsConnected = false;
+            document.getElementById('black-error-scene').classList.add('hidden');
             showPinScreen(res.body.message || '請重新輸入 4 位數驗證碼。');
           }
         })
         .catch(function() {
+          if (!hasRenderedScoreboard || (disconnectedSinceMs !== null && Date.now() - disconnectedSinceMs >= RECONNECT_WINDOW_MS)) {
+            showLanError('電視連線已中斷', '請檢查手機與電視是否連接同一 Wi-Fi 網絡；如斷線超過 30 分鐘，請重新輸入驗證碼。');
+          }
           if (reconnectTimer) clearTimeout(reconnectTimer);
           reconnectTimer = setTimeout(attemptTokenReconnect, 3000);
         });
@@ -925,11 +969,13 @@ export function buildTvHtmlDocument(
         .then(function(r) { return r.json().then(function(j) { return { status: r.status, body: j }; }); })
         .then(function(res) {
           if (res.status === 200 && res.body.token) {
+            stoppedByHost = false;
+            disconnectedSinceMs = null;
             lanToken = res.body.token;
             sessionStorage.setItem('mjlum_lan_token', lanToken);
             pinOverlay.classList.add('hidden');
+            document.getElementById('black-error-scene').classList.add('hidden');
             connectWs();
-            startPolling();
           } else {
             pinError.textContent = res.body.message || '驗證碼不正確，請再試一次。';
           }

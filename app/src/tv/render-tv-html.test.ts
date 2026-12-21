@@ -100,4 +100,24 @@ describe('render-tv-html', () => {
     assert.ok(html.includes('&lt;b&gt;斷線&lt;/b&gt;'));
     assert.ok(html.includes('請重試 &amp; 檢查'));
   });
+
+  it('includes hold-last-frame transient disconnect handling and 30-minute reconnect window', () => {
+    const payload = buildTvDisplayPayload({
+      session: null,
+      isOnActiveTable: false,
+      latestHand: null,
+      dice: null,
+      spotify: { status: 'disconnected', isPlaying: false, updatedAtMs: 0 },
+      phoneStatus: phone,
+      theme: 'dark',
+      error: null,
+      nowMs: 1000,
+    });
+
+    const html = buildTvHtmlDocument(payload, { lanMode: true });
+    assert.ok(html.includes('hasRenderedScoreboard'));
+    assert.ok(html.includes('handleTransientDisconnect'));
+    assert.ok(html.includes('RECONNECT_WINDOW_MS = 30 * 60 * 1000'));
+    assert.ok(html.includes('if (LAN_MODE && !wsConnected) return;'));
+  });
 });

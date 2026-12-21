@@ -56,6 +56,7 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
 
   public var onStateChange: (([String: Any]) -> Void)?
   public var onDisconnect: (([String: Any]) -> Void)?
+  public var onDidBecomeActive: (() -> Void)?
 
   public var isConnected: Bool {
     stateLock.lock()
@@ -220,6 +221,7 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
       guard let self = self else { return }
       self.registerExternalAccessoryIfNeeded()
       self.scanExistingExternalDisplays()
+      self.onDidBecomeActive?()
     }
     if Thread.isMainThread {
       run()
@@ -560,6 +562,8 @@ public class MjlumAirPlayPickerView: ExpoView {
 }
 
 public class MjlumTvDisplayModule: Module {
+  private var lanServer: MjlumLanServer?
+
   public func definition() -> ModuleDefinition {
     Name("MjlumTvDisplay")
 
@@ -573,7 +577,30 @@ public class MjlumTvDisplayModule: Module {
       manager.onDisconnect = { [weak self] payload in
         self?.sendEvent("onDisconnect", payload)
       }
+      self.lanServer = MjlumLanServer(
+        onLanStateChange: { [weak self] running, clientConnected, pin, port in
+          self?.sendEvent("onLanStateChange", [
+            "running": running,
+            "clientConnected": clientConnected,
+            "pin": pin ?? "",
+            "port": port,
+          ])
+        },
+        onDisconnect: { [weak self] reason in
+          self?.sendEvent("onDisconnect", [
+            "mode": "lan",
+            "reason": reason,
+          ])
+        }
+      )
+      manager.onDidBecomeActive = { [weak self] in
+        self?.lanServer?.ensureListeningIfNeeded()
+      }
       manager.startObserving()
+    }
+
+    OnDestroy {
+      self.lanServer?.stop()
     }
 
     Function("isSupported") { () -> Bool in
@@ -582,9 +609,18 @@ public class MjlumTvDisplayModule: Module {
 
     Function("getDisplayStatus") { () -> [String: Any] in
       let manager = MjlumExternalDisplayManager.shared
+      let airplayConnected = manager.isConnected
+      let lanStatus = self.lanServer?.getStatus()
+      let lanRunning = lanStatus?.running ?? false
+      let lanClientConnected = lanStatus?.clientConnected ?? false
       return [
-        "connected": manager.isConnected,
-        "mode": manager.isConnected ? "airplay" : "idle",
+        "connected": airplayConnected || lanClientConnected,
+        "mode": airplayConnected ? "airplay" : (lanRunning ? "lan" : "idle"),
+        "lanRunning": lanRunning,
+        "lanClientConnected": lanClientConnected,
+        "pin": lanStatus?.pin ?? "",
+        "port": lanStatus?.port ?? 0,
+        "ip": lanStatus?.ip ?? (MjlumLanServer.localLanIpv4() ?? ""),
       ]
     }
 
@@ -594,6 +630,7 @@ public class MjlumTvDisplayModule: Module {
 
     AsyncFunction("updatePayload") { (json: String) in
       MjlumExternalDisplayManager.shared.updatePayload(json)
+      self.lanServer?.updatePayload(json)
     }
 
     AsyncFunction("showErrorFallback") { (title: String, suggestion: String) in
@@ -604,16 +641,19 @@ public class MjlumTvDisplayModule: Module {
       return false
     }
 
-    AsyncFunction("startLanServer") { (_: Int, _: String, _: String) -> [String: Any] in
-      return ["started": false, "reason": "android_only"]
+    AsyncFunction("startLanServer") { (port: Int, html: String, initialPayloadJson: String) -> [String: Any] in
+      guard let server = self.lanServer else {
+        return ["started": false, "reason": "unavailable"]
+      }
+      return server.start(preferredPort: port, html: html, initialPayloadJson: initialPayloadJson)
     }
 
     AsyncFunction("stopLanServer") { () in
-      // Local LAN Web Server is Android-only.
+      self.lanServer?.stop()
     }
 
-    AsyncFunction("updateArtwork") { (_: String?, _: String?) in
-      // No-op on iOS (WKWebView renders data URIs / URLs directly).
+    AsyncFunction("updateArtwork") { (dataUriOrBase64: String?, contentType: String?) in
+      self.lanServer?.updateArtwork(dataUriOrBase64, contentType: contentType)
     }
 
     View(MjlumAirPlayPickerView.self) {

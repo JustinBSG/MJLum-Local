@@ -27,6 +27,7 @@ export type StartLanServerResult = {
   started: boolean;
   pin?: string;
   port?: number;
+  ip?: string;
   reason?: string;
 };
 
@@ -37,6 +38,7 @@ export type DisplayStatusResult = {
   lanClientConnected?: boolean;
   pin?: string;
   port?: number;
+  ip?: string;
 };
 
 export type MjlumAirPlayPickerProps = {

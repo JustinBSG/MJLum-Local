@@ -94,7 +94,7 @@ export function TvSharePopup({ onClose }: { onClose: () => void }) {
           <Monitor size={18} color={palette.primary} aria-hidden />
           <ThemedText style={styles.cardTitle}>
             {isIos
-              ? "iPhone / iPad AirPlay 投放"
+              ? "iPhone / iPad 無線投放方式"
               : isAndroid
                 ? "Android 無線投放方式"
                 : "電視投放（預覽模式）"}
@@ -104,28 +104,80 @@ export function TvSharePopup({ onClose }: { onClose: () => void }) {
         {isIos ? (
           <View style={styles.sectionBody}>
             {tv.nativeSupported ? (
-              <View style={styles.stepsBox}>
-                <ThemedText style={styles.stepTitle}>
-                  如何連接電視／Mac（獨立畫面）
-                </ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  1. 確保 iPhone 與電視或 Mac 連接同一個 Wi-Fi（若使用 Mac，請先於「系統設定 → 一般 → AirDrop 與接力」開啟 AirPlay 接收器）。
-                </ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  2. 從 iPhone 右上角向下拉開「控制中心」，點擊「螢幕鏡像輸出」並選擇你的電視或 Mac。
-                </ThemedText>
-                <ThemedText type="small" themeColor="textSecondary">
-                  3. 連接成功後，麻雀諗會自動將電視切換為「現時賽果」獨立畫面，不會鏡像手機介面。
-                </ThemedText>
-              </View>
+              <>
+                <View style={styles.stepsBox}>
+                  <ThemedText style={styles.stepTitle}>
+                    方式一：電視／Mac 瀏覽器（區域網絡，建議）
+                  </ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    可於電視或 Mac 瀏覽器開啟網址顯示「現時賽果」；切換至其他 App 或鎖機時，畫面會保持最後狀態，不會鏡像手機，返回麻雀諗即自動恢復更新。
+                  </ThemedText>
+                  <Action
+                    label="開啟電視瀏覽器投放（區域網絡）"
+                    icon={Wifi}
+                    primary={tv.lanPin === null}
+                    disabled={startingLan || tv.lanPin !== null}
+                    onPress={() => {
+                      void handleStartLan();
+                    }}
+                  />
+                </View>
+
+                {tv.lanError ? (
+                  <View style={styles.errorBox}>
+                    <ThemedText type="small" style={{ color: palette.negative }}>
+                      {tv.lanError}
+                    </ThemedText>
+                  </View>
+                ) : null}
+
+                {tv.lanPin ? (
+                  <View style={styles.lanInfoBox}>
+                    <ThemedText type="small" themeColor="textSecondary">
+                      請在電視或 Mac 瀏覽器開啟以下網址，並輸入 4 位數驗證碼（僅限 1 部裝置同時連線）：
+                    </ThemedText>
+                    <ThemedText style={styles.lanUrl}>
+                      {tv.lanUrl ?? "讀取 IP 中…"}
+                    </ThemedText>
+                    <View style={styles.pinBox}>
+                      <ThemedText type="small" themeColor="textSecondary">
+                        驗證碼
+                      </ThemedText>
+                      <ThemedText style={styles.pinDigits}>{tv.lanPin}</ThemedText>
+                    </View>
+                    <Action
+                      label="停止區域網絡投放"
+                      destructive
+                      onPress={() => {
+                        void tv.stopLanSharing();
+                      }}
+                    />
+                  </View>
+                ) : null}
+
+                <View style={styles.stepsBox}>
+                  <ThemedText style={styles.stepTitle}>
+                    方式二：AirPlay（螢幕鏡像輸出）
+                  </ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    1. 確保 iPhone 與電視或 Mac 連接同一個 Wi-Fi（若使用 Mac，請先於「系統設定 → 一般 → AirDrop 與接力」開啟 AirPlay 接收器）。
+                  </ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    2. 從 iPhone 右上角向下拉開「控制中心」，點擊「螢幕鏡像輸出」並選擇你的電視或 Mac。
+                  </ThemedText>
+                  <ThemedText type="small" themeColor="textSecondary">
+                    註：AirPlay 只在麻雀諗保持前景時顯示獨立畫面；切換至其他 App 時，iOS 會鏡像該 App 畫面。
+                  </ThemedText>
+                </View>
+              </>
             ) : (
               <View style={styles.hintBox}>
                 <ThemedText type="small" themeColor="textSecondary">
-                  目前為 Expo Go 環境，未載入 AirPlay 原生模組。請使用 Development Build 在實體 iPhone 上啟動 AirPlay 獨立畫面。
+                  目前為 Expo Go 環境，未載入 AirPlay 及區域網絡原生模組。請使用 Development Build 在實體 iPhone 上啟動電視投放。
                 </ThemedText>
               </View>
             )}
-            {tv.connected && tv.errorOverlayActive ? (
+            {tv.connected && tv.connectionMode === "airplay" && tv.errorOverlayActive ? (
               <Action
                 label="恢復顯示「現時賽果」"
                 primary
@@ -137,14 +189,14 @@ export function TvSharePopup({ onClose }: { onClose: () => void }) {
               <Action
                 label="停止顯示（黑屏保護）"
                 destructive
-                disabled={!tv.connected}
+                disabled={!(tv.connected && tv.connectionMode === "airplay")}
                 onPress={() => {
                   void tv.stopTvSharing();
                 }}
               />
             )}
             <ThemedText type="small" themeColor="textSecondary">
-              停止時會保持黑屏錯誤提示以免鏡像手機畫面，請於控制中心中斷「螢幕鏡像輸出」。
+              AirPlay 停止時會保持黑屏錯誤提示以免鏡像手機畫面，請於控制中心中斷「螢幕鏡像輸出」。
             </ThemedText>
           </View>
         ) : null}
@@ -198,7 +250,7 @@ export function TvSharePopup({ onClose }: { onClose: () => void }) {
                   label="停止投放"
                   destructive
                   onPress={() => {
-                    void tv.stopTvSharing();
+                    void tv.stopLanSharing();
                   }}
                 />
               </View>
