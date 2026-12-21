@@ -22,10 +22,12 @@ import { MODAL_SUPPORTED_ORIENTATIONS, useIPadLayout } from "@/hooks/use-ipad-la
 import { ui } from "@/locale";
 import { useRuleRepository } from "@/rules/repository";
 import { useSessionRepository } from "@/session/repository";
+import { useTvDisplay } from "@/tv/tv-display-context";
 
 export default function HomeScreen() {
   const rules = useRuleRepository();
   const sessions = useSessionRepository();
+  const { setSessionContext: setTvSessionContext } = useTvDisplay();
   const insets = useSafeAreaInsets();
   const { isWideLandscape } = useIPadLayout();
   const [clearPrompt, setClearPrompt] = useState(false);
@@ -42,13 +44,14 @@ export default function HomeScreen() {
           if (!live) return;
           setHasSession(open !== null);
           setHasRules(active !== null);
+          setTvSessionContext(open, open !== null);
           setReady(true);
         },
       );
       return () => {
         live = false;
       };
-    }, [rules, sessions]),
+    }, [rules, sessions, setTvSessionContext]),
   );
 
   const primaryActionCard = (
@@ -224,6 +227,7 @@ export default function HomeScreen() {
                   destructive
                   onPress={async () => {
                     await sessions.clearOpen();
+                    setTvSessionContext(null, false);
                     setClearPrompt(false);
                     setHasSession(false);
                     router.push("/rules/hong-kong");

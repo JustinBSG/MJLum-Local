@@ -231,9 +231,10 @@ export default function SessionScreen() {
       await repo.saveOpen(finalized);
       await repo.archiveOpen();
       setSession(null);
+      setTvSessionContext(null, false);
       router.replace("/history" as Href);
     },
-    [repo],
+    [repo, setTvSessionContext],
   );
 
   const confirmFresh = useCallback(
@@ -257,12 +258,13 @@ export default function SessionScreen() {
       await repo.saveOpen(source);
       await repo.archiveOpen();
       setSession(null);
+      setTvSessionContext(null, false);
       setPanel(null);
       router.replace(
         (reusePlayers ? "/rules" : reuseRules ? "/session/seat" : "/rules") as Href,
       );
     },
-    [repo, rulesRepo, session, setPanel],
+    [repo, rulesRepo, session, setPanel, setTvSessionContext],
   );
 
   const seated = useMemo(
@@ -321,15 +323,10 @@ export default function SessionScreen() {
     panel === null || panel === "draw" || panel === "undo" || POPUP_PANELS.has(panel);
 
   useEffect(() => {
-    setTvSessionContext(session, showTable);
-  }, [session, showTable, setTvSessionContext]);
-
-  useEffect(
-    () => () => {
-      setTvSessionContext(null, false);
-    },
-    [setTvSessionContext],
-  );
+    if (session) {
+      setTvSessionContext(session, true);
+    }
+  }, [session, setTvSessionContext]);
 
   const contentWidth = Math.min(720, windowWidth) - 32;
   const reservedHeight = insets.top + insets.bottom + 296;
