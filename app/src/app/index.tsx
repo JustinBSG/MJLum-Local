@@ -1,7 +1,7 @@
 import { router, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useState } from "react";
 import { BrandMark } from "@/components/brand-mark";
-import { Modal, StyleSheet, View } from "react-native";
+import { Modal, Pressable, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
   CirclePlus,
@@ -226,7 +226,16 @@ export default function HomeScreen() {
         onRequestClose={() => setTvOpen(false)}
       >
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalDialog, { maxWidth: 620 }]}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="關閉"
+            style={StyleSheet.absoluteFill}
+            onPress={() => setTvOpen(false)}
+          />
+          <View
+            accessibilityViewIsModal
+            style={[styles.modalDialog, { maxWidth: 620 }]}
+          >
             <TvSharePopup onClose={() => setTvOpen(false)} />
           </View>
         </View>
