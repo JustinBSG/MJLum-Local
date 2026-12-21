@@ -149,6 +149,7 @@ function SpotifyLogo({ size = 12 }: { size?: number }) {
  */
 export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
   const [tickMs, setTickMs] = useState(() => payload.updatedAtMs);
+  const [frameWidth, setFrameWidth] = useState(300);
 
   useEffect(() => {
     if (!payload.spotify.isPlaying) return;
@@ -157,6 +158,10 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
     }, 1000);
     return () => clearInterval(timer);
   }, [payload.spotify.isPlaying]);
+
+  const vw = frameWidth / 100;
+  const hasUnseated = (payload.session?.unseated.length ?? 0) > 0;
+  const seatScale = hasUnseated ? 0.86 : 1;
 
   const colors = getTvColors(payload.theme === "light");
   const ps = payload.phoneStatus;
@@ -190,6 +195,11 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
 
   function renderSeat(seat: TvSeatCard | null) {
     if (!seat) return <View style={styles.seatPlaceholder} />;
+    const windFont = Math.max(4.2, 1.15 * vw * seatScale);
+    const nameFont = Math.max(4.8, 1.45 * vw * seatScale);
+    const scoreFont = Math.max(6.5, 2.35 * vw * seatScale);
+    const badgeFont = Math.max(4, 0.95 * vw * seatScale);
+    const deltaFont = Math.max(4, 0.95 * vw * seatScale);
     return (
       <View
         style={[
@@ -197,6 +207,10 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
           {
             backgroundColor: seat.isDealer ? colors.dealerBg : colors.surface,
             borderColor: seat.isDealer ? colors.dealerBorder : colors.border,
+            borderRadius: Math.max(4, 1.4 * vw),
+            paddingHorizontal: 0.7 * vw,
+            paddingVertical: 0.45 * vw * seatScale,
+            gap: 0.15 * vw * seatScale,
           },
           seat.isDealer && styles.seatDealerBorder,
         ]}
@@ -205,26 +219,105 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
           <View
             style={[
               styles.dealerBadge,
-              { backgroundColor: colors.dealerBg, borderColor: colors.dealerBorder },
+              {
+                backgroundColor: colors.dealerBg,
+                borderColor: colors.dealerBorder,
+                top: 0.4 * vw,
+                right: 0.5 * vw,
+                paddingHorizontal: 0.45 * vw,
+                paddingVertical: 0.1 * vw,
+                borderRadius: Math.max(2, 0.45 * vw),
+              },
             ]}
           >
-            <Text style={[styles.dealerBadgeText, { color: colors.dealerText }]} numberOfLines={1}>
+            <Text
+              style={[
+                styles.dealerBadgeText,
+                {
+                  color: colors.dealerText,
+                  fontSize: badgeFont,
+                  lineHeight: Math.ceil(badgeFont * 1.2),
+                },
+              ]}
+              numberOfLines={1}
+            >
               {seat.dealerBadge}
             </Text>
           </View>
         ) : null}
-        <Text style={[styles.seatWind, { color: colors.muted }]}>{seat.windLabel}</Text>
-        <PlayerAvatar avatar={seat.avatar} size={20} />
-        <Text style={[styles.seatName, { color: colors.text }]} numberOfLines={1}>
+        <Text
+          style={[
+            styles.seatWind,
+            {
+              color: colors.muted,
+              fontSize: windFont,
+              lineHeight: Math.ceil(Math.max(5.2, 1.4 * vw * seatScale)),
+            },
+          ]}
+          numberOfLines={1}
+        >
+          {seat.windLabel}
+        </Text>
+        <PlayerAvatar
+          avatar={seat.avatar}
+          size={Math.max(8, Math.round(3.2 * vw * seatScale))}
+        />
+        <Text
+          style={[
+            styles.seatName,
+            {
+              color: colors.text,
+              fontSize: nameFont,
+              lineHeight: Math.ceil(Math.max(6, 1.75 * vw * seatScale)),
+            },
+          ]}
+          numberOfLines={1}
+        >
           {seat.name}
         </Text>
         <Text
-          style={[styles.seatScore, { color: scoreColorFor(seat.balanceSign, colors) }]}
+          style={[
+            styles.seatScore,
+            {
+              color: scoreColorFor(seat.balanceSign, colors),
+              fontSize: scoreFont,
+              lineHeight: Math.ceil(Math.max(8, 2.75 * vw * seatScale)),
+            },
+          ]}
           numberOfLines={1}
           adjustsFontSizeToFit
         >
           {seat.balanceText}
         </Text>
+        {seat.deltaText ? (
+          <View
+            style={[
+              styles.seatDelta,
+              {
+                backgroundColor: colors.pillBg,
+                bottom: 0.4 * vw,
+                right: 0.5 * vw,
+                paddingHorizontal: 0.4 * vw,
+                paddingVertical: 0.1 * vw,
+                borderRadius: Math.max(2, 0.4 * vw),
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.seatDeltaText,
+                {
+                  color: scoreColorFor(seat.deltaSign, colors),
+                  fontSize: deltaFont,
+                  lineHeight: Math.ceil(deltaFont * 1.15),
+                },
+              ]}
+              numberOfLines={1}
+            >
+              {seat.deltaText}
+            </Text>
+          </View>
+        ) : null}
       </View>
     );
   }
@@ -235,45 +328,224 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
   );
   const artUri = sp.albumArtDataUri ?? sp.albumArtUrl;
 
+  const brandFont = Math.max(6, 1.9 * vw);
+  const chipFont = Math.max(4.5, 1.25 * vw);
+  const statusDateFont = Math.max(4.5, 1.25 * vw);
+  const statusTimeFont = Math.max(5.5, 1.65 * vw);
+  const netTagFont = Math.max(4, 1.05 * vw);
+  const batPctFont = Math.max(4.5, 1.25 * vw);
+  const hubWindFont = Math.max(6, 1.95 * vw);
+  const windPillSize = Math.max(7, Math.round(2.2 * vw));
+  const windPillFont = Math.max(4, 1.15 * vw);
+  const poolFont = Math.max(4.5, 1.15 * vw);
+  const unseatedFont = Math.max(4.5, 1.15 * vw);
+  const idleTitleFont = Math.max(9, 3.0 * vw);
+  const idleSubFont = Math.max(5.5, 1.5 * vw);
+  const spBrandFont = Math.max(4.5, 1.25 * vw);
+  const spTitleFont = Math.max(6, 1.8 * vw);
+  const spArtistFont = Math.max(4.5, 1.3 * vw);
+  const spTimeFont = Math.max(4, 1.05 * vw);
+  const spMsgTitleFont = Math.max(5.5, 1.55 * vw);
+  const spMsgSubFont = Math.max(4.5, 1.15 * vw);
+  const spStateSize = Math.max(10, Math.round(3.0 * vw));
+  const batWidth = Math.max(11, Math.round(3.1 * vw));
+  const batHeight = Math.max(6, Math.round(1.55 * vw));
+  const waveColor = payload.theme === "light" ? "#15803D" : "#1DB954";
+  const waveHeights = [0.45, 0.95, 0.65, 0.85, 0.4];
+
   return (
-    <View style={[styles.frame, { backgroundColor: colors.bg, borderColor: colors.borderStrong }]}>
+    <View
+      onLayout={(ev) => {
+        const nextWidth = ev.nativeEvent.layout.width;
+        if (nextWidth > 0) {
+          setFrameWidth((prev) => (Math.abs(nextWidth - prev) >= 1 ? nextWidth : prev));
+        }
+      }}
+      style={[
+        styles.frame,
+        {
+          backgroundColor: colors.bg,
+          borderColor: colors.borderStrong,
+          borderRadius: Math.max(8, 2.2 * vw),
+          paddingVertical: 2.0 * vw,
+          paddingHorizontal: 2.4 * vw,
+          gap: 1.3 * vw,
+        },
+      ]}
+    >
       {/* Top Bar */}
-      <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
-        <View style={styles.topLeft}>
-          <BrandMark size={16} />
-          <Text style={[styles.brandTitle, { color: colors.text }]}>麻雀諗</Text>
-          {!isIdle && payload.session ? (
-            <View
+      <View
+        style={[
+          styles.topBar,
+          {
+            borderBottomColor: colors.border,
+            paddingBottom: 0.9 * vw,
+            gap: 1.0 * vw,
+          },
+        ]}
+      >
+        <View style={[styles.topLeft, { gap: 0.8 * vw }]}>
+          <View style={[styles.brandGroup, { gap: 0.55 * vw }]}>
+            <BrandMark size={Math.max(8, Math.round(2.3 * vw))} />
+            <Text
               style={[
-                styles.chip,
-                { backgroundColor: colors.surface, borderColor: colors.border },
+                styles.brandTitle,
+                {
+                  color: colors.text,
+                  fontSize: brandFont,
+                  lineHeight: Math.ceil(brandFont * 1.25),
+                },
               ]}
+              numberOfLines={1}
             >
-              <Text style={[styles.chipText, { color: colors.muted }]} numberOfLines={1}>
-                {`${payload.session.rulesName} · 第 ${payload.session.handCount} 手`}
-              </Text>
-            </View>
+              麻雀諗
+            </Text>
+          </View>
+          {!isIdle && payload.session ? (
+            <>
+              <View
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    paddingHorizontal: 0.85 * vw,
+                    paddingVertical: 0.25 * vw,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.chipText,
+                    {
+                      color: colors.muted,
+                      fontSize: chipFont,
+                      lineHeight: Math.ceil(chipFont * 1.25),
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {`${payload.session.rulesName} · ${payload.session.paymentLabel}`}
+                </Text>
+              </View>
+              <View
+                style={[
+                  styles.chip,
+                  {
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
+                    paddingHorizontal: 0.85 * vw,
+                    paddingVertical: 0.25 * vw,
+                  },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.chipText,
+                    {
+                      color: colors.muted,
+                      fontSize: chipFont,
+                      lineHeight: Math.ceil(chipFont * 1.25),
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {`第 ${payload.session.handCount} 手`}
+                </Text>
+              </View>
+            </>
           ) : null}
         </View>
-        <View style={styles.topRight}>
-          <Text style={[styles.statusDate, { color: colors.muted }]}>{ps.dateText}</Text>
-          <Text style={[styles.statusTime, { color: colors.text }]}>{ps.timeText}</Text>
-          <View style={[styles.netTag, { backgroundColor: colors.pillBg }]}>
-            <Text style={[styles.netTagText, { color: colors.text }]}>{netLabel}</Text>
+        <View style={[styles.topRight, { gap: 0.75 * vw }]}>
+          <Text
+            style={[
+              styles.statusDate,
+              {
+                color: colors.muted,
+                fontSize: statusDateFont,
+                lineHeight: Math.ceil(statusDateFont * 1.2),
+              },
+            ]}
+            numberOfLines={1}
+          >
+            {ps.dateText}
+          </Text>
+          <Text
+            style={[
+              styles.statusTime,
+              {
+                color: colors.text,
+                fontSize: statusTimeFont,
+                lineHeight: Math.ceil(statusTimeFont * 1.15),
+              },
+            ]}
+            numberOfLines={1}
+          >
+            {ps.timeText}
+          </Text>
+          <View
+            style={[
+              styles.statusDivider,
+              {
+                height: Math.max(6, 1.5 * vw),
+                backgroundColor: colors.borderStrong,
+              },
+            ]}
+          />
+          <View
+            style={[
+              styles.netTag,
+              {
+                backgroundColor: colors.pillBg,
+                paddingHorizontal: 0.45 * vw,
+                paddingVertical: 0.14 * vw,
+                borderRadius: Math.max(2, 0.35 * vw),
+              },
+            ]}
+          >
+            <Text
+              style={[
+                styles.netTagText,
+                {
+                  color: colors.text,
+                  fontSize: netTagFont,
+                  lineHeight: Math.ceil(netTagFont * 1.2),
+                },
+              ]}
+              numberOfLines={1}
+            >
+              {netLabel}
+            </Text>
           </View>
           {ps.wifiConnected ? (
-            <Wifi size={10} color={colors.text} aria-hidden />
+            <Wifi size={Math.max(7, Math.round(1.55 * vw))} color={colors.text} aria-hidden />
           ) : (
-            <WifiOff size={10} color={colors.muted} aria-hidden />
+            <WifiOff size={Math.max(7, Math.round(1.55 * vw))} color={colors.muted} aria-hidden />
           )}
-          <View style={styles.batWrap}>
-            <Text style={[styles.batText, { color: colors.text }]}>
+          <View style={[styles.batWrap, { gap: 0.2 * vw }]}>
+            <Text
+              style={[
+                styles.batText,
+                {
+                  color: colors.text,
+                  fontSize: batPctFont,
+                  lineHeight: Math.ceil(batPctFont * 1.1),
+                  marginRight: 0.18 * vw,
+                },
+              ]}
+              numberOfLines={1}
+            >
               {pct === null ? "--" : `${pct}%`}
             </Text>
             <View
               style={[
                 styles.batBody,
-                { borderColor: batBorderColor },
+                {
+                  width: batWidth,
+                  height: batHeight,
+                  borderRadius: Math.max(2, 0.4 * vw),
+                  borderColor: batBorderColor,
+                },
               ]}
             >
               <View
@@ -283,7 +555,13 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                 ]}
               />
               {ps.isCharging ? (
-                <Svg width={7} height={7} viewBox="0 0 24 24" style={styles.batBolt} aria-hidden>
+                <Svg
+                  width={Math.max(4, Math.round(batHeight * 0.72))}
+                  height={Math.max(4, Math.round(batHeight * 0.72))}
+                  viewBox="0 0 24 24"
+                  style={styles.batBolt}
+                  aria-hidden
+                >
                   <Path
                     d="M13 2L4.5 13h6l-1.5 9L19.5 11h-6L13 2z"
                     fill="#FFFFFF"
@@ -294,25 +572,60 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                 </Svg>
               ) : null}
             </View>
-            <View style={[styles.batCap, { backgroundColor: colors.borderStrong }]} />
+            <View
+              style={[
+                styles.batCap,
+                {
+                  width: Math.max(1, 0.24 * vw),
+                  height: Math.max(2.5, 0.68 * vw),
+                  backgroundColor: colors.borderStrong,
+                },
+              ]}
+            />
           </View>
         </View>
       </View>
 
       {/* Main 70 / 30 Split */}
-      <View style={styles.mainSplit}>
+      <View style={[styles.mainSplit, { gap: 1.9 * vw }]}>
         {/* Left 70% */}
-        <View style={styles.leftPane}>
+        <View style={[styles.leftPane, { gap: 1.0 * vw }]}>
           {isIdle || !payload.session ? (
             <View
               style={[
                 styles.idleBox,
-                { backgroundColor: colors.boardBg, borderColor: colors.border },
+                {
+                  backgroundColor: colors.boardBg,
+                  borderColor: colors.border,
+                  borderRadius: Math.max(5, 1.8 * vw),
+                  gap: 1.1 * vw,
+                  padding: 2.5 * vw,
+                },
               ]}
             >
-              <BrandMark size={28} />
-              <Text style={[styles.idleTitle, { color: colors.text }]}>等待開局</Text>
-              <Text style={[styles.idleSub, { color: colors.muted }]}>
+              <BrandMark size={Math.max(14, Math.round(6.0 * vw))} />
+              <Text
+                style={[
+                  styles.idleTitle,
+                  {
+                    color: colors.text,
+                    fontSize: idleTitleFont,
+                    lineHeight: Math.ceil(idleTitleFont * 1.25),
+                  },
+                ]}
+              >
+                等待開局
+              </Text>
+              <Text
+                style={[
+                  styles.idleSub,
+                  {
+                    color: colors.muted,
+                    fontSize: idleSubFont,
+                    lineHeight: Math.ceil(idleSubFont * 1.35),
+                  },
+                ]}
+              >
                 開始牌局後將顯示「現時賽果」
               </Text>
             </View>
@@ -321,22 +634,44 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
               <View
                 style={[
                   styles.compassBoard,
-                  { backgroundColor: colors.boardBg, borderColor: colors.border },
+                  {
+                    backgroundColor: colors.boardBg,
+                    borderColor: colors.border,
+                    borderRadius: Math.max(5, 1.8 * vw),
+                    paddingVertical: 1.1 * vw,
+                    paddingHorizontal: 1.8 * vw,
+                    gap: 0.55 * vw,
+                  },
                 ]}
               >
                 <View style={styles.compassRowCenter}>{renderSeat(byWind.north)}</View>
-                <View style={styles.compassMiddleRow}>
+                <View style={[styles.compassMiddleRow, { gap: 1.0 * vw }]}>
                   {renderSeat(byWind.west)}
-                  <View style={styles.hub}>
+                  <View style={[styles.hub, { gap: 0.6 * vw }]}>
                     {payload.session.trackDealer ? (
                       <>
-                        <Text style={[styles.hubWind, { color: colors.text }]}>
+                        <Text
+                          style={[
+                            styles.hubWind,
+                            {
+                              color: colors.text,
+                              fontSize: hubWindFont,
+                              lineHeight: Math.ceil(hubWindFont * 1.2),
+                            },
+                          ]}
+                          numberOfLines={1}
+                        >
                           {payload.session.windText}
                         </Text>
                         <View
                           style={[
                             styles.windPills,
-                            { backgroundColor: colors.surface, borderColor: colors.border },
+                            {
+                              backgroundColor: colors.surface,
+                              borderColor: colors.border,
+                              gap: 0.4 * vw,
+                              padding: 0.35 * vw,
+                            },
                           ]}
                         >
                           {WIND_ITEMS.map(([w, lbl]) => (
@@ -344,6 +679,11 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                               key={w}
                               style={[
                                 styles.windPill,
+                                {
+                                  width: windPillSize,
+                                  height: windPillSize,
+                                  borderRadius: windPillSize / 2,
+                                },
                                 payload.session?.seatWind === w && { backgroundColor: colors.accent },
                               ]}
                             >
@@ -353,6 +693,8 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                                   {
                                     color:
                                       payload.session?.seatWind === w ? "#FFFFFF" : colors.muted,
+                                    fontSize: windPillFont,
+                                    lineHeight: Math.ceil(windPillFont * 1.15),
                                   },
                                 ]}
                               >
@@ -364,8 +706,27 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                       </>
                     ) : null}
                     {payload.session.jackpotEnabled ? (
-                      <View style={[styles.poolBadge, { backgroundColor: colors.poolBg }]}>
-                        <Text style={[styles.poolText, { color: colors.poolText }]}>
+                      <View
+                        style={[
+                          styles.poolBadge,
+                          {
+                            backgroundColor: colors.poolBg,
+                            paddingHorizontal: 0.8 * vw,
+                            paddingVertical: 0.25 * vw,
+                          },
+                        ]}
+                      >
+                        <Text
+                          style={[
+                            styles.poolText,
+                            {
+                              color: colors.poolText,
+                              fontSize: poolFont,
+                              lineHeight: Math.ceil(poolFont * 1.2),
+                            },
+                          ]}
+                          numberOfLines={1}
+                        >
                           {`彩池 ${payload.session.poolText}`}
                         </Text>
                       </View>
@@ -380,30 +741,73 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                 <View
                   style={[
                     styles.unseatedStrip,
-                    { backgroundColor: colors.surface, borderColor: colors.border },
+                    {
+                      backgroundColor: colors.surface,
+                      borderColor: colors.border,
+                      borderRadius: Math.max(4, 1.2 * vw),
+                      paddingVertical: 0.65 * vw,
+                      paddingHorizontal: 1.1 * vw,
+                      gap: 0.9 * vw,
+                    },
                   ]}
                 >
-                  <Text style={[styles.unseatedLabel, { color: colors.muted }]}>
+                  <Text
+                    style={[
+                      styles.unseatedLabel,
+                      {
+                        color: colors.muted,
+                        fontSize: unseatedFont,
+                        lineHeight: Math.ceil(unseatedFont * 1.2),
+                        paddingRight: 0.7 * vw,
+                        borderRightColor: colors.border,
+                      },
+                    ]}
+                    numberOfLines={1}
+                  >
                     {`未入座 (${payload.session.unseated.length})`}
                   </Text>
-                  <View style={styles.unseatedList}>
+                  <View style={[styles.unseatedList, { gap: 0.7 * vw }]}>
                     {payload.session.unseated.slice(0, 4).map((p) => (
                       <View
                         key={p.playerId}
                         style={[
                           styles.unseatedPill,
-                          { backgroundColor: colors.surface2, borderColor: colors.border },
+                          {
+                            backgroundColor: colors.surface2,
+                            borderColor: colors.border,
+                            gap: 0.45 * vw,
+                            paddingHorizontal: 0.75 * vw,
+                            paddingVertical: 0.28 * vw,
+                          },
                         ]}
                       >
-                        <PlayerAvatar avatar={p.avatar} size={12} />
-                        <Text style={[styles.unseatedName, { color: colors.text }]} numberOfLines={1}>
+                        <PlayerAvatar
+                          avatar={p.avatar}
+                          size={Math.max(7, Math.round(1.9 * vw))}
+                        />
+                        <Text
+                          style={[
+                            styles.unseatedName,
+                            {
+                              color: colors.text,
+                              fontSize: unseatedFont,
+                              lineHeight: Math.ceil(unseatedFont * 1.2),
+                            },
+                          ]}
+                          numberOfLines={1}
+                        >
                           {p.name}
                         </Text>
                         <Text
                           style={[
                             styles.unseatedScore,
-                            { color: scoreColorFor(p.balanceSign, colors) },
+                            {
+                              color: scoreColorFor(p.balanceSign, colors),
+                              fontSize: unseatedFont,
+                              lineHeight: Math.ceil(unseatedFont * 1.2),
+                            },
                           ]}
+                          numberOfLines={1}
                         >
                           {p.balanceText}
                         </Text>
@@ -420,36 +824,101 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
         <View
           style={[
             styles.rightPane,
+            {
+              borderRadius: Math.max(5, 1.8 * vw),
+              padding: 1.45 * vw,
+            },
             sp.status === "empty"
               ? { backgroundColor: "transparent", borderColor: "transparent" }
               : { backgroundColor: colors.surface, borderColor: colors.border },
           ]}
         >
           {sp.status === "playing" || sp.status === "paused" ? (
-            <View style={styles.spTrack}>
+            <View style={[styles.spTrack, { gap: 0.75 * vw }]}>
               <View style={styles.spHeader}>
-                <View style={styles.spBrand}>
-                  <SpotifyLogo size={11} />
-                  <Text style={[styles.spBrandText, { color: colors.muted }]}>Spotify</Text>
+                <View style={[styles.spBrand, { gap: 0.45 * vw }]}>
+                  <SpotifyLogo size={Math.max(7, Math.round(1.65 * vw))} />
+                  <Text
+                    style={[
+                      styles.spBrandText,
+                      {
+                        color: colors.muted,
+                        fontSize: spBrandFont,
+                        lineHeight: Math.ceil(spBrandFont * 1.2),
+                      },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    Spotify
+                  </Text>
+                </View>
+                <View style={[styles.waveform, { gap: Math.max(1, 0.22 * vw), height: Math.max(5, 1.25 * vw) }]}>
+                  {waveHeights.map((ratio, idx) => (
+                    <View
+                      key={idx}
+                      style={{
+                        width: Math.max(1, 0.24 * vw),
+                        height: sp.status === "paused" ? Math.max(1, 0.26 * vw) : `${Math.round(ratio * 100)}%`,
+                        borderRadius: 99,
+                        backgroundColor: sp.status === "paused" ? colors.muted : waveColor,
+                        opacity: sp.status === "paused" ? 0.5 : 1,
+                      }}
+                    />
+                  ))}
                 </View>
               </View>
-              <View style={[styles.spArtBox, { borderColor: colors.border, backgroundColor: colors.surface2 }]}>
+              <View
+                style={[
+                  styles.spArtBox,
+                  {
+                    borderColor: colors.border,
+                    backgroundColor: colors.surface2,
+                    borderRadius: Math.max(3, 1.1 * vw),
+                    maxHeight: 20 * vw,
+                  },
+                ]}
+              >
                 {artUri ? (
                   <Image source={{ uri: artUri }} style={styles.spArtImg} resizeMode="cover" />
                 ) : (
-                  <SpotifyLogo size={24} />
+                  <SpotifyLogo size={Math.max(12, Math.round(5.0 * vw))} />
                 )}
               </View>
-              <View style={{ gap: 1 }}>
-                <Text style={[styles.spTitle, { color: colors.text }]} numberOfLines={1}>
+              <View style={{ gap: 0.2 * vw }}>
+                <Text
+                  style={[
+                    styles.spTitle,
+                    {
+                      color: colors.text,
+                      fontSize: spTitleFont,
+                      lineHeight: Math.ceil(spTitleFont * 1.2),
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
                   {sp.title ?? ""}
                 </Text>
-                <Text style={[styles.spArtist, { color: colors.muted }]} numberOfLines={1}>
+                <Text
+                  style={[
+                    styles.spArtist,
+                    {
+                      color: colors.muted,
+                      fontSize: spArtistFont,
+                      lineHeight: Math.ceil(spArtistFont * 1.2),
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
                   {sp.artist ?? ""}
                 </Text>
               </View>
-              <View style={{ gap: 2 }}>
-                <View style={[styles.spTrackBar, { backgroundColor: colors.track }]}>
+              <View style={{ gap: 0.38 * vw }}>
+                <View
+                  style={[
+                    styles.spTrackBar,
+                    { backgroundColor: colors.track, height: Math.max(1.5, 0.48 * vw) },
+                  ]}
+                >
                   <View
                     style={[
                       styles.spTrackFill,
@@ -461,10 +930,28 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                   />
                 </View>
                 <View style={styles.spTimes}>
-                  <Text style={[styles.spTimeText, { color: colors.muted }]}>
+                  <Text
+                    style={[
+                      styles.spTimeText,
+                      {
+                        color: colors.muted,
+                        fontSize: spTimeFont,
+                        lineHeight: Math.ceil(spTimeFont * 1.2),
+                      },
+                    ]}
+                  >
                     {formatDurationMs(spProgress.elapsedMs)}
                   </Text>
-                  <Text style={[styles.spTimeText, { color: colors.muted }]}>
+                  <Text
+                    style={[
+                      styles.spTimeText,
+                      {
+                        color: colors.muted,
+                        fontSize: spTimeFont,
+                        lineHeight: Math.ceil(spTimeFont * 1.2),
+                      },
+                    ]}
+                  >
                     {sp.durationMs ? `-${formatDurationMs(spProgress.remainingMs)}` : ""}
                   </Text>
                 </View>
@@ -473,28 +960,54 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                 <View
                   style={[
                     styles.spStateCircle,
-                    { backgroundColor: colors.surface2, borderColor: colors.border },
+                    {
+                      width: spStateSize,
+                      height: spStateSize,
+                      borderRadius: spStateSize / 2,
+                      backgroundColor: colors.surface2,
+                      borderColor: colors.border,
+                    },
                   ]}
                 >
                   {sp.status === "playing" ? (
-                    <Pause size={10} color={colors.text} aria-hidden />
+                    <Pause size={Math.max(5, Math.round(1.55 * vw))} color={colors.text} aria-hidden />
                   ) : (
-                    <Play size={10} color={colors.text} aria-hidden />
+                    <Play size={Math.max(5, Math.round(1.55 * vw))} color={colors.text} aria-hidden />
                   )}
                 </View>
               </View>
             </View>
           ) : sp.status === "empty" ? null : (
-            <View style={styles.spMsgWrap}>
-              <SpotifyLogo size={18} />
+            <View style={[styles.spMsgWrap, { gap: 0.8 * vw, paddingHorizontal: 0.8 * vw }]}>
+              <SpotifyLogo size={Math.max(10, Math.round(3.0 * vw))} />
               {sp.status === "offline_loading" ? (
                 <ActivityIndicator size="small" color="#1DB954" />
               ) : null}
-              <Text style={[styles.spMsgTitle, { color: colors.text }]} numberOfLines={2}>
+              <Text
+                style={[
+                  styles.spMsgTitle,
+                  {
+                    color: colors.text,
+                    fontSize: spMsgTitleFont,
+                    lineHeight: Math.ceil(spMsgTitleFont * 1.3),
+                  },
+                ]}
+                numberOfLines={2}
+              >
                 {sp.message ?? (sp.status === "expired" ? "Spotify 連線已過期" : "尚未連接 Spotify")}
               </Text>
               {sp.suggestion ? (
-                <Text style={[styles.spMsgSub, { color: colors.muted }]} numberOfLines={2}>
+                <Text
+                  style={[
+                    styles.spMsgSub,
+                    {
+                      color: colors.muted,
+                      fontSize: spMsgSubFont,
+                      lineHeight: Math.ceil(spMsgSubFont * 1.35),
+                    },
+                  ]}
+                  numberOfLines={2}
+                >
                   {sp.suggestion}
                 </Text>
               ) : null}
@@ -620,12 +1133,14 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   topLeft: { flexDirection: "row", alignItems: "center", gap: 4, flex: 1, minWidth: 0 },
+  brandGroup: { flexDirection: "row", alignItems: "center", gap: 3, flexShrink: 0 },
   brandTitle: { fontSize: 9, fontWeight: "800" },
   chip: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, flexShrink: 1 },
   chipText: { fontSize: 6.5, fontWeight: "600" },
   topRight: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0 },
   statusDate: { fontSize: 6.5 },
   statusTime: { fontSize: 8, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  statusDivider: { width: StyleSheet.hairlineWidth, height: 8 },
   netTag: { paddingHorizontal: 3, paddingVertical: 1, borderRadius: 3 },
   netTagText: { fontSize: 6, fontWeight: "600" },
   batWrap: { flexDirection: "row", alignItems: "center", gap: 1.5 },
@@ -646,7 +1161,7 @@ const styles = StyleSheet.create({
   batCap: { width: 1.5, height: 4, borderTopRightRadius: 1, borderBottomRightRadius: 1 },
 
   mainSplit: { flex: 1, flexDirection: "row", gap: 6, minHeight: 0 },
-  leftPane: { flex: 7, gap: 4, minHeight: 0 },
+  leftPane: { flex: 70, gap: 4, minHeight: 0 },
   compassBoard: {
     flex: 1,
     borderRadius: 8,
@@ -662,10 +1177,10 @@ const styles = StyleSheet.create({
     flex: 1,
     gap: 4,
   },
-  seatPlaceholder: { width: "30%", height: "94%" },
+  seatPlaceholder: { width: "31%", height: "100%" },
   seatCard: {
-    width: "30%",
-    height: "94%",
+    width: "31%",
+    height: "100%",
     borderRadius: 7,
     borderWidth: 1,
     alignItems: "center",
@@ -673,6 +1188,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 3,
     paddingVertical: 2,
     position: "relative",
+    overflow: "hidden",
   },
   seatDealerBorder: { borderWidth: 1.5 },
   dealerBadge: {
@@ -684,6 +1200,14 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
   dealerBadgeText: { fontSize: 5.5, fontWeight: "800" },
+  seatDelta: {
+    position: "absolute",
+    bottom: 2,
+    right: 2,
+    paddingHorizontal: 3,
+    borderRadius: 3,
+  },
+  seatDeltaText: { fontSize: 5, fontWeight: "800", fontVariant: ["tabular-nums"] },
   seatWind: { fontSize: 6, fontWeight: "600" },
   seatName: { fontSize: 7, fontWeight: "700" },
   seatScore: { fontSize: 10, fontWeight: "800", fontVariant: ["tabular-nums"] },
@@ -710,7 +1234,7 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  unseatedLabel: { fontSize: 6.5, fontWeight: "700" },
+  unseatedLabel: { fontSize: 6.5, fontWeight: "700", borderRightWidth: StyleSheet.hairlineWidth },
   unseatedList: { flexDirection: "row", alignItems: "center", gap: 4, flex: 1, overflow: "hidden" },
   unseatedPill: {
     flexDirection: "row",
@@ -737,7 +1261,7 @@ const styles = StyleSheet.create({
   idleSub: { fontSize: 7.5, textAlign: "center" },
 
   rightPane: {
-    flex: 3,
+    flex: 30,
     borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     padding: 6,
@@ -747,6 +1271,7 @@ const styles = StyleSheet.create({
   spHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   spBrand: { flexDirection: "row", alignItems: "center", gap: 3 },
   spBrandText: { fontSize: 6.5, fontWeight: "700" },
+  waveform: { flexDirection: "row", alignItems: "flex-end", gap: 1, height: 6 },
   spArtBox: {
     width: "100%",
     aspectRatio: 1,
