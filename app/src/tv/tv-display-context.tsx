@@ -201,6 +201,15 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
       });
       if (!live) return;
       setSpotifyState(result.state);
+      if (result.state.status === 'expired') {
+        setSpotifyError(result.state.suggestion ?? result.state.message ?? null);
+      } else if (
+        result.state.status === 'playing' ||
+        result.state.status === 'paused' ||
+        result.state.status === 'empty'
+      ) {
+        setSpotifyError(null);
+      }
       if (result.tokens && result.tokens.accessToken !== spotifyTokens?.accessToken) {
         setSpotifyTokens(result.tokens);
       }

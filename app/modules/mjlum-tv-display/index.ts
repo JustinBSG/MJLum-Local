@@ -41,6 +41,12 @@ export type DisplayStatusResult = {
   ip?: string;
 };
 
+export type OpenAuthSessionResult = {
+  type: 'success' | 'cancel';
+  url?: string;
+  error?: string;
+};
+
 export type MjlumAirPlayPickerProps = {
   tintColor?: string;
   activeTintColor?: string;
@@ -67,6 +73,7 @@ declare class MjlumTvDisplayNative extends NativeModule<MjlumTvDisplayEvents> {
   ): Promise<StartLanServerResult>;
   stopLanServer(): Promise<void>;
   updateArtwork(dataUriOrBase64: string | null, contentType: string | null): Promise<void>;
+  openAuthSession?(authUrl: string, redirectUrl: string): Promise<OpenAuthSessionResult>;
 }
 
 const nativeModule = requireOptionalNativeModule<MjlumTvDisplayNative>('MjlumTvDisplay');

@@ -10,6 +10,9 @@ export const SPOTIFY_NOT_CONNECTED_MSG = '尚未連接 Spotify';
 export const SPOTIFY_EXPIRED_MSG =
   'Spotify 連線已過期，請在手機應用程式內重新連接。';
 
+export const SPOTIFY_FORBIDDEN_SUGGESTION =
+  '請確認此 Spotify 帳戶為開發者應用程式擁有者（具 Premium）或已加入 Spotify Developer Dashboard 的 User Management 名單，然後重新連接。';
+
 export const SPOTIFY_OFFLINE_ERROR_MSG = '無法讀取未下載的歌曲資訊';
 
 export const SPOTIFY_OFFLINE_SUGGESTION =
@@ -90,8 +93,14 @@ export function parseSpotifyPlaybackResponse(
   body: unknown,
   nowMs: number,
 ): TvSpotifyState {
-  if (httpStatus === 401 || httpStatus === 403) {
+  if (httpStatus === 401) {
     return createExpiredSpotifyState(nowMs);
+  }
+  if (httpStatus === 403) {
+    return {
+      ...createExpiredSpotifyState(nowMs),
+      suggestion: SPOTIFY_FORBIDDEN_SUGGESTION,
+    };
   }
   if (httpStatus === 204 || !body || typeof body !== 'object') {
     return { status: 'empty', isPlaying: false, updatedAtMs: nowMs };

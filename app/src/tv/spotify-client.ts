@@ -5,11 +5,14 @@ import {
   makeRedirectUri,
   refreshAsync,
   ResponseType,
+  type AuthSessionResult,
   type DiscoveryDocument,
 } from 'expo-auth-session';
 import Constants from 'expo-constants';
 import { deleteItemAsync, getItemAsync, setItemAsync } from 'expo-secure-store';
 import { maybeCompleteAuthSession } from 'expo-web-browser';
+
+import { getMjlumTvDisplayModule } from '../../modules/mjlum-tv-display';
 
 import {
   createDisconnectedSpotifyState,
@@ -109,7 +112,30 @@ export async function connectSpotifyWithPkce(clientId: string): Promise<SpotifyT
     redirectUri,
   });
 
-  const result = await request.promptAsync(SPOTIFY_DISCOVERY);
+  let result: AuthSessionResult;
+  const nativeMod = getMjlumTvDisplayModule();
+  if (Platform.OS === 'ios' && typeof nativeMod?.openAuthSession === 'function') {
+    const authUrl = await request.makeAuthUrlAsync(SPOTIFY_DISCOVERY);
+    const authRes = await nativeMod.openAuthSession(authUrl, redirectUri);
+    if (authRes.type === 'success' && authRes.url) {
+      result = request.parseReturnUrl(authRes.url);
+    } else if (authRes.error) {
+      throw new Error(`無法開啟 Spotify 授權視窗：${authRes.error}`);
+    } else {
+      throw new Error('已取消 Spotify 授權。');
+    }
+  } else {
+    result = await request.promptAsync(SPOTIFY_DISCOVERY);
+  }
+
+  if (result.type === 'error') {
+    const detail =
+      result.error?.description ||
+      result.error?.message ||
+      result.params?.error ||
+      '未知錯誤';
+    throw new Error(`Spotify 授權失敗：${detail}`);
+  }
   if (result.type !== 'success' || !result.params.code) {
     throw new Error('已取消 Spotify 授權。');
   }

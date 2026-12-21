@@ -7,6 +7,7 @@ import {
   parseSpotifyPlaybackResponse,
   resolveOfflineSpotifyState,
   SPOTIFY_EXPIRED_MSG,
+  SPOTIFY_FORBIDDEN_SUGGESTION,
   SPOTIFY_NOT_CONNECTED_MSG,
   SPOTIFY_OFFLINE_ERROR_MSG,
 } from './spotify-logic.ts';
@@ -23,6 +24,7 @@ describe('spotify-logic', () => {
 
     const exp403 = parseSpotifyPlaybackResponse(403, {}, 2000);
     assert.equal(exp403.status, 'expired');
+    assert.equal(exp403.suggestion, SPOTIFY_FORBIDDEN_SUGGESTION);
 
     const empty = parseSpotifyPlaybackResponse(204, null, 3000);
     assert.equal(empty.status, 'empty');

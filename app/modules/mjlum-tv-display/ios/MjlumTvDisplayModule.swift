@@ -1,3 +1,4 @@
+import AuthenticationServices
 import AVKit
 import ExpoModulesCore
 import UIKit
@@ -133,7 +134,7 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
     }
   }
 
-  private func findMainApplicationWindow() -> UIWindow? {
+  public func findMainApplicationWindow() -> UIWindow? {
     let appScenes = UIApplication.shared.connectedScenes
       .compactMap { $0 as? UIWindowScene }
       .filter { $0.session.role == .windowApplication }
@@ -147,12 +148,14 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
 
     for scene in prioritizedScenes {
       let candidates: [UIWindow?] = [
+        scene.windows.first(where: { $0.isKeyWindow && !$0.isHidden }),
         scene.windows.first(where: { $0.isKeyWindow }),
-        scene.windows.first(where: { !$0.isHidden }),
+        scene.windows.first(where: { !$0.isHidden && $0.rootViewController != nil }),
+        scene.windows.first(where: { $0.rootViewController != nil }),
         scene.windows.first,
       ]
       for window in candidates {
-        if let window = window, window.rootViewController != nil {
+        if let window = window {
           return window
         }
       }
@@ -160,7 +163,9 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
 
     if let delegateWindow = UIApplication.shared.delegate?.window,
        let window = delegateWindow,
-       window.rootViewController != nil {
+       window !== externalWindow,
+       window.windowScene?.session.role != .windowExternalDisplayNonInteractive,
+       window.screen === UIScreen.main {
       return window
     }
 
@@ -561,8 +566,24 @@ public class MjlumAirPlayPickerView: ExpoView {
   }
 }
 
+private final class MjlumPhoneAuthPresentationContextProvider: NSObject, ASWebAuthenticationPresentationContextProviding {
+  func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
+    if let mainWindow = MjlumExternalDisplayManager.shared.findMainApplicationWindow() {
+      if !mainWindow.isKeyWindow {
+        mainWindow.makeKey()
+      }
+      return mainWindow
+    }
+    return ASPresentationAnchor()
+  }
+}
+
 public class MjlumTvDisplayModule: Module {
   private var lanServer: MjlumLanServer?
+  private var currentAuthSession: ASWebAuthenticationSession?
+  private var currentAuthProvider: MjlumPhoneAuthPresentationContextProvider?
+  private var currentAuthSettle: (([String: Any]) -> Void)?
+  private var currentAuthId: UUID?
 
   public func definition() -> ModuleDefinition {
     Name("MjlumTvDisplay")
@@ -601,6 +622,12 @@ public class MjlumTvDisplayModule: Module {
 
     OnDestroy {
       self.lanServer?.stop()
+      DispatchQueue.main.async {
+        let pendingSession = self.currentAuthSession
+        let pendingSettle = self.currentAuthSettle
+        pendingSession?.cancel()
+        pendingSettle?(["type": "cancel"])
+      }
     }
 
     Function("isSupported") { () -> Bool in
@@ -655,6 +682,75 @@ public class MjlumTvDisplayModule: Module {
     AsyncFunction("updateArtwork") { (dataUriOrBase64: String?, contentType: String?) in
       self.lanServer?.updateArtwork(dataUriOrBase64, contentType: contentType)
     }
+
+    AsyncFunction("openAuthSession") { (authUrlString: String, redirectUrlString: String, promise: Promise) in
+      guard let authUrl = URL(string: authUrlString) else {
+        promise.resolve(["type": "cancel", "error": "invalid_auth_url"])
+        return
+      }
+      let callbackScheme = URL(string: redirectUrlString)?.scheme
+
+      let prevSession = self.currentAuthSession
+      let prevSettle = self.currentAuthSettle
+      prevSession?.cancel()
+      prevSettle?(["type": "cancel"])
+
+      let sessionId = UUID()
+      var settled = false
+      let settle: ([String: Any]) -> Void = { [weak self] payload in
+        let finish = {
+          guard !settled else { return }
+          settled = true
+          if let self = self, self.currentAuthId == sessionId {
+            self.currentAuthSession = nil
+            self.currentAuthProvider = nil
+            self.currentAuthSettle = nil
+            self.currentAuthId = nil
+          }
+          promise.resolve(payload)
+        }
+        if Thread.isMainThread {
+          finish()
+        } else {
+          DispatchQueue.main.async(execute: finish)
+        }
+      }
+
+      let provider = MjlumPhoneAuthPresentationContextProvider()
+      let session = ASWebAuthenticationSession(
+        url: authUrl,
+        callbackURLScheme: callbackScheme
+      ) { callbackUrl, error in
+        if let callbackUrl = callbackUrl {
+          settle([
+            "type": "success",
+            "url": callbackUrl.absoluteString,
+          ])
+        } else if let authError = error as? ASWebAuthenticationSessionError,
+                  authError.code == .canceledLogin {
+          settle(["type": "cancel"])
+        } else if let error = error {
+          settle([
+            "type": "cancel",
+            "error": error.localizedDescription,
+          ])
+        } else {
+          settle(["type": "cancel"])
+        }
+      }
+      session.presentationContextProvider = provider
+      session.prefersEphemeralWebBrowserSession = false
+
+      self.currentAuthSession = session
+      self.currentAuthProvider = provider
+      self.currentAuthSettle = settle
+      self.currentAuthId = sessionId
+
+      if !session.start() {
+        settle(["type": "cancel", "error": "failed_to_start"])
+      }
+    }
+    .runOnQueue(.main)
 
     View(MjlumAirPlayPickerView.self) {
       Prop("tintColor") { (view: MjlumAirPlayPickerView, color: String?) in
