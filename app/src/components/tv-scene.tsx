@@ -1,0 +1,791 @@
+import { useEffect, useState } from "react";
+import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
+import Svg, { Circle, Path, Rect } from "react-native-svg";
+
+import { interpolateSpotifyProgress } from "@/tv/spotify-logic";
+import type { TvBalanceSign, TvDisplayPayload, TvSeatCard } from "@/tv/types";
+import { BrandMark } from "./brand-mark";
+import { Pause, Play, Wifi, WifiOff } from "./icons";
+import { PlayerAvatar } from "./player-avatar";
+
+const WIND_ITEMS = [
+  ["east", "東"],
+  ["south", "南"],
+  ["west", "西"],
+  ["north", "北"],
+] as const;
+
+const DICE_PIPS: number[][][] = [
+  [],
+  [[1, 1]],
+  [
+    [0, 0],
+    [2, 2],
+  ],
+  [
+    [0, 0],
+    [1, 1],
+    [2, 2],
+  ],
+  [
+    [0, 0],
+    [2, 0],
+    [0, 2],
+    [2, 2],
+  ],
+  [
+    [0, 0],
+    [2, 0],
+    [1, 1],
+    [0, 2],
+    [2, 2],
+  ],
+  [
+    [0, 0],
+    [2, 0],
+    [0, 1],
+    [2, 1],
+    [0, 2],
+    [2, 2],
+  ],
+];
+
+function formatDurationMs(ms: number): string {
+  const total = Math.max(0, Math.floor(ms / 1000));
+  const m = Math.floor(total / 60);
+  const s = total % 60;
+  return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+function getTvColors(isLight: boolean) {
+  if (isLight) {
+    return {
+      bg: "#F1F5F9",
+      boardBg: "#F8FAFC",
+      surface: "#FFFFFF",
+      surface2: "#F1F5F9",
+      border: "#E2E8F0",
+      borderStrong: "#CBD5E1",
+      text: "#0F172A",
+      muted: "#64748B",
+      accent: "#007AFF",
+      dealerBg: "#FEF3C7",
+      dealerBorder: "#F59E0B",
+      dealerText: "#B45309",
+      pos: "#166534",
+      neg: "#B42318",
+      poolBg: "#FEF9C3",
+      poolText: "#854D0E",
+      pillBg: "#E2E8F0",
+      track: "#CBD5E1",
+      fill: "#0F172A",
+      batteryText: "#FFFFFF",
+      batteryFill: "#1E293B",
+    };
+  }
+  return {
+    bg: "#0B1120",
+    boardBg: "#10182B",
+    surface: "#16213A",
+    surface2: "#1E2C4A",
+    border: "rgba(148, 163, 184, 0.2)",
+    borderStrong: "rgba(148, 163, 184, 0.35)",
+    text: "#F8FAFC",
+    muted: "#94A3B8",
+    accent: "#2563EB",
+    dealerBg: "rgba(245, 158, 11, 0.16)",
+    dealerBorder: "#F59E0B",
+    dealerText: "#FBBF24",
+    pos: "#4ADE80",
+    neg: "#F87171",
+    poolBg: "rgba(250, 204, 21, 0.14)",
+    poolText: "#FDE047",
+    pillBg: "rgba(148, 163, 184, 0.14)",
+    track: "rgba(255, 255, 255, 0.16)",
+    fill: "#F8FAFC",
+    batteryText: "#0B1120",
+    batteryFill: "#E2E8F0",
+  };
+}
+
+function scoreColorFor(sign: TvBalanceSign | null, colors: ReturnType<typeof getTvColors>) {
+  if (sign === "pos") return colors.pos;
+  if (sign === "neg") return colors.neg;
+  return colors.text;
+}
+
+function SpotifyLogo({ size = 12 }: { size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
+      <Circle cx={12} cy={12} r={11} fill="#1DB954" />
+      <Path
+        d="M6.8 9.7c3.3-1 7.2-.8 10.2.8"
+        fill="none"
+        stroke="#0B1120"
+        strokeWidth={1.8}
+        strokeLinecap="round"
+      />
+      <Path
+        d="M7.6 13.0c2.7-.8 5.9-.6 8.4.7"
+        fill="none"
+        stroke="#0B1120"
+        strokeWidth={1.6}
+        strokeLinecap="round"
+      />
+      <Path
+        d="M8.5 16.0c2.1-.6 4.6-.4 6.6.6"
+        fill="none"
+        stroke="#0B1120"
+        strokeWidth={1.4}
+        strokeLinecap="round"
+      />
+    </Svg>
+  );
+}
+
+/**
+ * 16:9 React Native preview of the confirmed MJLum TV Layout A v2.
+ * Mirrors `src/tv/render-tv-html.ts` for in-app preview.
+ */
+export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
+  const [tickMs, setTickMs] = useState(() => payload.updatedAtMs);
+
+  useEffect(() => {
+    if (!payload.spotify.isPlaying) return;
+    const timer = setInterval(() => {
+      setTickMs(Date.now());
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [payload.spotify.isPlaying]);
+
+  const colors = getTvColors(payload.theme === "light");
+  const ps = payload.phoneStatus;
+  const sp = payload.spotify;
+  const netLabel =
+    ps.networkType === "wifi" ? "Wi-Fi" : ps.networkType === "cellular" ? "流動數據" : "離線";
+  const pct = ps.batteryPercent;
+  const batFillColor = ps.isLowPowerMode
+    ? "#FACC15"
+    : ps.isCharging
+      ? "#22C55E"
+      : ps.isLowBattery
+        ? "#EF4444"
+        : colors.batteryFill;
+  const batTextColor = ps.isLowPowerMode
+    ? "#422006"
+    : ps.isCharging
+      ? "#052E16"
+      : ps.isLowBattery
+        ? "#FFFFFF"
+        : colors.batteryText;
+
+  const isIdle = payload.scene !== "active" || !payload.session;
+  const seats = payload.session?.seats ?? [];
+  const byWind = {
+    east: seats.find((s) => s.wind === "east") ?? null,
+    south: seats.find((s) => s.wind === "south") ?? null,
+    west: seats.find((s) => s.wind === "west") ?? null,
+    north: payload.session?.playerFormat === "three" ? null : (seats.find((s) => s.wind === "north") ?? null),
+  };
+
+  function renderSeat(seat: TvSeatCard | null) {
+    if (!seat) return <View style={styles.seatPlaceholder} />;
+    return (
+      <View
+        style={[
+          styles.seatCard,
+          {
+            backgroundColor: seat.isDealer ? colors.dealerBg : colors.surface,
+            borderColor: seat.isDealer ? colors.dealerBorder : colors.border,
+          },
+          seat.isDealer && styles.seatDealerBorder,
+        ]}
+      >
+        {seat.isDealer && seat.dealerBadge ? (
+          <View
+            style={[
+              styles.dealerBadge,
+              { backgroundColor: colors.dealerBg, borderColor: colors.dealerBorder },
+            ]}
+          >
+            <Text style={[styles.dealerBadgeText, { color: colors.dealerText }]} numberOfLines={1}>
+              {seat.dealerBadge}
+            </Text>
+          </View>
+        ) : null}
+        <Text style={[styles.seatWind, { color: colors.muted }]}>{seat.windLabel}</Text>
+        <PlayerAvatar avatar={seat.avatar} size={20} />
+        <Text style={[styles.seatName, { color: colors.text }]} numberOfLines={1}>
+          {seat.name}
+        </Text>
+        <Text
+          style={[styles.seatScore, { color: scoreColorFor(seat.balanceSign, colors) }]}
+          numberOfLines={1}
+          adjustsFontSizeToFit
+        >
+          {seat.balanceText}
+        </Text>
+      </View>
+    );
+  }
+
+  const spProgress = interpolateSpotifyProgress(
+    sp,
+    sp.isPlaying ? Math.max(tickMs, sp.updatedAtMs) : sp.updatedAtMs,
+  );
+  const artUri = sp.albumArtDataUri ?? sp.albumArtUrl;
+
+  return (
+    <View style={[styles.frame, { backgroundColor: colors.bg, borderColor: colors.borderStrong }]}>
+      {/* Top Bar */}
+      <View style={[styles.topBar, { borderBottomColor: colors.border }]}>
+        <View style={styles.topLeft}>
+          <BrandMark size={16} />
+          <Text style={[styles.brandTitle, { color: colors.text }]}>麻雀諗</Text>
+          {!isIdle && payload.session ? (
+            <View
+              style={[
+                styles.chip,
+                { backgroundColor: colors.surface, borderColor: colors.border },
+              ]}
+            >
+              <Text style={[styles.chipText, { color: colors.muted }]} numberOfLines={1}>
+                {`${payload.session.rulesName} · 第 ${payload.session.handCount} 手`}
+              </Text>
+            </View>
+          ) : null}
+        </View>
+        <View style={styles.topRight}>
+          <Text style={[styles.statusDate, { color: colors.muted }]}>{ps.dateText}</Text>
+          <Text style={[styles.statusTime, { color: colors.text }]}>{ps.timeText}</Text>
+          <View style={[styles.netTag, { backgroundColor: colors.pillBg }]}>
+            <Text style={[styles.netTagText, { color: colors.text }]}>{netLabel}</Text>
+          </View>
+          {ps.wifiConnected ? (
+            <Wifi size={10} color={colors.text} aria-hidden />
+          ) : (
+            <WifiOff size={10} color={colors.muted} aria-hidden />
+          )}
+          <View style={styles.batWrap}>
+            <View
+              style={[
+                styles.batBody,
+                { borderColor: ps.isLowBattery ? "#EF4444" : colors.borderStrong },
+              ]}
+            >
+              <View
+                style={[
+                  styles.batFill,
+                  { width: `${pct ?? 0}%`, backgroundColor: batFillColor },
+                ]}
+              />
+              <Text style={[styles.batText, { color: batTextColor }]}>
+                {pct === null ? "--" : `${pct}${ps.isCharging ? "⚡" : ""}`}
+              </Text>
+            </View>
+            <View style={[styles.batCap, { backgroundColor: colors.borderStrong }]} />
+          </View>
+        </View>
+      </View>
+
+      {/* Main 70 / 30 Split */}
+      <View style={styles.mainSplit}>
+        {/* Left 70% */}
+        <View style={styles.leftPane}>
+          {isIdle || !payload.session ? (
+            <View
+              style={[
+                styles.idleBox,
+                { backgroundColor: colors.boardBg, borderColor: colors.border },
+              ]}
+            >
+              <BrandMark size={28} />
+              <Text style={[styles.idleTitle, { color: colors.text }]}>等待開局</Text>
+              <Text style={[styles.idleSub, { color: colors.muted }]}>
+                開始牌局後將顯示「現時賽果」
+              </Text>
+            </View>
+          ) : (
+            <>
+              <View
+                style={[
+                  styles.compassBoard,
+                  { backgroundColor: colors.boardBg, borderColor: colors.border },
+                ]}
+              >
+                <View style={styles.compassRowCenter}>{renderSeat(byWind.north)}</View>
+                <View style={styles.compassMiddleRow}>
+                  {renderSeat(byWind.west)}
+                  <View style={styles.hub}>
+                    {payload.session.trackDealer ? (
+                      <>
+                        <Text style={[styles.hubWind, { color: colors.text }]}>
+                          {payload.session.windText}
+                        </Text>
+                        <View
+                          style={[
+                            styles.windPills,
+                            { backgroundColor: colors.surface, borderColor: colors.border },
+                          ]}
+                        >
+                          {WIND_ITEMS.map(([w, lbl]) => (
+                            <View
+                              key={w}
+                              style={[
+                                styles.windPill,
+                                payload.session?.seatWind === w && { backgroundColor: colors.accent },
+                              ]}
+                            >
+                              <Text
+                                style={[
+                                  styles.windPillText,
+                                  {
+                                    color:
+                                      payload.session?.seatWind === w ? "#FFFFFF" : colors.muted,
+                                  },
+                                ]}
+                              >
+                                {lbl}
+                              </Text>
+                            </View>
+                          ))}
+                        </View>
+                      </>
+                    ) : null}
+                    {payload.session.jackpotEnabled ? (
+                      <View style={[styles.poolBadge, { backgroundColor: colors.poolBg }]}>
+                        <Text style={[styles.poolText, { color: colors.poolText }]}>
+                          {`彩池 ${payload.session.poolText}`}
+                        </Text>
+                      </View>
+                    ) : null}
+                  </View>
+                  {renderSeat(byWind.east)}
+                </View>
+                <View style={styles.compassRowCenter}>{renderSeat(byWind.south)}</View>
+              </View>
+
+              {payload.session.unseated.length > 0 ? (
+                <View
+                  style={[
+                    styles.unseatedStrip,
+                    { backgroundColor: colors.surface, borderColor: colors.border },
+                  ]}
+                >
+                  <Text style={[styles.unseatedLabel, { color: colors.muted }]}>
+                    {`未入座 (${payload.session.unseated.length})`}
+                  </Text>
+                  <View style={styles.unseatedList}>
+                    {payload.session.unseated.slice(0, 4).map((p) => (
+                      <View
+                        key={p.playerId}
+                        style={[
+                          styles.unseatedPill,
+                          { backgroundColor: colors.surface2, borderColor: colors.border },
+                        ]}
+                      >
+                        <PlayerAvatar avatar={p.avatar} size={12} />
+                        <Text style={[styles.unseatedName, { color: colors.text }]} numberOfLines={1}>
+                          {p.name}
+                        </Text>
+                        <Text
+                          style={[
+                            styles.unseatedScore,
+                            { color: scoreColorFor(p.balanceSign, colors) },
+                          ]}
+                        >
+                          {p.balanceText}
+                        </Text>
+                      </View>
+                    ))}
+                  </View>
+                </View>
+              ) : null}
+            </>
+          )}
+        </View>
+
+        {/* Right 30%: Vertical Spotify Card */}
+        <View
+          style={[
+            styles.rightPane,
+            sp.status === "empty"
+              ? { backgroundColor: "transparent", borderColor: "transparent" }
+              : { backgroundColor: colors.surface, borderColor: colors.border },
+          ]}
+        >
+          {sp.status === "playing" || sp.status === "paused" ? (
+            <View style={styles.spTrack}>
+              <View style={styles.spHeader}>
+                <View style={styles.spBrand}>
+                  <SpotifyLogo size={11} />
+                  <Text style={[styles.spBrandText, { color: colors.muted }]}>Spotify</Text>
+                </View>
+              </View>
+              <View style={[styles.spArtBox, { borderColor: colors.border, backgroundColor: colors.surface2 }]}>
+                {artUri ? (
+                  <Image source={{ uri: artUri }} style={styles.spArtImg} resizeMode="cover" />
+                ) : (
+                  <SpotifyLogo size={24} />
+                )}
+              </View>
+              <View style={{ gap: 1 }}>
+                <Text style={[styles.spTitle, { color: colors.text }]} numberOfLines={1}>
+                  {sp.title ?? ""}
+                </Text>
+                <Text style={[styles.spArtist, { color: colors.muted }]} numberOfLines={1}>
+                  {sp.artist ?? ""}
+                </Text>
+              </View>
+              <View style={{ gap: 2 }}>
+                <View style={[styles.spTrackBar, { backgroundColor: colors.track }]}>
+                  <View
+                    style={[
+                      styles.spTrackFill,
+                      {
+                        width: `${Math.round(spProgress.ratio * 100)}%`,
+                        backgroundColor: colors.fill,
+                      },
+                    ]}
+                  />
+                </View>
+                <View style={styles.spTimes}>
+                  <Text style={[styles.spTimeText, { color: colors.muted }]}>
+                    {formatDurationMs(spProgress.elapsedMs)}
+                  </Text>
+                  <Text style={[styles.spTimeText, { color: colors.muted }]}>
+                    {sp.durationMs ? `-${formatDurationMs(spProgress.remainingMs)}` : ""}
+                  </Text>
+                </View>
+              </View>
+              <View style={styles.spStateWrap}>
+                <View
+                  style={[
+                    styles.spStateCircle,
+                    { backgroundColor: colors.surface2, borderColor: colors.border },
+                  ]}
+                >
+                  {sp.status === "playing" ? (
+                    <Pause size={10} color={colors.text} aria-hidden />
+                  ) : (
+                    <Play size={10} color={colors.text} aria-hidden />
+                  )}
+                </View>
+              </View>
+            </View>
+          ) : sp.status === "empty" ? null : (
+            <View style={styles.spMsgWrap}>
+              <SpotifyLogo size={18} />
+              {sp.status === "offline_loading" ? (
+                <ActivityIndicator size="small" color="#1DB954" />
+              ) : null}
+              <Text style={[styles.spMsgTitle, { color: colors.text }]} numberOfLines={2}>
+                {sp.message ?? (sp.status === "expired" ? "Spotify 連線已過期" : "尚未連接 Spotify")}
+              </Text>
+              {sp.suggestion ? (
+                <Text style={[styles.spMsgSub, { color: colors.muted }]} numberOfLines={2}>
+                  {sp.suggestion}
+                </Text>
+              ) : null}
+            </View>
+          )}
+        </View>
+      </View>
+
+      {/* Temporary Latest Hand Banner */}
+      {payload.latestHand && !isIdle ? (
+        <View style={styles.handBanner}>
+          <View style={styles.handTag}>
+            <Text style={styles.handTagText}>最新一手</Text>
+          </View>
+          <Text style={styles.handText} numberOfLines={1}>
+            {payload.latestHand.summary}
+          </Text>
+        </View>
+      ) : null}
+
+      {/* Dice Overlay */}
+      {payload.dice && !isIdle ? (
+        <View style={styles.diceOverlay}>
+          <View
+            style={[
+              styles.diceModal,
+              { backgroundColor: colors.surface, borderColor: colors.borderStrong },
+            ]}
+          >
+            <Text style={[styles.diceLabel, { color: colors.muted }]}>
+              {payload.dice.rolling ? "擲骰中…" : "擲骰結果"}
+            </Text>
+            <View style={styles.diceRow}>
+              {payload.dice.faces.slice(0, 9).map((f, idx) => (
+                <Svg key={idx} width={20} height={20} viewBox="0 0 36 36" aria-hidden>
+                  <Rect x={1} y={1} width={34} height={34} rx={7} fill="#FFFFFF" stroke="#CBD5E1" strokeWidth={2} />
+                  {(DICE_PIPS[f] ?? []).map(([cx, cy], p) => (
+                    <Circle
+                      key={p}
+                      cx={9 + cx * 9}
+                      cy={9 + cy * 9}
+                      r={3}
+                      fill={f === 1 || f === 4 ? "#DC2626" : "#0F172A"}
+                    />
+                  ))}
+                </Svg>
+              ))}
+            </View>
+            {!payload.dice.rolling && payload.dice.total !== null ? (
+              <Text style={[styles.diceTotal, { color: colors.text }]}>
+                {`${payload.dice.total} · ${payload.dice.seat ?? ""}`}
+              </Text>
+            ) : null}
+          </View>
+        </View>
+      ) : null}
+
+      {/* Black Error Screen */}
+      {payload.scene === "error" && payload.error ? (
+        <View style={styles.errorScene}>
+          <Text style={styles.errorTitle}>{payload.error.title}</Text>
+          <Text style={styles.errorSub}>{payload.error.suggestion}</Text>
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  frame: {
+    width: "100%",
+    aspectRatio: 16 / 9,
+    borderRadius: 12,
+    borderWidth: 1.5,
+    padding: 8,
+    gap: 6,
+    overflow: "hidden",
+    position: "relative",
+  },
+  topBar: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    paddingBottom: 4,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: 6,
+  },
+  topLeft: { flexDirection: "row", alignItems: "center", gap: 4, flex: 1, minWidth: 0 },
+  brandTitle: { fontSize: 9, fontWeight: "800" },
+  chip: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, flexShrink: 1 },
+  chipText: { fontSize: 6.5, fontWeight: "600" },
+  topRight: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0 },
+  statusDate: { fontSize: 6.5 },
+  statusTime: { fontSize: 8, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  netTag: { paddingHorizontal: 3, paddingVertical: 1, borderRadius: 3 },
+  netTagText: { fontSize: 6, fontWeight: "600" },
+  batWrap: { flexDirection: "row", alignItems: "center", gap: 1 },
+  batBody: {
+    minWidth: 20,
+    height: 10,
+    borderRadius: 3,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+    position: "relative",
+  },
+  batFill: { position: "absolute", left: 0, top: 0, bottom: 0 },
+  batText: { fontSize: 5.5, fontWeight: "800", zIndex: 2 },
+  batCap: { width: 1.5, height: 4, borderTopRightRadius: 1, borderBottomRightRadius: 1 },
+
+  mainSplit: { flex: 1, flexDirection: "row", gap: 6, minHeight: 0 },
+  leftPane: { flex: 7, gap: 4, minHeight: 0 },
+  compassBoard: {
+    flex: 1,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 5,
+    justifyContent: "space-between",
+  },
+  compassRowCenter: { alignItems: "center", justifyContent: "center", flex: 1 },
+  compassMiddleRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    flex: 1,
+    gap: 4,
+  },
+  seatPlaceholder: { width: "30%", height: "94%" },
+  seatCard: {
+    width: "30%",
+    height: "94%",
+    borderRadius: 7,
+    borderWidth: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 3,
+    paddingVertical: 2,
+    position: "relative",
+  },
+  seatDealerBorder: { borderWidth: 1.5 },
+  dealerBadge: {
+    position: "absolute",
+    top: 2,
+    right: 2,
+    paddingHorizontal: 3,
+    borderRadius: 3,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  dealerBadgeText: { fontSize: 5.5, fontWeight: "800" },
+  seatWind: { fontSize: 6, fontWeight: "600" },
+  seatName: { fontSize: 7, fontWeight: "700" },
+  seatScore: { fontSize: 10, fontWeight: "800", fontVariant: ["tabular-nums"] },
+  hub: { flex: 1, alignItems: "center", justifyContent: "center", gap: 3 },
+  hubWind: { fontSize: 9, fontWeight: "800" },
+  windPills: {
+    flexDirection: "row",
+    gap: 2,
+    padding: 2,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  windPill: { width: 11, height: 11, borderRadius: 6, alignItems: "center", justifyContent: "center" },
+  windPillText: { fontSize: 6, fontWeight: "700" },
+  poolBadge: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 999 },
+  poolText: { fontSize: 6.5, fontWeight: "700", fontVariant: ["tabular-nums"] },
+
+  unseatedStrip: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 6,
+    paddingVertical: 3,
+    borderRadius: 6,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  unseatedLabel: { fontSize: 6.5, fontWeight: "700" },
+  unseatedList: { flexDirection: "row", alignItems: "center", gap: 4, flex: 1, overflow: "hidden" },
+  unseatedPill: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    paddingHorizontal: 4,
+    paddingVertical: 1.5,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  unseatedName: { fontSize: 6.5, fontWeight: "600" },
+  unseatedScore: { fontSize: 6.5, fontWeight: "800", fontVariant: ["tabular-nums"] },
+
+  idleBox: {
+    flex: 1,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    padding: 8,
+  },
+  idleTitle: { fontSize: 13, fontWeight: "800" },
+  idleSub: { fontSize: 7.5, textAlign: "center" },
+
+  rightPane: {
+    flex: 3,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 6,
+    justifyContent: "space-between",
+  },
+  spTrack: { flex: 1, justifyContent: "space-between", gap: 3 },
+  spHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+  spBrand: { flexDirection: "row", alignItems: "center", gap: 3 },
+  spBrandText: { fontSize: 6.5, fontWeight: "700" },
+  spArtBox: {
+    width: "100%",
+    aspectRatio: 1,
+    borderRadius: 5,
+    borderWidth: StyleSheet.hairlineWidth,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
+    alignSelf: "center",
+  },
+  spArtImg: { width: "100%", height: "100%" },
+  spTitle: { fontSize: 8.5, fontWeight: "800" },
+  spArtist: { fontSize: 6.5 },
+  spTrackBar: { height: 2.5, borderRadius: 2, overflow: "hidden" },
+  spTrackFill: { height: "100%", borderRadius: 2 },
+  spTimes: { flexDirection: "row", justifyContent: "space-between" },
+  spTimeText: { fontSize: 5.5, fontVariant: ["tabular-nums"] },
+  spStateWrap: { alignItems: "center", justifyContent: "center" },
+  spStateCircle: {
+    width: 18,
+    height: 18,
+    borderRadius: 9,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  spMsgWrap: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 4,
+    paddingHorizontal: 4,
+  },
+  spMsgTitle: { fontSize: 7.5, fontWeight: "700", textAlign: "center" },
+  spMsgSub: { fontSize: 6, textAlign: "center" },
+
+  handBanner: {
+    position: "absolute",
+    left: 8,
+    right: 8,
+    bottom: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+    backgroundColor: "rgba(15, 23, 42, 0.94)",
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: "#38BDF8",
+    paddingHorizontal: 7,
+    paddingVertical: 4,
+  },
+  handTag: { backgroundColor: "#0284C7", borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 },
+  handTagText: { fontSize: 6.5, fontWeight: "800", color: "#FFFFFF" },
+  handText: { flex: 1, fontSize: 8, fontWeight: "700", color: "#F8FAFC" },
+
+  diceOverlay: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "rgba(2, 6, 23, 0.78)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  diceModal: {
+    borderRadius: 10,
+    borderWidth: 1.5,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    alignItems: "center",
+    gap: 6,
+  },
+  diceLabel: { fontSize: 7.5, fontWeight: "700" },
+  diceRow: { flexDirection: "row", flexWrap: "wrap", gap: 4, justifyContent: "center" },
+  diceTotal: { fontSize: 12, fontWeight: "800", fontVariant: ["tabular-nums"] },
+
+  errorScene: {
+    position: "absolute",
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    backgroundColor: "#000000",
+    alignItems: "center",
+    justifyContent: "center",
+    padding: 16,
+    gap: 6,
+  },
+  errorTitle: { fontSize: 13, fontWeight: "800", color: "#F8FAFC", textAlign: "center" },
+  errorSub: { fontSize: 8, color: "#94A3B8", textAlign: "center", lineHeight: 12 },
+});

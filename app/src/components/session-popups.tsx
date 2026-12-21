@@ -33,6 +33,7 @@ import {
   Settings2,
   Share2,
   SlidersHorizontal,
+  Tv,
   Undo2,
   Users,
   type LucideIcon,
@@ -2548,6 +2549,7 @@ export function ToolsPopup({
   onSelectPanel,
   onRedo,
   onShare,
+  onTvShare,
   onClose,
 }: {
   session: Session;
@@ -2555,6 +2557,7 @@ export function ToolsPopup({
   onSelectPanel: (panel: ToolPanelTarget) => void;
   onRedo: () => void;
   onShare: () => void;
+  onTvShare?: () => void;
   onClose: () => void;
 }) {
   const manageCard = (
@@ -2633,6 +2636,15 @@ export function ToolsPopup({
           color={palette.primary}
           onPress={onShare}
         />
+        {onTvShare ? (
+          <ToolTile
+            title="電視投放"
+            subtitle="無線投屏與 Spotify"
+            icon={Tv}
+            color={palette.positive}
+            onPress={onTvShare}
+          />
+        ) : null}
       </View>
     </SectionCard>
   );

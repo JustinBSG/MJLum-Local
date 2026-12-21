@@ -1,0 +1,103 @@
+import assert from 'node:assert/strict';
+import { describe, it } from 'node:test';
+
+import { createCustomDraft } from '../rules/setup.ts';
+import { startSession } from '../session/session.ts';
+import { buildTvHtmlDocument, escapeHtml } from './render-tv-html.ts';
+import { buildTvDisplayPayload } from './snapshot.ts';
+import type { TvPhoneStatus, TvSpotifyState } from './types.ts';
+
+const phone: TvPhoneStatus = {
+  timeText: '22:30',
+  dateText: '12月21日 週一',
+  timeFormat: '24h',
+  batteryPercent: 72,
+  isCharging: false,
+  isLowPowerMode: false,
+  isLowBattery: false,
+  wifiConnected: true,
+  networkType: 'wifi',
+};
+
+const spotify: TvSpotifyState = {
+  status: 'playing',
+  isPlaying: true,
+  title: '胭脂扣 <script>alert(1)</script>',
+  artist: 'Novel & Friends',
+  albumArtUrl: 'https://example.com/art.jpg',
+  durationMs: 240_000,
+  progressMs: 60_000,
+  updatedAtMs: 1000,
+};
+
+describe('render-tv-html', () => {
+  it('escapes HTML characters cleanly', () => {
+    assert.equal(escapeHtml('<script>"a" & \'b\'</script>'), '&lt;script&gt;&quot;a&quot; &amp; &#39;b&#39;&lt;/script&gt;');
+  });
+
+  it('includes all confirmed 16:9 Layout A elements with zero external links', () => {
+    const session = startSession({
+      rules: createCustomDraft(),
+      names: ['阿明', '家儀', '志豪', '嘉婷'],
+      avatars: ['cat', 'dog', 'rabbit', 'mouse'],
+      dealerIndex: 0,
+      startedAt: '2026-12-21T14:00:00.000Z',
+    });
+    const payload = buildTvDisplayPayload({
+      session,
+      isOnActiveTable: true,
+      latestHand: null,
+      dice: null,
+      spotify,
+      phoneStatus: phone,
+      theme: 'dark',
+      error: null,
+      nowMs: 1000,
+    });
+
+    const html = buildTvHtmlDocument(payload, { lanMode: false });
+    for (const id of [
+      'seat-north',
+      'seat-east',
+      'seat-south',
+      'seat-west',
+      'unseated-strip',
+      'spotify-card',
+      'black-error-scene',
+      'dice-overlay',
+      'hand-toast',
+      'pin-overlay',
+      'window.__mjlumUpdate',
+    ]) {
+      assert.ok(html.includes(id), `Expected HTML to include ${id}`);
+    }
+    // No external CDN scripts or stylesheets
+    assert.equal(/<script[^>]+src=["']https?:\/\//i.test(html), false);
+    assert.equal(/<link[^>]+href=["']https?:\/\//i.test(html), false);
+    // Injected payload cannot break out of <script>
+    assert.equal(html.includes('</script><script>'), false);
+    assert.ok(html.includes('\\u003cscript\\u003e'));
+    // In direct mode, pin overlay starts hidden
+    assert.ok(html.includes('class="pin-overlay hidden" id="pin-overlay"'));
+  });
+
+  it('shows pin overlay in LAN mode and escapes error copy', () => {
+    const payload = buildTvDisplayPayload({
+      session: null,
+      isOnActiveTable: false,
+      latestHand: null,
+      dice: null,
+      spotify: { status: 'disconnected', isPlaying: false, updatedAtMs: 0 },
+      phoneStatus: phone,
+      theme: 'light',
+      error: { title: '<b>斷線</b>', suggestion: '請重試 & 檢查' },
+      nowMs: 1000,
+    });
+
+    const html = buildTvHtmlDocument(payload, { lanMode: true });
+    assert.ok(html.includes('class="pin-overlay" id="pin-overlay"'));
+    assert.ok(html.includes('class="tv-screen theme-light"'));
+    assert.ok(html.includes('&lt;b&gt;斷線&lt;/b&gt;'));
+    assert.ok(html.includes('請重試 &amp; 檢查'));
+  });
+});

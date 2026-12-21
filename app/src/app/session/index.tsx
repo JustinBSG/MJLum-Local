@@ -25,6 +25,7 @@ import {
   Home,
   Plus,
   Share2,
+  Tv,
   Undo2,
   Wallet,
   X,
@@ -60,7 +61,9 @@ import { ShareResults } from "@/components/share-results";
 import { Action, palette } from "@/components/table-ui";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
+import { TvSharePopup } from "@/components/tv-share-popup";
 import { useIPadLayout } from "@/hooks/use-ipad-layout";
+import { useTvDisplay } from "@/tv/tv-display-context";
 import { APP_LOCALE } from "@/locale";
 import { useRuleRepository } from "@/rules/repository";
 import { recordDraw } from "@/session/hand";
@@ -129,6 +132,7 @@ const WIDE_POPUP_KEYS = new Set<string>([
   "more",
   "revise",
   "life",
+  "tv",
 ]);
 
 const COMPASS_WINDS = [
@@ -154,10 +158,18 @@ export default function SessionScreen() {
   const reduceMotion = useReduceMotion();
   const [more, setMore] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [tvOpen, setTvOpen] = useState(false);
   const [reservesOpen, setReservesOpen] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
   const repo = useSessionRepository();
   const rulesRepo = useRuleRepository();
+  const {
+    connected: tvConnected,
+    lanClientConnected: tvLanConnected,
+    setSessionContext: setTvSessionContext,
+    broadcastLatestHand: tvBroadcastLatestHand,
+    broadcastDice: tvBroadcastDice,
+  } = useTvDisplay();
   const [session, setSession] = useState<Session | null>(null);
   const [panel, setPanelState] = useState<Panel>(null);
   const [direction, setDirection] = useState<"forward" | "reverse">("reverse");
@@ -308,6 +320,17 @@ export default function SessionScreen() {
   const showTable =
     panel === null || panel === "draw" || panel === "undo" || POPUP_PANELS.has(panel);
 
+  useEffect(() => {
+    setTvSessionContext(session, showTable);
+  }, [session, showTable, setTvSessionContext]);
+
+  useEffect(
+    () => () => {
+      setTvSessionContext(null, false);
+    },
+    [setTvSessionContext],
+  );
+
   const contentWidth = Math.min(720, windowWidth) - 32;
   const reservedHeight = insets.top + insets.bottom + 296;
   const availableCompassHeight = Math.max(240, windowHeight - reservedHeight);
@@ -360,6 +383,27 @@ export default function SessionScreen() {
       >
         <Home size={18} color={palette.primary} aria-hidden />
         <ThemedText style={styles.topGlassText}>首頁</ThemedText>
+      </Pressable>
+      <View style={styles.topGlassDivider} />
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={tvConnected || tvLanConnected ? "電視投放中" : "電視投放"}
+        onPress={() => setTvOpen(true)}
+        style={({ pressed }) => [styles.topGlassItem, pressed && { opacity: 0.75 }]}
+      >
+        <Tv
+          size={18}
+          color={tvConnected || tvLanConnected ? palette.positive : palette.primary}
+          aria-hidden
+        />
+        <ThemedText
+          style={[
+            styles.topGlassText,
+            (tvConnected || tvLanConnected) && { color: palette.positive },
+          ]}
+        >
+          {tvConnected || tvLanConnected ? "投放中" : "電視"}
+        </ThemedText>
       </Pressable>
       <View style={styles.topGlassDivider} />
       <Pressable
@@ -810,9 +854,17 @@ export default function SessionScreen() {
                 setMore(false);
                 setShareOpen(true);
               }}
+              onTvShare={() => {
+                setMore(false);
+                setTvOpen(true);
+              }}
               onClose={() => setMore(false)}
             />
           );
+        } else if (tvOpen) {
+          popupKey = "tv";
+          onClosePopup = () => setTvOpen(false);
+          popupBody = <TvSharePopup onClose={() => setTvOpen(false)} />;
         } else if (shareOpen) {
           popupKey = "share";
           onClosePopup = () => setShareOpen(false);
@@ -867,6 +919,7 @@ export default function SessionScreen() {
               onCommit={async (next, notice) => {
                 setPanel(null);
                 if (notice) setSavedNotice(notice);
+                tvBroadcastLatestHand(next);
                 await persist(next);
               }}
               onClose={() => setPanel(null)}
@@ -915,7 +968,12 @@ export default function SessionScreen() {
           );
         } else if (panel === "dice") {
           popupKey = "dice";
-          popupBody = <DiceRoller onClose={() => setPanel(null)} />;
+          popupBody = (
+            <DiceRoller
+              onClose={() => setPanel(null)}
+              onRollEvent={tvBroadcastDice}
+            />
+          );
         } else if (panel === "swap") {
           popupKey = "swap";
           popupBody = (
@@ -990,7 +1048,11 @@ export default function SessionScreen() {
                 <Action
                   label="確認流局"
                   primary
-                  onPress={() => void persistAndClose(recordDraw(session))}
+                  onPress={() => {
+                    const next = recordDraw(session);
+                    tvBroadcastLatestHand(next);
+                    void persistAndClose(next);
+                  }}
                   style={styles.half}
                 />
                 <Action label="取消" onPress={() => setPanel(null)} style={styles.half} />

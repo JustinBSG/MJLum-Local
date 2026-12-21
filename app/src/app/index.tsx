@@ -9,11 +9,13 @@ import {
   Settings2,
   ArrowRight,
   ShieldCheck,
+  Tv,
 } from "@/components/icons";
 
 import { Action, GroupedCard, MenuRow, palette } from "@/components/table-ui";
 
 import { ThemedText } from "@/components/themed-text";
+import { TvSharePopup } from "@/components/tv-share-popup";
 import { MODAL_SUPPORTED_ORIENTATIONS, useIPadLayout } from "@/hooks/use-ipad-layout";
 
 import { ui } from "@/locale";
@@ -26,6 +28,7 @@ export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { isWideLandscape } = useIPadLayout();
   const [clearPrompt, setClearPrompt] = useState(false);
+  const [tvOpen, setTvOpen] = useState(false);
   const [ready, setReady] = useState(false);
   const [hasSession, setHasSession] = useState(false);
   const [hasRules, setHasRules] = useState(false);
@@ -105,11 +108,20 @@ export default function HomeScreen() {
       />
       <MenuRow
         grouped
+        showDivider
         title="牌局紀錄"
         description="查看儲存在這部裝置嘅牌局"
         icon={History}
         iconBg={palette.indigo}
         onPress={() => router.push("/history" as Href)}
+      />
+      <MenuRow
+        grouped
+        title="電視投放"
+        description="無線顯示現時賽果、Spotify 與狀態列"
+        icon={Tv}
+        iconBg={palette.positive}
+        onPress={() => setTvOpen(true)}
       />
     </GroupedCard>
   );
@@ -203,6 +215,19 @@ export default function HomeScreen() {
                 <Action label="取消" onPress={() => setClearPrompt(false)} />
               </View>
             </View>
+          </View>
+        </View>
+      </Modal>
+      <Modal
+        visible={tvOpen}
+        transparent
+        animationType="fade"
+        supportedOrientations={MODAL_SUPPORTED_ORIENTATIONS}
+        onRequestClose={() => setTvOpen(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalDialog, { maxWidth: 620 }]}>
+            <TvSharePopup onClose={() => setTvOpen(false)} />
           </View>
         </View>
       </Modal>

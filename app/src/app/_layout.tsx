@@ -7,6 +7,7 @@ import { View } from "react-native";
 
 import { ui } from "@/locale";
 import { LocalStoreRoot } from "@/storage/local-store-root";
+import { TvDisplayProvider } from "@/tv/tv-display-context";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -28,17 +29,19 @@ export default function RootLayout() {
       <StatusBar style="dark" />
       <View style={{ flex: 1 }}>
         <LocalStoreRoot>
-          <AppFrame>
-            <Stack
-              screenOptions={{
-                headerShown: false,
-                title: ui.appName,
-                gestureEnabled: true,
-                fullScreenGestureEnabled: false,
-              }}
-            />
-          </AppFrame>
-          <StartupCover />
+          <TvDisplayProvider>
+            <AppFrame>
+              <Stack
+                screenOptions={{
+                  headerShown: false,
+                  title: ui.appName,
+                  gestureEnabled: true,
+                  fullScreenGestureEnabled: false,
+                }}
+              />
+            </AppFrame>
+            <StartupCover />
+          </TvDisplayProvider>
         </LocalStoreRoot>
       </View>
     </ThemeProvider>
