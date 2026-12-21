@@ -26,7 +26,7 @@ export const LAN_TOKEN_EXPIRED_MESSAGE =
 
 export const LAN_RECONNECT_WINDOW_MS = 30 * 60 * 1000;
 
-export const LATEST_HAND_DURATION_MS = 8000;
+export const LATEST_HAND_DURATION_MS = 3000;
 
 export const DICE_OVERLAY_AUTO_HIDE_MS = 6000;
 
