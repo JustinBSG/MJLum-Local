@@ -1,0 +1,547 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import { AppState, Platform } from 'react-native';
+
+import {
+  getMjlumTvDisplayModule,
+  isNativeTvSupported,
+} from '../../modules/mjlum-tv-display';
+import type { Session } from '../session/types.ts';
+import {
+  DEFAULT_LAN_PORT,
+  DICE_OVERLAY_AUTO_HIDE_MS,
+  IOS_DISCONNECTED_ERROR,
+  LATEST_HAND_DURATION_MS,
+  NO_WIFI_PROMPT_MESSAGE,
+  NO_WIFI_PROMPT_TITLE,
+} from './constants.ts';
+import {
+  requestTvNotificationPermission,
+  sendTvDisconnectedNotification,
+} from './notifications.ts';
+import { canStartLanServer } from './phone-status-logic.ts';
+import { useTvSettingsRepository } from './settings-repository.ts';
+import {
+  DEFAULT_TV_SETTINGS,
+  type TvSettings,
+  type TvTheme,
+  type TvTimeFormat,
+} from './settings-types.ts';
+import { buildTvDisplayPayload, computeLatestHand } from './snapshot.ts';
+import {
+  connectSpotifyWithPkce,
+  disconnectSpotify as disconnectSpotifyClient,
+  fetchSpotifyNowPlaying,
+  loadSpotifyTokens,
+  resolveSpotifyClientId,
+} from './spotify-client.ts';
+import {
+  createDisconnectedSpotifyState,
+  type SpotifyTokens,
+} from './spotify-logic.ts';
+import type {
+  TvConnectionMode,
+  TvDiceOverlay,
+  TvDisplayPayload,
+  TvErrorOverlay,
+  TvLatestHand,
+  TvSpotifyState,
+} from './types.ts';
+import { usePhoneStatus } from './use-phone-status.ts';
+
+export type TvTemplateBuilder = (
+  payload: TvDisplayPayload,
+  options: { lanMode: boolean },
+) => string;
+
+let registeredTemplateBuilder: TvTemplateBuilder | null = null;
+
+export function registerTvHtmlBuilder(builder: TvTemplateBuilder): void {
+  registeredTemplateBuilder = builder;
+}
+
+function buildFallbackHtml(): string {
+  return '<!DOCTYPE html><html lang="zh-Hant-HK"><head><meta charset="UTF-8"/></head><body style="margin:0;background:#0b1120;color:#f8fafc;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;"><h1>等待開局</h1></body></html>';
+}
+
+export type TvDisplayContextValue = {
+  settings: TvSettings;
+  nativeSupported: boolean;
+  connectionMode: TvConnectionMode;
+  connected: boolean;
+  lanUrl: string | null;
+  lanPin: string | null;
+  lanClientConnected: boolean;
+  lanError: string | null;
+  ipAddress: string | null;
+  spotifyConnected: boolean;
+  spotifyBusy: boolean;
+  spotifyError: string | null;
+  payload: TvDisplayPayload;
+  setSessionContext: (session: Session | null, isOnActiveTable: boolean) => void;
+  broadcastLatestHand: (session: Session) => void;
+  broadcastDice: (dice: TvDiceOverlay | null) => void;
+  updateSettings: (patch: Partial<TvSettings>) => Promise<void>;
+  setTimeFormat: (format: TvTimeFormat) => Promise<void>;
+  setTvTheme: (theme: TvTheme) => Promise<void>;
+  openMiracastPicker: () => Promise<boolean>;
+  startLanSharing: () => Promise<{ ok: boolean; title?: string; message?: string }>;
+  stopTvSharing: () => Promise<void>;
+  connectSpotify: (clientIdOverride?: string) => Promise<void>;
+  disconnectSpotify: () => Promise<void>;
+};
+
+const TvDisplayContext = createContext<TvDisplayContextValue | null>(null);
+
+export function TvDisplayProvider({ children }: { children: ReactNode }) {
+  const settingsRepo = useTvSettingsRepository();
+  const [settings, setSettings] = useState<TvSettings>(DEFAULT_TV_SETTINGS);
+  const [session, setSession] = useState<Session | null>(null);
+  const [isOnActiveTable, setIsOnActiveTable] = useState(false);
+  const [latestHand, setLatestHand] = useState<TvLatestHand | null>(null);
+  const [dice, setDice] = useState<TvDiceOverlay | null>(null);
+  const [errorOverlay, setErrorOverlay] = useState<TvErrorOverlay | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  const [connectionMode, setConnectionMode] = useState<TvConnectionMode>(() => {
+    const status = getMjlumTvDisplayModule()?.getDisplayStatus();
+    if (status?.connected || status?.lanRunning) return status.mode;
+    return 'idle';
+  });
+  const [connected, setConnected] = useState(() => {
+    return Boolean(getMjlumTvDisplayModule()?.getDisplayStatus().connected);
+  });
+  const [lanPort, setLanPort] = useState<number | null>(() => {
+    const status = getMjlumTvDisplayModule()?.getDisplayStatus();
+    return status?.lanRunning && status.port ? status.port : null;
+  });
+  const [lanPin, setLanPin] = useState<string | null>(() => {
+    const status = getMjlumTvDisplayModule()?.getDisplayStatus();
+    return status?.lanRunning && status.pin ? status.pin : null;
+  });
+  const [lanClientConnected, setLanClientConnected] = useState(() => {
+    return Boolean(getMjlumTvDisplayModule()?.getDisplayStatus().lanClientConnected);
+  });
+  const [lanError, setLanError] = useState<string | null>(null);
+
+  const [spotifyTokens, setSpotifyTokens] = useState<SpotifyTokens | null>(null);
+  const [spotifyState, setSpotifyState] = useState<TvSpotifyState>(() =>
+    createDisconnectedSpotifyState(Date.now()),
+  );
+  const [spotifyBusy, setSpotifyBusy] = useState(false);
+  const [spotifyError, setSpotifyError] = useState<string | null>(null);
+
+  const handTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const diceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const templateLoadedRef = useRef(false);
+
+  const nativeSupported = useMemo(() => isNativeTvSupported(), []);
+  const { phoneStatus, ipAddress } = usePhoneStatus(settings.timeFormat);
+  const lanUrl = useMemo(() => {
+    if (!lanPort || !ipAddress) return null;
+    return `http://${ipAddress}:${lanPort}`;
+  }, [lanPort, ipAddress]);
+
+  // Load persisted TV settings and Spotify tokens on mount.
+  useEffect(() => {
+    let live = true;
+    void settingsRepo.get().then((loaded) => {
+      if (live) setSettings(loaded);
+    });
+    void loadSpotifyTokens().then((tokens) => {
+      if (!live) return;
+      if (tokens) {
+        setSpotifyTokens(tokens);
+      }
+    });
+    return () => {
+      live = false;
+    };
+  }, [settingsRepo]);
+
+  // Clear timers on unmount.
+  useEffect(
+    () => () => {
+      if (handTimerRef.current) clearTimeout(handTimerRef.current);
+      if (diceTimerRef.current) clearTimeout(diceTimerRef.current);
+    },
+    [],
+  );
+
+  // Poll Spotify now-playing metadata when connected.
+  useEffect(() => {
+    if (!spotifyTokens) return;
+    let live = true;
+    const isOffline = phoneStatus.networkType === 'offline';
+    const clientId = resolveSpotifyClientId(settings.spotifyClientId);
+
+    async function poll() {
+      const result = await fetchSpotifyNowPlaying({
+        tokens: spotifyTokens,
+        clientId,
+        isOffline,
+      });
+      if (!live) return;
+      setSpotifyState(result.state);
+      if (result.tokens && result.tokens.accessToken !== spotifyTokens?.accessToken) {
+        setSpotifyTokens(result.tokens);
+      }
+    }
+
+    void poll();
+    const interval = setInterval(() => {
+      void poll();
+    }, 5000);
+
+    return () => {
+      live = false;
+      clearInterval(interval);
+    };
+  }, [spotifyTokens, phoneStatus.networkType, settings.spotifyClientId]);
+
+  const payload = useMemo(
+    () =>
+      buildTvDisplayPayload({
+        session,
+        isOnActiveTable,
+        latestHand,
+        dice,
+        spotify: spotifyState,
+        phoneStatus,
+        theme: settings.tvTheme,
+        error: errorOverlay,
+        nowMs,
+      }),
+    [session, isOnActiveTable, latestHand, dice, spotifyState, phoneStatus, settings.tvTheme, errorOverlay, nowMs],
+  );
+
+  const payloadRef = useRef<TvDisplayPayload>(payload);
+  useEffect(() => {
+    payloadRef.current = payload;
+  }, [payload]);
+
+  // Push payload updates to native module (iOS AirPlay / Android Miracast / Android LAN).
+  useEffect(() => {
+    const mod = getMjlumTvDisplayModule();
+    if (!mod) return;
+    if (!templateLoadedRef.current) {
+      templateLoadedRef.current = true;
+      const html = registeredTemplateBuilder
+        ? registeredTemplateBuilder(payload, { lanMode: false })
+        : buildFallbackHtml();
+      void mod.setHtmlTemplate(html).catch(() => {});
+    }
+    void mod.updatePayload(JSON.stringify(payload)).catch(() => {});
+    void mod
+      .updateArtwork(payload.spotify.albumArtDataUri ?? null, null)
+      .catch(() => {});
+  }, [payload]);
+
+  // Subscribe to native TV display lifecycle events.
+  useEffect(() => {
+    const mod = getMjlumTvDisplayModule();
+    if (!mod) return;
+
+    const stateSub = mod.addListener('onDisplayStateChange', (ev) => {
+      setConnected(ev.connected);
+      setConnectionMode(ev.connected ? ev.mode : 'idle');
+      if (ev.connected) {
+        setErrorOverlay(null);
+        const html = registeredTemplateBuilder
+          ? registeredTemplateBuilder(payloadRef.current, { lanMode: false })
+          : buildFallbackHtml();
+        void mod.setHtmlTemplate(html).catch(() => {});
+        void mod.updatePayload(JSON.stringify(payloadRef.current)).catch(() => {});
+        void requestTvNotificationPermission();
+      }
+    });
+
+    const disconnectSub = mod.addListener('onDisconnect', (ev) => {
+      setConnected(false);
+      if (ev.mode === 'lan') {
+        setLanClientConnected(false);
+      } else {
+        setConnectionMode('idle');
+      }
+      void sendTvDisconnectedNotification(
+        ev.mode === 'airplay'
+          ? 'AirPlay 已中斷'
+          : ev.mode === 'miracast'
+            ? '無線顯示已中斷'
+            : '電視瀏覽器已離線',
+      );
+    });
+
+    const lanSub = mod.addListener('onLanStateChange', (ev) => {
+      if (ev.running) {
+        setConnectionMode('lan');
+        setLanPin(ev.pin || null);
+        setLanPort(ev.port || null);
+        setLanClientConnected(ev.clientConnected);
+        setConnected(ev.clientConnected);
+      } else {
+        setLanPin(null);
+        setLanPort(null);
+        setLanClientConnected(false);
+        setConnected(false);
+        setConnectionMode((prev) => (prev === 'lan' ? 'idle' : prev));
+      }
+    });
+
+    return () => {
+      stateSub.remove();
+      disconnectSub.remove();
+      lanSub.remove();
+    };
+  }, []);
+
+  // Resume live updates automatically when the app returns to foreground after phone sleep.
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (nextState) => {
+      if (nextState === 'active') {
+        setNowMs(Date.now());
+        const mod = getMjlumTvDisplayModule();
+        if (mod) {
+          void mod.updatePayload(JSON.stringify(payloadRef.current)).catch(() => {});
+        }
+      }
+    });
+    return () => sub.remove();
+  }, []);
+
+  const setSessionContext = useCallback((nextSession: Session | null, onTable: boolean) => {
+    setSession(nextSession);
+    setIsOnActiveTable(onTable);
+  }, []);
+
+  const broadcastLatestHand = useCallback((nextSession: Session) => {
+    const currentNow = Date.now();
+    const hand = computeLatestHand(nextSession, currentNow, LATEST_HAND_DURATION_MS);
+    setNowMs(currentNow);
+    setSession(nextSession);
+    setLatestHand(hand);
+    if (handTimerRef.current) clearTimeout(handTimerRef.current);
+    if (hand) {
+      handTimerRef.current = setTimeout(() => {
+        setNowMs(Date.now());
+        setLatestHand(null);
+      }, LATEST_HAND_DURATION_MS);
+    }
+  }, []);
+
+  const broadcastDice = useCallback((nextDice: TvDiceOverlay | null) => {
+    setDice(nextDice);
+    if (diceTimerRef.current) {
+      clearTimeout(diceTimerRef.current);
+      diceTimerRef.current = null;
+    }
+    if (nextDice && !nextDice.rolling) {
+      diceTimerRef.current = setTimeout(() => {
+        setDice(null);
+      }, DICE_OVERLAY_AUTO_HIDE_MS);
+    }
+  }, []);
+
+  const updateSettings = useCallback(
+    async (patch: Partial<TvSettings>) => {
+      setSettings((prev) => {
+        const next = { ...prev, ...patch };
+        void settingsRepo.save(next);
+        return next;
+      });
+    },
+    [settingsRepo],
+  );
+
+  const setTimeFormat = useCallback(
+    async (timeFormat: TvTimeFormat) => {
+      await updateSettings({ timeFormat });
+    },
+    [updateSettings],
+  );
+
+  const setTvTheme = useCallback(
+    async (tvTheme: TvTheme) => {
+      await updateSettings({ tvTheme });
+    },
+    [updateSettings],
+  );
+
+  const openMiracastPicker = useCallback(async (): Promise<boolean> => {
+    const mod = getMjlumTvDisplayModule();
+    if (!mod || Platform.OS !== 'android') return false;
+    await requestTvNotificationPermission();
+    setLanError(null);
+    return mod.openWirelessDisplayPicker();
+  }, []);
+
+  const startLanSharing = useCallback(async (): Promise<{
+    ok: boolean;
+    title?: string;
+    message?: string;
+  }> => {
+    if (Platform.OS !== 'android') {
+      return { ok: false, title: '僅支援 Android', message: '區域網絡電視瀏覽器模式僅供 Android 裝置使用。' };
+    }
+    if (!canStartLanServer(phoneStatus.networkType, ipAddress)) {
+      setLanError(NO_WIFI_PROMPT_MESSAGE);
+      return { ok: false, title: NO_WIFI_PROMPT_TITLE, message: NO_WIFI_PROMPT_MESSAGE };
+    }
+    const mod = getMjlumTvDisplayModule();
+    if (!mod) {
+      const msg = '目前為 Expo Go 預覽模式，請使用 Development Build 以啟動區域網絡電視投放。';
+      setLanError(msg);
+      return { ok: false, title: '需要開發建置版本', message: msg };
+    }
+    await requestTvNotificationPermission();
+    setLanError(null);
+    const html = registeredTemplateBuilder
+      ? registeredTemplateBuilder(payloadRef.current, { lanMode: true })
+      : buildFallbackHtml();
+    const res = await mod.startLanServer(
+      DEFAULT_LAN_PORT,
+      html,
+      JSON.stringify(payloadRef.current),
+    );
+    if (!res.started || !res.pin || !res.port) {
+      const msg = '無法啟動區域網絡伺服器，請稍後再試。';
+      setLanError(msg);
+      return { ok: false, title: '啟動失敗', message: msg };
+    }
+    setConnectionMode('lan');
+    setLanPin(res.pin);
+    setLanPort(res.port);
+    setLanClientConnected(false);
+    setErrorOverlay(null);
+    return { ok: true };
+  }, [phoneStatus.networkType, ipAddress]);
+
+  const stopTvSharing = useCallback(async (): Promise<void> => {
+    const mod = getMjlumTvDisplayModule();
+    if (Platform.OS === 'android') {
+      await mod?.stopLanServer().catch(() => {});
+      setLanPin(null);
+      setLanPort(null);
+      setLanClientConnected(false);
+      setConnectionMode('idle');
+      setConnected(false);
+      return;
+    }
+    if (Platform.OS === 'ios') {
+      // iOS cannot programmatically terminate the system AirPlay route.
+      // Keep the unique scene showing a black error screen instead of mirroring the phone UI.
+      setErrorOverlay({
+        title: IOS_DISCONNECTED_ERROR.title,
+        suggestion: IOS_DISCONNECTED_ERROR.suggestion,
+      });
+      await mod
+        ?.showErrorFallback(IOS_DISCONNECTED_ERROR.title, IOS_DISCONNECTED_ERROR.suggestion)
+        .catch(() => {});
+    }
+  }, []);
+
+  const connectSpotify = useCallback(
+    async (clientIdOverride?: string) => {
+      const resolvedId = resolveSpotifyClientId(clientIdOverride ?? settings.spotifyClientId);
+      setSpotifyError(null);
+      setSpotifyBusy(true);
+      try {
+        if (clientIdOverride !== undefined && clientIdOverride.trim() !== settings.spotifyClientId) {
+          await updateSettings({ spotifyClientId: clientIdOverride.trim() });
+        }
+        const tokens = await connectSpotifyWithPkce(resolvedId);
+        setSpotifyTokens(tokens);
+      } catch (err) {
+        setSpotifyError(err instanceof Error ? err.message : '無法連接 Spotify。');
+      } finally {
+        setSpotifyBusy(false);
+      }
+    },
+    [settings.spotifyClientId, updateSettings],
+  );
+
+  const disconnectSpotify = useCallback(async () => {
+    setSpotifyBusy(true);
+    setSpotifyError(null);
+    try {
+      await disconnectSpotifyClient();
+      setSpotifyTokens(null);
+      setSpotifyState(createDisconnectedSpotifyState(Date.now()));
+    } finally {
+      setSpotifyBusy(false);
+    }
+  }, []);
+
+  const value = useMemo<TvDisplayContextValue>(
+    () => ({
+      settings,
+      nativeSupported,
+      connectionMode,
+      connected,
+      lanUrl,
+      lanPin,
+      lanClientConnected,
+      lanError,
+      ipAddress,
+      spotifyConnected: spotifyTokens !== null,
+      spotifyBusy,
+      spotifyError,
+      payload,
+      setSessionContext,
+      broadcastLatestHand,
+      broadcastDice,
+      updateSettings,
+      setTimeFormat,
+      setTvTheme,
+      openMiracastPicker,
+      startLanSharing,
+      stopTvSharing,
+      connectSpotify,
+      disconnectSpotify,
+    }),
+    [
+      settings,
+      nativeSupported,
+      connectionMode,
+      connected,
+      lanUrl,
+      lanPin,
+      lanClientConnected,
+      lanError,
+      ipAddress,
+      spotifyTokens,
+      spotifyBusy,
+      spotifyError,
+      payload,
+      setSessionContext,
+      broadcastLatestHand,
+      broadcastDice,
+      updateSettings,
+      setTimeFormat,
+      setTvTheme,
+      openMiracastPicker,
+      startLanSharing,
+      stopTvSharing,
+      connectSpotify,
+      disconnectSpotify,
+    ],
+  );
+
+  return <TvDisplayContext.Provider value={value}>{children}</TvDisplayContext.Provider>;
+}
+
+export function useTvDisplay(): TvDisplayContextValue {
+  const ctx = useContext(TvDisplayContext);
+  if (!ctx) {
+    throw new Error('useTvDisplay must be used inside TvDisplayProvider.');
+  }
+  return ctx;
+}

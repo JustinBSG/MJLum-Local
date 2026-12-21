@@ -1,15 +1,18 @@
 import { useRef, useState, useEffect, useMemo } from "react";
 import { PanResponder, Pressable, View, StyleSheet } from "react-native";
+import { GlassSurface } from "./glass-surface";
 import { ThemedText } from "./themed-text";
 import { palette } from "./table-ui";
 export function FanRange({
   min,
   max,
   onChange,
+  onDragChange,
 }: {
   min: number;
   max: number;
   onChange: (min: number, max: number) => void;
+  onDragChange?: (dragging: boolean) => void;
 }) {
   const [width, setWidth] = useState(1);
   const [extent, setExtent] = useState(13);
@@ -56,6 +59,7 @@ export function FanRange({
           limit={limit}
           usable={usable}
           onValue={(v) => update("min", v)}
+          onDragChange={onDragChange}
         />
         <Handle
           label="滿糊"
@@ -64,27 +68,32 @@ export function FanRange({
           limit={limit}
           usable={usable}
           onValue={(v) => update("max", v)}
+          onDragChange={onDragChange}
         />
       </View>
       <ThemedText type="small" themeColor="textSecondary">
         拖動兩端圓點，設定可選番數範圍。
       </ThemedText>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`顯示更高番數，目前滑桿範圍0至${limit}番`}
-        onPress={() => setExtent(limit + 13)}
-        style={({ pressed }) => ({
-          minHeight: 48,
-          justifyContent: "center",
-          borderRadius: 8,
-          paddingHorizontal: 8,
-          backgroundColor: pressed ? palette.selected : palette.surface,
-        })}
+      <GlassSurface
+        isInteractive
+        elevated={false}
+        tintColor={palette.selected}
+        style={s.moreButtonGlass}
       >
-        <ThemedText type="small" style={{ color: palette.primary }}>
-          顯示更高番數
-        </ThemedText>
-      </Pressable>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={`顯示更高番數，目前滑桿範圍0至${limit}番`}
+          onPress={() => setExtent(limit + 13)}
+          style={({ pressed }) => [
+            s.moreButton,
+            pressed && { opacity: 0.72 },
+          ]}
+        >
+          <ThemedText type="small" style={{ color: palette.primary, fontWeight: "600" }}>
+            顯示更高番數
+          </ThemedText>
+        </Pressable>
+      </GlassSurface>
     </View>
   );
 }
@@ -95,6 +104,7 @@ function Handle({
   limit,
   usable,
   onValue,
+  onDragChange,
 }: {
   label: string;
   value: number;
@@ -102,11 +112,13 @@ function Handle({
   limit: number;
   usable: number;
   onValue: (v: number) => void;
+  onDragChange?: (dragging: boolean) => void;
 }) {
-  const latest = useRef({ value, limit, usable, onValue });
+  const latest = useRef({ value, limit, usable, onValue, onDragChange });
   useEffect(() => {
-    latest.current = { value, limit, usable, onValue };
-  }, [value, limit, usable, onValue]);
+    latest.current = { value, limit, usable, onValue, onDragChange };
+  }, [value, limit, usable, onValue, onDragChange]);
+  useEffect(() => () => latest.current.onDragChange?.(false), []);
   const base = useRef(value);
   // PanResponder invokes these callbacks only during gestures, after render.
   // Keep one responder for the entire drag while reading the latest bounds.
@@ -115,16 +127,22 @@ function Handle({
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
+        onStartShouldSetPanResponderCapture: () => true,
         onMoveShouldSetPanResponder: () => true,
+        onMoveShouldSetPanResponderCapture: () => true,
         onPanResponderGrant: () => {
           base.current = latest.current.value;
+          latest.current.onDragChange?.(true);
         },
         onPanResponderMove: (_, g) =>
           latest.current.onValue(
             base.current +
               (g.dx / latest.current.usable) * latest.current.limit,
           ),
+        onPanResponderRelease: () => latest.current.onDragChange?.(false),
+        onPanResponderTerminate: () => latest.current.onDragChange?.(false),
         onPanResponderTerminationRequest: () => false,
+        onShouldBlockNativeResponder: () => true,
       }),
     [],
   );
@@ -155,26 +173,26 @@ const s = StyleSheet.create({
   box: {
     gap: 8,
     padding: 16,
-    borderWidth: 1,
-    borderColor: palette.line,
-    borderRadius: 16,
+    borderRadius: 22,
+    borderCurve: "continuous",
     backgroundColor: palette.surface,
+    boxShadow: "0 1px 6px rgba(0, 0, 0, 0.04)",
   },
   labels: { flexDirection: "row", justifyContent: "space-between" },
   label: { fontWeight: "700", color: palette.primary },
   track: {
     position: "absolute",
-    top: 26,
-    height: 12,
-    backgroundColor: palette.line,
-    borderRadius: 6,
+    top: 29,
+    height: 6,
+    backgroundColor: palette.fillStrong,
+    borderRadius: 999,
   },
   fill: {
     position: "absolute",
-    top: 26,
-    height: 12,
+    top: 29,
+    height: 6,
     backgroundColor: palette.primary,
-    borderRadius: 6,
+    borderRadius: 999,
   },
   handle: {
     position: "absolute",
@@ -189,7 +207,16 @@ const s = StyleSheet.create({
     height: 28,
     borderRadius: 14,
     backgroundColor: palette.surface,
-    borderWidth: 5,
-    borderColor: palette.primary,
+    boxShadow: "0 2px 8px rgba(0, 0, 0, 0.20)",
+  },
+  moreButtonGlass: {
+    alignSelf: "flex-start",
+    borderRadius: 999,
+  },
+  moreButton: {
+    minHeight: 44,
+    justifyContent: "center",
+    paddingHorizontal: 14,
+    borderRadius: 999,
   },
 });

@@ -1,56 +1,47 @@
-# Welcome to your Expo app 👋
+# MJLum App
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Version 1 · Release 1: app version `1.4.0`, iOS build `9`, Android version code `9`, and Expo extra release `1`. See the [release record](../docs/releases/v1.4.0.md).
 
-## Get started
+## Environment and development
 
-1. Install dependencies
+Use Node.js 22.13+ within 22.x or 24.3+ within 24.x, with npm. Dependency versions are pinned in `package-lock.json`. The app uses Expo SDK 58, React Native 0.88, Expo Router, and SQLite.
 
-   ```bash
-   npm install
-   ```
+Run from this directory:
 
-2. Start the app
-
-   ```bash
-   npx expo start
-   ```
-
-In the output, you'll find options to open the app in a
-
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
-
-You can start developing by editing the files inside the **src/app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
-
-```bash
-npm run reset-project
+```powershell
+npm ci
+npx expo start --go --lan
 ```
 
-This command will move the starter code to the **example** directory and create a blank **src/app** directory where you can start developing.
+Connect the phone and computer to the same Wi-Fi network, then scan the terminal QR code with Expo Go. Keep the terminal running while testing. If the interface looks outdated, first update the relevant Git branch, then run:
 
-### Other setup steps
+```powershell
+npx expo start --go --lan --clear
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+## Standalone installation
 
-## Learn more
+Follow the [standalone installation guide](../docs/deployment.md) for Android APKs, free iPhone installation with Xcode Personal Team and seven-day signing renewal, EAS/TestFlight distribution, offline checks, and Xcode/Developer Mode troubleshooting. A standalone installation runs without Expo Go, Metro, or a computer on the same Wi-Fi network.
 
-To learn more about developing your project with Expo, look at the following resources:
+## Validation
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```powershell
+npm run lint
+npx tsc --noEmit
+npm test
+```
 
-## Join the community
+## Source code and data
 
-Join our community of developers creating universal apps.
+- `src/app/`: Expo Router screens. The table, scoring, history, settlement, and statistics share internal panels under `/session`.
+- `src/session/`, `src/score/`, `src/rules/`: session state, exact-score arithmetic, and scoring rules.
+- `src/storage/`: local SQLite storage on iOS and Android.
+- `src/components/`: Apple Liquid Glass controls (`glass-surface.tsx`), grouped-card session popups (`session-popups.tsx`), animal avatars and unique logo picker (`player-avatar.tsx`), drag-to-swap `SessionTabBar` (`session-tab-bar.tsx`), share result cards (`share-results.tsx`), tables (`ledger-table.tsx`), numeric keypad (`number-field.tsx`), dual-handle slider (`fan-range.tsx`), dice animation (`dice-roller.tsx`), loading screen (`loading-screen.tsx`), and uniform full-label buttons (`table-ui.tsx`).
+- `src/constants/`: `theme.ts` system palette and layout tokens, `brand.ts` mascot SVG source, and `player-logos.ts` 18 built-in animal SVG avatars.
+- The web version uses an in-memory database for previews. Refreshing it clears that preview's data.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## Brand assets
+
+After editing `src/constants/brand.ts`, run `npm run generate:brand` to generate the app icon, Android adaptive icons, splash artwork, and favicon. The export tool is a development dependency.
+
+Expo Go supports interface testing and the in-app loading screen. Verify the native splash screen and home-screen icon in a standalone build. Native compilation, signing, and store distribution are separate release steps; pushing `main` does not create or upload installers.

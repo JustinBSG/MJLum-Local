@@ -1,18 +1,22 @@
-# UI 功能入口
+# Implemented interface features
 
-產品行為以 [guide.md](guide.md) 為準；視覺以 [MASTER.md](../design-system/mjlum/MASTER.md) 為準。
+The current version is **Version 1 · Release 1 (1.4.0)**. See the [release record](releases/v1.4.0.md) for this update and [v1.0.0](releases/v1.0.0.md) for the first release.
 
-- 開局：選玩法、修改番數表／開關、入座並指定莊家。
-- 牌桌：大字分數、莊家標記、食糊及流局；其他工具收進更多。
-- 未入座玩家：在牌桌主要操作下方以獨立卡片顯示姓名、未入座標記及累積分數；保留正負號及分數顏色。
-- 換人：分開在座玩家與未入座玩家兩個區域，分別選換出及換入對象；新玩家在未入座區加入，再按已選項目可取消。
-- 擲骰：1–9 粒骰仔以短暫翻滾動畫顯示，停低後顯示各粒點數、總點數及方位；動畫期間停用重複擲骰及數量調整，離開會清理動畫。啟用減少動態效果時直接顯示結果，沿用原有隨機及方位算法。
-- 食糊：選玩家、從起糊至滿糊的完整選項選番數、選自摸或出銃者、開關特殊情況、預覽確認。
-- 記錄：事件／分數／綜合以表格呈現，支援順序／倒序與既有編輯功能。
-- 玩法界限：起糊及滿糊共用一條雙端滑桿。
-- 流局：在現時牌局上以彈窗確認；取消不會改動牌局。
-- 首頁：可繼續牌局，或經確認清除現局並開新局；保留其他已儲存牌局。
-- 找數：玩家淨額及彩池未分配狀態。
-- 統計：現有統計引擎、稱號及雷達圖，不能自行新增公式。
-- 輸入：數字鍵盤支援完成、取消、刪除，小數及精確分數；保留原驗證。
-- 開啟 App：顯示麻雀角色及「正在準備牌桌」；本機資料庫初始化期間保留載入畫面，完成後進入介面。Expo Go 顯示共用的程式內載入畫面，原生啟動畫面的完整效果需在正式版本驗證。
+Product behavior follows [guide.md](guide.md); visual design follows [MASTER.md](../design-system/mjlum/MASTER.md).
+
+- **Session setup:** choose rules (with side-by-side `四人麻雀` / `三人麻雀` and `全銃` / `半銃` rows when editing), edit the fan table and switches, seat players with unique animal logos (`PlayerLogoPicker`), switch rules directly from the seating screen via the `選擇玩法` Liquid Glass pill button even after rules were previously configured, and select the starting dealer.
+- **Table and navigation:** compass score cards, dealer indicators, win and drawn-hand actions, top shortcut row (`換人`, `莊家設定`, `新牌局`, `未入座`), drag-to-swap `SessionTabBar` (`牌桌`, `記錄`, `找數`, `統計`), and responsive phone and landscape iPadOS layouts. Other tools open from the More menu or iPad control rail.
+- **Unseated players:** separate cards show each reserve player's avatar, name, status, and accumulated balance, preserving signs and score colors.
+- **Grouped-card session tools:** `食糊記分`, `換人` (with unique reserve logo selection), `莊家設定` (dealer selection, consecutive-dealer streak / circle-wind reset toggles, and live preview), `牌局設定`, `調分`, `玩家管理` (with unique avatar changing), `修改記錄`, `牌局管理`, and `牌桌工具` (`牌局與玩家` and `記錄與工具` tile sections) open in responsive modal cards with live previews, validation, and two-column iPad landscape layouts.
+- **Share results:** horizontal carousel (`分享賽果`) with synchronized animated page dots, dynamic height resizing per card image, and PNG capture/export.
+- **Dice:** roll one to nine dice with a short animation, then show individual faces, the total, and the direction. Repeated rolls and count changes are disabled during animation; leaving the panel cleans it up. Reduced-motion mode shows the result immediately. The existing random-number and direction algorithms are preserved.
+- **Win entry:** choose winners, select from the full configured minimum-to-cap fan range, choose self-draw or the discarder, configure special rules (`詐糊`, `例牌`, `一炮多響`, `包自摸`, `包輸`), and confirm the live preview.
+- **History and ledger:** full-width event, score, and combined ledger tables virtualized with `FlatList` scroll internally with pinned player headers (`詳細記錄`), and the archived sessions screen (`牌局紀錄`) virtualizes tappable summary cards alongside a full-height ledger detail pane.
+- **Rule limits:** minimum and capped fan values share one dual-handle slider.
+- **Draw confirmation:** a modal appears over the current table. Cancelling leaves the session unchanged.
+- **Home:** fixed non-scrolling home screen layout (`index.tsx`) to continue the current session or confirm clearing it and starting another, while retaining other saved sessions.
+- **Settlement:** player net balances and unallocated pool status.
+- **Statistics:** existing counts, rates, and titles with multi-card expansion and independent two-column iPad landscape columns; interface changes do not introduce new formulas.
+- **Numeric input:** Done, Cancel, Delete, decimals, and exact fractions, with existing validation retained.
+- **Apple Liquid Glass & button ergonomics:** native interactive Liquid Glass surfaces (`GlassSurface`, `GlassPillButton`, `GlassBackButton`, `GlassChip`) across navigation chrome, buttons, selection chips, keypad keys, avatar picker tiles, selectable revision rows, and tool tiles backed by a shared reduced-transparency store (`useSyncExternalStore`), paired with uniform capsule `Action` sizing that displays full labels without truncation.
+- **Startup:** the Mahjong mascot and a table-preparation message (正在準備牌桌) remain visible while the local database initializes. Expo Go displays the shared in-app loading screen; verify the complete native splash behavior in a standalone release build.

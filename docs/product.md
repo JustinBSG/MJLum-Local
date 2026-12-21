@@ -1,5 +1,7 @@
-# 產品規則入口
+# Product rules
 
-本專案的完整產品規則已記錄於 [guide.md](guide.md)。本文件不另設或覆寫計分規則。
+The current version is **Version 1 · Release 1 (1.4.0)**, with UAT accepted. See the [release record](releases/v1.4.0.md) for this update and [v1.0.0](releases/v1.0.0.md) for the first release.
 
-麻雀諗是繁體中文（香港）的實體牌桌記分工具：本機保存、單裝置、無帳號、無廣告、無資料分享。首版香港麻雀；電視顯示為第二版。找數顯示淨額及彩池，不產生轉帳配對。UI 改版保留現有計分引擎與驗證。
+The complete product rules are in [guide.md](guide.md). This entry point does not define or override scoring rules.
+
+MJLum is an in-person Mahjong scorekeeper with a Traditional Chinese (Hong Kong) interface. It stores data locally on one device, with no account, ads, or data sharing. The first release supports Hong Kong Mahjong; wireless TV display is Version 1 · Release 2. On iOS the TV path is AirPlay unique display; on Android, a 21 December 2026 (Asia/Hong Kong) 麻雀諗 product decision chooses a free, local **Hybrid** path combining Miracast-class `Presentation` with an embedded Local LAN Web Server opened in a TV browser (Google Cast is not chosen). Across both iOS and Android, that unique 現時賽果 screen also shows display-only Spotify now-playing info (album artwork, song title, artist, and real-time duration, via optional Spotify user login with a Disconnect control; external Spotify Developer Policy checks stay open) and current phone status-bar info (time, date, battery level, charging indicator, Wi-Fi status, Low Power Mode, and network type). A 21 December 2026 (Asia/Hong Kong) decision removed the previously planned AirPlay notification setting for privacy. Layout and artwork remain left to later AI design. A 25 November 2026 (Asia/Hong Kong) 麻雀諗 product note, for later planning, records that only YouTube is fine to share the AirPlay screen with 現時賽果 (Netflix and Disney+ are not planned) and that he may split that screen between 現時賽果 and YouTube; official-doc and player-policy tensions stay open in [guide.md](guide.md) and [development.md](development.md), and this note does not cancel the second-release items. Settlement shows net balances and the pool, without generating transfer pairings. Interface changes preserve the existing scoring engine and validation.

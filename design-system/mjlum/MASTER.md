@@ -1,22 +1,35 @@
-# 麻雀諗 · 設計系統
+# MJLum design system
 
-本次按使用者要求修正原有百科網站範本。以 docs/guide.md 的產品規則為準，UI 不變更計分公式。
+This specification documents the implemented Apple iOS System & Liquid Glass design language for the physical-table mobile and iPadOS app. Product rules follow [the scoring guide](../../docs/guide.md); interface changes preserve scoring formulas.
 
-## 方向
-Minimalism / Soft UI Evolution。淺色優先、實體牌桌單手操作、繁體中文（香港），不使用漸層、玻璃效果、表情圖示或裝飾動畫。
+## Direction
 
-## 色彩
-主色／焦點 #1E3A8A；主按鈕白字；背景 #F8FAFC；卡片 #FFFFFF；文字 #17243B；次文字 #475569；邊框 #CBD5E1；已選 #E8EEF9；正數 #166534；負數 #B42318。正負同時有文字／符號，不單靠顏色。
+Apple iOS 26/27 System & Liquid Glass design with a light theme (`#F2F2F7` grouped canvas, borderless `#FFFFFF` elevated cards), one-handed physical-table ergonomics, responsive phone and landscape iPadOS layouts (`useIPadLayout`), and a Traditional Chinese (Hong Kong) interface. Interactive navigation chrome, capsule buttons, selection chips, numeric keypad keys, avatar picker tiles, selectable revision rows, and table tool tiles use native Liquid Glass (`expo-glass-effect`) via `GlassSurface`, `GlassPillButton`, `GlassBackButton`, and `GlassChip` with automatic high-contrast fallback when system Reduce Transparency is enabled. Avoid decorative animation and raw system emoji UI (the 18 built-in SVG animal logos are used strictly as player avatars).
 
-## 字體與間距
-系統繁體中文無襯線；內文16/24、標題28/36、分數40/48，數字等寬，支援系統字體放大。4/8/16/24/32間距；圓角12–20；正文最大寬720。觸控至少48×48，主動作56高。淺邊框分組，不以陰影堆疊。
+## Colors
 
-## 操作
-底部四項：牌桌、記錄、找數、統計；食糊為牌桌主要動作，流局次要。其餘操作收進更多工具彈窗。進入功能顯示清楚返回，牌桌亦提供首頁入口。食糊順序為選玩家、從完整番數選項選擇、選自摸或出銃者、核對後確認；不顯示多餘的問號列及付款方式標題。
-金額數字欄位提供數字鍵盤及明確完成／取消，支援小數與分數，不截斷精確值。開關使用原生 Switch，選項使用已選底色及勾號；起糊及滿糊共用一條雙端滑桿，支援無障礙增減。紀錄、牌局設定與番數表使用有欄名及格線的表格，數字對齊；過寬表格可橫向捲動。分數卡片不提供精確值展開。流局以牌桌上方的彈窗確認。所有頁面統一安全區及頂部留白。
+Defined as `palette` in [theme.ts](../../app/src/constants/theme.ts):
 
-## 無障礙
-互動有語意、名稱、選中／停用狀態；焦點3px深藍，按下有底色反饋；使用Lucide SVG。遵守安全區及鍵盤避讓，無裝飾動畫。淺色是本次交付主題，深色不宣稱完成。
+- **Primary / action focus:** `#007AFF` (white text on primary fill)
+- **Canvas & surfaces:** grouped background `#F2F2F7`, elevated card surface `#FFFFFF`
+- **Text:** primary ink `#000000`, secondary text `#6C6C70`, tertiary text `#AEAEB2`
+- **Fills & separators:** subtle fill `rgba(120, 120, 128, 0.12)`, strong fill `#E5E5EA`, separator `rgba(60, 60, 67, 0.14)`, selected tint `rgba(0, 122, 255, 0.12)`
+- **Semantic status:** positive `#248A3D` / switch `#34C759` / tint `rgba(52, 199, 89, 0.14)`, negative `#D70015` / destructive `#FF3B30` / tint `rgba(255, 59, 48, 0.12)`, warning/dealer orange `#FF9500` / `#C96A00` / tint `rgba(255, 149, 0, 0.14)`, indigo `#5856D6`, gray tile `#8E8E93`. Pair positive and negative colors with signs or text.
 
-## 品牌圖示
-原創圓潤紅中麻雀牌角色：白色牌面、深藍輪廓及笑臉、深綠牌底。App 圖示使用深藍實色背景，首頁與啟動畫面使用透明角色。向量來源為 `app/src/constants/brand.ts`；以 `npm run generate:brand` 匯出 iOS、Android、網頁及啟動畫面素材。
+## Typography and spacing
+
+Use platform system sans-serif (`system-ui` / `ui-rounded` / `ui-monospace` on iOS) with Hong Kong Traditional Chinese support, tabular numbers, and system font scaling. Spacing scale (`Spacing`): `4`, `8`, `16`, `24`, `32`; max content width (`MaxContentWidth`): `800` on phones/portrait, expanding cleanly to two-column landscape layouts on iPadOS (`useIPadLayout`). Action buttons (`Action`) use uniform capsule sizing (`minHeight: 48`, compact/standard pill heights) and display full labels without truncation (`numberOfLines` never clips short titles). Touch targets remain at least 48pt.
+
+## Interactions
+
+- **Navigation:** Floating drag-to-swap Liquid Glass `SessionTabBar` switches between Table (`牌桌`), History (`記錄`), Settlement (`找數`), and Statistics (`統計`). The Home screen (`/`) uses a fixed non-scrolling layout (`index.tsx`).
+- **Setup:** Rule editing places player count (`四人麻雀` / `三人麻雀`) and payment mode (`全銃` / `半銃`) side by side in matching rows, uses native Switch controls, shares one dual-handle slider (`FanRange`) with accessible increment/decrement actions and a navigation swipe-back guard, and supports an editable fan table. Player seating (`/session/seat`) includes the unique 18-animal `PlayerLogoPicker` and a `選擇玩法` Liquid Glass pill button to switch rules directly even after rules were previously set.
+- **Session popups & utilities:** Modal tools (`食糊記分`, `換人`, `莊家設定`, `牌局設定`, `調分`, `玩家管理`, `修改記錄`, `牌局管理`, and `牌桌工具`) use grouped section cards, live previews, and responsive two-column iPad layouts (`MODAL_SUPPORTED_ORIENTATIONS`). Amount inputs open a Liquid Glass numeric keypad (`NumberField`) with Done, Cancel, Delete, decimals, and exact fractions. `LedgerTable` fills card width and scrolls rows internally with pinned headers. `ShareResults` resizes dynamically to match each active exported card height.
+
+## Accessibility
+
+Expose control semantics, accessible names, localized accessibility language (`zh-Hant-HK`), and selected/disabled states. Share a single module-level `useSyncExternalStore` listener for `AccessibilityInfo.isReduceTransparencyEnabled()` / `reduceTransparencyChanged` inside `glass-surface.tsx` so all glass controls stay synchronized and fall back cleanly in Reduce Transparency mode. Functional dice animation respects reduced-motion preferences. Action icons use Lucide SVG. The delivered theme is light; dark mode tokens exist in `theme.ts` as palette definitions and are not claimed as a complete dark UI.
+
+## Brand icon
+
+Use an original rounded red-dragon Mahjong tile mascot with a white face, navy outline and smile, and dark-green tile base. The app icon has a solid navy background; Home and the splash screen use the transparent mascot. The vector source is `app/src/constants/brand.ts`. Run `npm run generate:brand` from `app` to export iOS, Android, web, and splash assets.

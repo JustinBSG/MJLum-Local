@@ -1,13 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import {
-  AccessibilityInfo,
-  Animated,
-  Easing,
-  StyleSheet,
-  View,
-} from "react-native";
+import { Animated, Easing, StyleSheet, View } from "react-native";
 import Svg, { Circle, Rect } from "react-native-svg";
-import { Minus, Plus } from "lucide-react-native";
+import { Minus, Plus } from "./icons";
 import {
   clampDiceCount,
   MIN_DICE,
@@ -15,6 +9,7 @@ import {
   rollDice,
   type DiceRoll,
 } from "@/session/dice";
+import { useReduceMotion } from "./glass-surface";
 import { Action, palette } from "./table-ui";
 import { ThemedText } from "./themed-text";
 
@@ -58,28 +53,11 @@ export function DiceRoller({ onClose }: { onClose: () => void }) {
   const [faces, setFaces] = useState<number[]>([1]);
   const [result, setResult] = useState<DiceRoll | null>(null);
   const [rolling, setRolling] = useState(false);
-  const [reduceMotion, setReduceMotion] = useState(true);
+  const reduceMotion = useReduceMotion();
   const [motion] = useState(() => new Animated.Value(0));
   const locked = useRef(false);
   const timer = useRef<ReturnType<typeof setInterval> | null>(null);
   const animation = useRef<Animated.CompositeAnimation | null>(null);
-
-  useEffect(() => {
-    let live = true;
-    void AccessibilityInfo.isReduceMotionEnabled()
-      .then((value) => {
-        if (live) setReduceMotion(value);
-      })
-      .catch(() => {});
-    const subscription = AccessibilityInfo.addEventListener(
-      "reduceMotionChanged",
-      setReduceMotion,
-    );
-    return () => {
-      live = false;
-      subscription.remove();
-    };
-  }, []);
 
   useEffect(
     () => () => {
@@ -188,7 +166,7 @@ export function DiceRoller({ onClose }: { onClose: () => void }) {
                 height={46}
                 rx={10}
                 fill={palette.surface}
-                stroke={palette.line}
+                stroke={palette.fillStrong}
                 strokeWidth={2}
               />
               {PIPS[face].map(([cx, cy], p) => (
@@ -199,8 +177,8 @@ export function DiceRoller({ onClose }: { onClose: () => void }) {
                   r={3.5}
                   fill={
                     face === 1 || face === 4
-                      ? palette.negative
-                      : palette.primary
+                      ? palette.destructive
+                      : "#1C1C1E"
                   }
                 />
               ))}
@@ -245,10 +223,10 @@ const styles = StyleSheet.create({
   panel: {
     gap: 20,
     padding: 20,
-    borderRadius: 20,
+    borderRadius: 24,
+    borderCurve: "continuous",
     backgroundColor: palette.surface,
-    borderWidth: 1,
-    borderColor: palette.line,
+    boxShadow: "0 1px 4px rgba(0, 0, 0, 0.04)",
   },
   controls: {
     flexDirection: "row",
@@ -257,7 +235,7 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  count: { fontSize: 20, fontWeight: "700", fontVariant: ["tabular-nums"] },
+  count: { fontSize: 16, fontWeight: "700", fontVariant: ["tabular-nums"] },
   tray: {
     flexDirection: "row",
     flexWrap: "wrap",
@@ -265,8 +243,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     padding: 20,
     paddingTop: 32,
-    backgroundColor: palette.background,
-    borderRadius: 16,
+    backgroundColor: palette.grouped,
+    borderRadius: 18,
+    borderCurve: "continuous",
     minHeight: 112,
   },
   result: {
@@ -282,5 +261,5 @@ const styles = StyleSheet.create({
     color: palette.primary,
     fontVariant: ["tabular-nums"],
   },
-  seat: { fontSize: 20, fontWeight: "600" },
+  seat: { fontSize: 16, fontWeight: "600" },
 });

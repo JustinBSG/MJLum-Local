@@ -1,1 +1,4 @@
 docs/ref/*
+
+# local agent commit rule
+.cursor/rules/commit-messages.mdc

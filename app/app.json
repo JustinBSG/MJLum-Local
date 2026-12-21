@@ -2,25 +2,38 @@
   "expo": {
     "name": "麻雀諗",
     "slug": "mjlum",
-    "version": "1.0.0",
+    "version": "1.4.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mjlum",
     "userInterfaceStyle": "light",
     "ios": {
+      "supportsTablet": true,
+      "requireFullScreen": true,
+      "bundleIdentifier": "com.justinbsg.mjlum",
       "icon": "./assets/images/icon.png",
       "infoPlist": {
-        "CFBundleDevelopmentRegion": "zh-Hant-HK"
-      }
+        "CFBundleDevelopmentRegion": "zh-Hant-HK",
+        "CFBundleLocalizations": [
+          "zh-Hant-HK"
+        ],
+        "UISupportedInterfaceOrientations~ipad": [
+          "UIInterfaceOrientationLandscapeLeft",
+          "UIInterfaceOrientationLandscapeRight"
+        ]
+      },
+      "buildNumber": "9"
     },
     "android": {
+      "package": "com.justinbsg.mjlum",
       "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#1E3A8A",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 9
     },
     "web": {
       "output": "server",
@@ -31,7 +44,7 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#F8FAFC",
+          "backgroundColor": "#F2F2F7",
           "image": "./assets/images/splash-icon.png",
           "imageWidth": 180
         }
@@ -44,11 +57,26 @@
             "zh-Hant-HK"
           ]
         }
-      ]
+      ],
+      "expo-secure-store",
+      "expo-web-browser",
+      "expo-notifications",
+      "./plugins/with-tv-display"
     ],
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "release": 1,
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "930fdbd5-d9e8-4cc2-8340-74718a08ace2"
+      }
     }
   }
 }

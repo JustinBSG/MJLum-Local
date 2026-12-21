@@ -25,7 +25,7 @@ export function LoadingScreen() {
         accessibilityRole="progressbar"
         accessibilityLabel="正在讀取本機牌局"
       >
-        <ActivityIndicator color={palette.primary} />
+        <ActivityIndicator color={palette.muted} />
         <ThemedText type="small" themeColor="textSecondary">
           正在準備牌桌…
         </ThemedText>
@@ -59,9 +59,10 @@ const styles = StyleSheet.create({
   brand: { alignItems: "center", gap: 16 },
   name: {
     fontSize: 34,
-    lineHeight: 44,
+    lineHeight: 42,
     fontWeight: "700",
-    color: palette.primary,
+    letterSpacing: -0.4,
+    color: palette.ink,
   },
   status: {
     marginTop: 56,

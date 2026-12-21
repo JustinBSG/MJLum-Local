@@ -1,21 +1,21 @@
-# 麻雀諗 UI implementation
+# MJLum UI implementation · Version 1 / Release 1
 
-The existing MASTER.md remains the base. The five page overrides document the mobile-specific changes requested by the user.
+Visual design follows [MASTER.md](MASTER.md). Functionality and scoring follow [features.md](../../docs/features.md) and [guide.md](../../docs/guide.md). The current release baseline is `v1.4.0`.
 
-## Screen map
+## Screen mapping
 
-- `/`: start or resume, rules and history.
-- `/rules/hong-kong` → `/rules/edit`: choose and review rules, with an explicit continue action.
-- `/session/seat`: named players and dealer; start is disabled until valid.
-- `/session?view=scores`: two-column scoreboard, signed balances, dealer, collapsible tools and ledger.
-- `/session?view=entry`: winner, fan presets or typed fan, self-draw/discarder, optional advanced rules and preview before confirmation.
-- `/session?view=settle`: non-zero roster nets and unallocated pool; no transfer algorithm.
-- `/session?view=stats`: counts first, expandable rates, titles and radar.
+- `/`: fixed non-scrolling Home screen to start or continue a session, confirm clearing the current session and starting another, choose rules, and open saved sessions.
+- `/history`: archived session history (`牌局紀錄`) with virtualized (`FlatList`) tappable summary cards and a full-height internal-scroll ledger detail pane.
+- `/rules/hong-kong` → `/rules/edit`: presets/custom rules, side-by-side player-count (`四人麻雀` / `三人麻雀`) and payment-mode (`全銃` / `半銃`) choice rows, dual-handle fan slider (`FanRange` with navigation swipe-back guard), editable score table, switches, and save/discard dialogs.
+- `/session/seat`: player names, unique 18-animal `PlayerLogoPicker`, `選擇玩法` Liquid Glass pill button for switching rules after initial setup, and explicit starting-dealer selection.
+- `/session`: internal panel state switching between Table (`牌桌`), History (`記錄`), Settlement (`找數`), and Statistics (`統計`) via the floating drag-to-swap `SessionTabBar` (`?view=` routes are not used), with responsive phone and two-column landscape iPadOS layouts (`useIPadLayout`).
+- **Unified session modal host:** grouped-card popups for Win Entry (`食糊記分`), Substitution (`換人`), Dealer Settings (`莊家設定`), Session Rules (`牌局設定`), Score Adjustment (`調分`), Player Roster (`玩家管理`), Record Revision (`修改記錄`), Session Management (`牌局管理`), Table Tools (`牌桌工具`), Dice (`擲骰`), Share Results (`分享賽果` with dynamic height resizing), and draw/undo confirmations.
 
-Uses existing repositories and scoring engine. iOS and Android persist locally with SQLite. The existing web repository is in-memory, for preview only; refreshing clears its data. No new dependency was added.
+## Shared components and constants
 
-Product source: docs/guide.md, as designated by docs/README.md. The requested docs/product.md and docs/features.md do not exist in this repository.
+- **Components (`app/src/components/`):** `glass-surface.tsx` (native Liquid Glass `GlassSurface`, `GlassPillButton`, `GlassBackButton`, and shared `useSyncExternalStore` reduced-transparency/reduced-motion stores), `icons.ts` (36 direct Lucide icon subpath exports), `table-ui.tsx` (uniform full-label capsule `Action`, `GroupedCard`, `MenuRow`), `session-popups.tsx` (grouped-card session popups and `GlassChip`), `player-avatar.tsx` (`PlayerAvatar` and `PlayerLogoPicker`), `session-tab-bar.tsx` (drag-to-swap floating Liquid Glass tab bar via RN `Animated` + `PanResponder`), `ledger-table.tsx` (full-width `FlatList`-virtualized ledger with pinned headers), `share-results.tsx` (carousel with animated dots and dynamic card height), `number-field.tsx` (Liquid Glass numeric keypad), `fan-range.tsx`, `dice-roller.tsx`, `brand-mark.tsx`, and `loading-screen.tsx`.
+- **Constants (`app/src/constants/`):** `theme.ts` (iOS system palette and spacing tokens), `brand.ts` (original red-dragon Mahjong mascot vector source), and `player-logos.ts` (18 face-forward SVG animal avatars).
 
-Shared accessible controls and semantic tokens: app/src/components/table-ui.tsx. Dark mode is deferred; the app explicitly uses the light theme.
+Action icons use Lucide SVG; the Mahjong brand icon is original vector artwork. Production targets are iOS, iPadOS, and Android with local SQLite storage; the web version is a preview with an in-memory database. The delivered theme is light.
 
-Verification: TypeScript, Expo lint, the existing 103 tests, and browser interaction through rules → seats → three-fan self-draw → updated scores → settlement → statistics. Browser widths checked: 375, 768, 1024 and 1440. Native device rendering and VoiceOver/TalkBack still require device verification.
+Dependencies are pinned in `app/package-lock.json`. `@resvg/resvg-js` is a development dependency for brand-asset export, not an app native module. The in-app loading screen works in Expo Go; verify the native splash in a standalone installation.
