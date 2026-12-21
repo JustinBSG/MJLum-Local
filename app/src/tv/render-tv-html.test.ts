@@ -164,4 +164,25 @@ describe('render-tv-html', () => {
       assert.ok(html.includes(marker), `Expected HTML to include ${marker}`);
     }
   });
+
+  it('animates Spotify progress smoothly via requestAnimationFrame and scaleX without 500ms interval snapping', () => {
+    const payload = buildTvDisplayPayload({
+      session: null,
+      isOnActiveTable: false,
+      latestHand: null,
+      dice: null,
+      spotify,
+      phoneStatus: phone,
+      theme: 'dark',
+      error: null,
+      nowMs: 1000,
+    });
+
+    const html = buildTvHtmlDocument(payload, { lanMode: false });
+    assert.ok(html.includes('transform: scaleX(0);'));
+    assert.ok(html.includes('transform-origin: left center;'));
+    assert.ok(html.includes('requestAnimationFrame'));
+    assert.ok(html.includes('syncSpotifyAnchor'));
+    assert.equal(html.includes('setInterval(updateSpotifyProgress, 500)'), false);
+  });
 });

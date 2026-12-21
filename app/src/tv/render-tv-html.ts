@@ -313,7 +313,7 @@ export function buildTvHtmlDocument(
   .track-artist { font-size: 1.38vw; color: var(--tv-muted); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .progress-wrap { display: flex; flex-direction: column; gap: 0.42vw; }
   .progress-bar { width: 100%; height: 0.52vw; border-radius: 99px; background: var(--tv-progress-track); overflow: hidden; }
-  .progress-fill { height: 100%; width: 0%; border-radius: 99px; background: var(--tv-progress-fill); }
+  .progress-fill { width: 100%; height: 100%; border-radius: 99px; background: var(--tv-progress-fill); transform-origin: left center; transform: scaleX(0); will-change: transform; }
   .progress-times { display: flex; justify-content: space-between; font-size: 1.1vw; color: var(--tv-muted); font-variant-numeric: tabular-nums; }
   .spotify-state-icon { display: flex; align-items: center; justify-content: center; }
   .state-glyph {
@@ -583,6 +583,21 @@ export function buildTvHtmlDocument(
   var lastNoticeId = null;
   var hasConnectedOnce = false;
   var wasLanDisconnected = false;
+  var spTrackKey = '';
+  var spAnchorProgressMs = 0;
+  var spAnchorPerfMs = 0;
+  var spAnchorDurationMs = 0;
+  var spAnchorPlaying = false;
+  var spLastPayloadUpdatedAt = 0;
+  var spLastElapsedSec = -1;
+  var spLastRemainSec = -1;
+  var spRafId = null;
+
+  function getPerfNow() {
+    return window.performance && typeof window.performance.now === 'function'
+      ? window.performance.now()
+      : Date.now();
+  }
 
   function hideConnToast() {
     if (connToastTimer) { clearTimeout(connToastTimer); connToastTimer = null; }
@@ -668,22 +683,115 @@ export function buildTvHtmlDocument(
       deltaHtml;
   }
 
-  function updateSpotifyProgress() {
-    if (LAN_MODE && !wsConnected) return;
-    var sp = currentPayload && currentPayload.spotify;
-    if (!sp || (sp.status !== 'playing' && sp.status !== 'paused')) return;
-    var dur = Math.max(0, sp.durationMs || 0);
-    var base = Math.max(0, sp.progressMs || 0);
-    var delta = sp.isPlaying ? Math.max(0, Date.now() - (sp.updatedAtMs || Date.now())) : 0;
-    var elapsed = dur > 0 ? Math.min(dur, base + delta) : base + delta;
-    var rem = dur > 0 ? Math.max(0, dur - elapsed) : 0;
-    var pct = dur > 0 ? Math.min(100, Math.max(0, (elapsed / dur) * 100)) : 0;
+  function getCurrentSpotifyElapsedMs() {
+    var delta = spAnchorPlaying && !(LAN_MODE && !wsConnected)
+      ? Math.max(0, getPerfNow() - spAnchorPerfMs)
+      : 0;
+    var elapsed = spAnchorProgressMs + delta;
+    return spAnchorDurationMs > 0 ? Math.min(spAnchorDurationMs, elapsed) : elapsed;
+  }
+
+  function stopSpotifyLoop() {
+    if (spRafId !== null && typeof window.cancelAnimationFrame === 'function') {
+      window.cancelAnimationFrame(spRafId);
+    }
+    spRafId = null;
+  }
+
+  function paintSpotifyProgress() {
     var fill = document.getElementById('spProgressFill');
     var eEl = document.getElementById('spElapsed');
     var rEl = document.getElementById('spRemain');
-    if (fill) fill.style.width = pct.toFixed(1) + '%';
-    if (eEl) eEl.textContent = fmtMs(elapsed);
-    if (rEl) rEl.textContent = dur > 0 ? '-' + fmtMs(rem) : '';
+    var dur = spAnchorDurationMs;
+    var elapsed = getCurrentSpotifyElapsedMs();
+    var rem = dur > 0 ? Math.max(0, dur - elapsed) : 0;
+    var ratio = dur > 0 ? Math.min(1, Math.max(0, elapsed / dur)) : 0;
+    if (fill) fill.style.transform = 'scaleX(' + ratio.toFixed(5) + ')';
+    var elapsedSec = Math.max(0, Math.floor(elapsed / 1000));
+    var remainSec = Math.max(0, Math.floor(rem / 1000));
+    if (elapsedSec !== spLastElapsedSec) {
+      spLastElapsedSec = elapsedSec;
+      if (eEl) eEl.textContent = fmtMs(elapsed);
+    }
+    if (remainSec !== spLastRemainSec) {
+      spLastRemainSec = remainSec;
+      if (rEl) rEl.textContent = dur > 0 ? '-' + fmtMs(rem) : '';
+    }
+  }
+
+  function spotifyLoopStep() {
+    if (!spAnchorPlaying || (LAN_MODE && !wsConnected)) {
+      spRafId = null;
+      return;
+    }
+    paintSpotifyProgress();
+    if (typeof window.requestAnimationFrame === 'function') {
+      spRafId = window.requestAnimationFrame(spotifyLoopStep);
+    } else {
+      spRafId = null;
+    }
+  }
+
+  function startSpotifyLoop() {
+    if (!spAnchorPlaying || (LAN_MODE && !wsConnected)) return;
+    if (spRafId !== null) return;
+    if (typeof window.requestAnimationFrame === 'function') {
+      spRafId = window.requestAnimationFrame(spotifyLoopStep);
+    }
+  }
+
+  function syncSpotifyAnchor(sp, payloadUpdatedAtMs) {
+    var dur = Math.max(0, sp.durationMs || 0);
+    var base = Math.max(0, sp.progressMs || 0);
+    var phoneAge = (payloadUpdatedAtMs && sp.updatedAtMs && payloadUpdatedAtMs >= sp.updatedAtMs)
+      ? Math.min(15000, payloadUpdatedAtMs - sp.updatedAtMs)
+      : 0;
+    var incomingMs = sp.isPlaying
+      ? (dur > 0 ? Math.min(dur, base + phoneAge) : base + phoneAge)
+      : base;
+    var trackKey = (sp.title || '') + '\\u0000' + (sp.artist || '') + '\\u0000' + dur;
+    var nowPerf = getPerfNow();
+    var trackChanged = trackKey !== spTrackKey;
+    var stateChanged = Boolean(sp.isPlaying) !== spAnchorPlaying;
+    var freshPoll = (sp.updatedAtMs || 0) !== spLastPayloadUpdatedAt;
+
+    if (trackChanged || stateChanged) {
+      spTrackKey = trackKey;
+      spAnchorDurationMs = dur;
+      spAnchorPlaying = Boolean(sp.isPlaying);
+      spAnchorProgressMs = incomingMs;
+      spAnchorPerfMs = nowPerf;
+      spLastPayloadUpdatedAt = sp.updatedAtMs || 0;
+      spLastElapsedSec = -1;
+      spLastRemainSec = -1;
+    } else if (sp.isPlaying && freshPoll) {
+      var currentMs = getCurrentSpotifyElapsedMs();
+      var drift = incomingMs - currentMs;
+      if (Math.abs(drift) > 2500) {
+        spAnchorProgressMs = incomingMs;
+        spAnchorPerfMs = nowPerf;
+      } else if (drift > 0) {
+        spAnchorProgressMs = currentMs + drift * 0.25;
+        spAnchorPerfMs = nowPerf;
+      }
+      spLastPayloadUpdatedAt = sp.updatedAtMs || 0;
+    } else if (!sp.isPlaying && freshPoll) {
+      spAnchorProgressMs = incomingMs;
+      spAnchorPerfMs = nowPerf;
+      spLastPayloadUpdatedAt = sp.updatedAtMs || 0;
+    }
+
+    paintSpotifyProgress();
+    if (spAnchorPlaying && !(LAN_MODE && !wsConnected)) {
+      startSpotifyLoop();
+    } else {
+      stopSpotifyLoop();
+    }
+  }
+
+  function updateSpotifyProgress() {
+    if (LAN_MODE && !wsConnected) return;
+    paintSpotifyProgress();
   }
 
   function render(payload) {
@@ -727,6 +835,9 @@ export function buildTvHtmlDocument(
       }
       document.getElementById('errTitle').textContent = payload.error.title || '電視畫面已中斷';
       document.getElementById('errSuggest').textContent = payload.error.suggestion || '';
+      spAnchorPlaying = false;
+      spTrackKey = '';
+      stopSpotifyLoop();
       hideConnToast();
       errEl.classList.remove('hidden');
       return;
@@ -836,20 +947,33 @@ export function buildTvHtmlDocument(
         artSrc = sp.albumArtDataUri || sp.albumArtUrl || '';
       }
       if (artSrc) {
-        artImg.src = artSrc;
+        if (artImg.getAttribute('data-src') !== artSrc) {
+          artImg.setAttribute('data-src', artSrc);
+          artImg.src = artSrc;
+        }
         artImg.classList.remove('hidden');
       } else {
+        artImg.removeAttribute('data-src');
         artImg.classList.add('hidden');
       }
-      updateSpotifyProgress();
+      syncSpotifyAnchor(sp, payload.updatedAtMs || 0);
     } else if (sp.status === 'empty') {
+      spAnchorPlaying = false;
+      spTrackKey = '';
+      stopSpotifyLoop();
       spCard.classList.add('is-empty');
     } else if (sp.status === 'offline_loading') {
+      spAnchorPlaying = false;
+      spTrackKey = '';
+      stopSpotifyLoop();
       spMsg.classList.remove('hidden');
       spSpinner.classList.remove('hidden');
       document.getElementById('spMsgTitle').textContent = sp.message || '正在讀取歌曲資訊…';
       document.getElementById('spMsgSub').textContent = '';
     } else {
+      spAnchorPlaying = false;
+      spTrackKey = '';
+      stopSpotifyLoop();
       spMsg.classList.remove('hidden');
       document.getElementById('spMsgTitle').textContent = sp.message || (sp.status === 'expired' ? 'Spotify 連線已過期' : '尚未連接 Spotify');
       document.getElementById('spMsgSub').textContent = sp.suggestion || (sp.status === 'expired' ? '請在手機應用程式內重新連接 Spotify' : '可在手機「電視投放」登入 Spotify 以顯示現正播放資訊');
@@ -898,7 +1022,6 @@ export function buildTvHtmlDocument(
 
   window.__mjlumUpdate = render;
   render(currentPayload);
-  setInterval(updateSpotifyProgress, 500);
 
   if (LAN_MODE) {
     var pinOverlay = document.getElementById('pin-overlay');
@@ -918,6 +1041,9 @@ export function buildTvHtmlDocument(
     }
 
     function handleTransientDisconnect() {
+      spAnchorProgressMs = getCurrentSpotifyElapsedMs();
+      spAnchorPerfMs = getPerfNow();
+      stopSpotifyLoop();
       wsConnected = false;
       if (stoppedByHost || !lanToken) return;
       if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
@@ -982,6 +1108,10 @@ export function buildTvHtmlDocument(
           } else if (wasLanDisconnected) {
             wasLanDisconnected = false;
             showConnToast('reconnected', '已重新連接', '已恢復與手機的即時同步', false);
+          }
+          if (spAnchorPlaying) {
+            spAnchorPerfMs = getPerfNow();
+            startSpotifyLoop();
           }
           if (!pollTimer) startPolling();
         };

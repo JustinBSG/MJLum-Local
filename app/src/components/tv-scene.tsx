@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { ActivityIndicator, Image, StyleSheet, Text, View } from "react-native";
+import { useEffect, useRef, useState } from "react";
+import { ActivityIndicator, Animated, Easing, Image, StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
 import { interpolateSpotifyProgress } from "@/tv/spotify-logic";
@@ -150,12 +150,81 @@ function SpotifyLogo({ size = 12 }: { size?: number }) {
 export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
   const [tickMs, setTickMs] = useState(() => payload.updatedAtMs);
   const [frameWidth, setFrameWidth] = useState(300);
+  const [progressAnim] = useState(() => new Animated.Value(0));
+  const spAnchorRef = useRef({
+    trackKey: "",
+    isPlaying: false,
+    elapsedMs: 0,
+    perfMs: 0,
+  });
+
+  useEffect(() => {
+    const spState = payload.spotify;
+    const isActiveTrack = spState.status === "playing" || spState.status === "paused";
+    if (!isActiveTrack) {
+      progressAnim.stopAnimation();
+      progressAnim.setValue(0);
+      spAnchorRef.current = { trackKey: "", isPlaying: false, elapsedMs: 0, perfMs: 0 };
+      return;
+    }
+
+    const dur = Math.max(0, spState.durationMs ?? 0);
+    const base = Math.max(0, spState.progressMs ?? 0);
+    const nowPerf = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const trackKey = `${spState.title ?? ""}\u0000${spState.artist ?? ""}\u0000${dur}`;
+    const prev = spAnchorRef.current;
+    const trackChanged = trackKey !== prev.trackKey;
+    const stateChanged = spState.isPlaying !== prev.isPlaying;
+
+    let elapsedMs = base;
+    if (!trackChanged && !stateChanged && spState.isPlaying) {
+      const currentMs = prev.elapsedMs + Math.max(0, nowPerf - prev.perfMs);
+      const drift = base - currentMs;
+      if (Math.abs(drift) > 2500) {
+        elapsedMs = base;
+      } else if (drift > 0) {
+        elapsedMs = currentMs + drift * 0.25;
+      } else {
+        elapsedMs = currentMs;
+      }
+    }
+    if (dur > 0) elapsedMs = Math.min(dur, elapsedMs);
+
+    spAnchorRef.current = {
+      trackKey,
+      isPlaying: spState.isPlaying,
+      elapsedMs,
+      perfMs: nowPerf,
+    };
+
+    const ratio = dur > 0 ? Math.min(1, Math.max(0, elapsedMs / dur)) : 0;
+    progressAnim.stopAnimation();
+    progressAnim.setValue(ratio);
+
+    let anim: Animated.CompositeAnimation | null = null;
+    if (spState.isPlaying && dur > 0 && elapsedMs < dur) {
+      anim = Animated.timing(progressAnim, {
+        toValue: 1,
+        duration: Math.max(0, dur - elapsedMs),
+        easing: Easing.linear,
+        useNativeDriver: false,
+      });
+      anim.start();
+    }
+
+    return () => {
+      anim?.stop();
+    };
+  }, [
+    payload.spotify,
+    progressAnim,
+  ]);
 
   useEffect(() => {
     if (!payload.spotify.isPlaying) return;
     const timer = setInterval(() => {
       setTickMs(Date.now());
-    }, 1000);
+    }, 500);
     return () => clearInterval(timer);
   }, [payload.spotify.isPlaying]);
 
@@ -919,11 +988,14 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                     { backgroundColor: colors.track, height: Math.max(1.5, 0.48 * vw) },
                   ]}
                 >
-                  <View
+                  <Animated.View
                     style={[
                       styles.spTrackFill,
                       {
-                        width: `${Math.round(spProgress.ratio * 100)}%`,
+                        width: progressAnim.interpolate({
+                          inputRange: [0, 1],
+                          outputRange: ["0%", "100%"],
+                        }),
                         backgroundColor: colors.fill,
                       },
                     ]}

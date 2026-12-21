@@ -270,7 +270,8 @@ export async function fetchSpotifyNowPlaying(options: {
     }
 
     const body: unknown = await response.json();
-    const parsed = parseSpotifyPlaybackResponse(response.status, body, nowMs);
+    const responseAtMs = options.nowMs ?? Date.now();
+    const parsed = parseSpotifyPlaybackResponse(response.status, body, responseAtMs);
     if (parsed.albumArtUrl) {
       const dataUri = await fetchArtworkDataUri(parsed.albumArtUrl);
       if (dataUri) {
