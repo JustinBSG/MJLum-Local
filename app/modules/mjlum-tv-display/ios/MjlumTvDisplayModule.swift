@@ -470,7 +470,8 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
         html, body {
           margin: 0; padding: 0; width: 100%; height: 100%;
           background: #000000; color: #f8fafc;
-          font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", sans-serif;
+          font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "PingFang HK", sans-serif;
+          -webkit-font-smoothing: antialiased;
           display: flex; align-items: center; justify-content: center; text-align: center;
         }
         .box { padding: 48px; max-width: 72%; }

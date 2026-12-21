@@ -1,10 +1,16 @@
 :root {
   --font-display:
-    -apple-system, BlinkMacSystemFont, "PingFang HK", "Microsoft JhengHei",
-    sans-serif;
-  --font-mono: ui-monospace, monospace;
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "PingFang HK", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace;
   --font-rounded: var(--font-display);
   --font-serif: var(--font-display);
+}
+html,
+body {
+  font-family: var(--font-display);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
 *:focus-visible {
   outline: 3px solid #007aff !important;
