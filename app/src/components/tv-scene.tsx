@@ -1,5 +1,16 @@
 import { useEffect, useRef, useState } from "react";
-import { ActivityIndicator, Animated, Easing, Image, StyleSheet, Text, View } from "react-native";
+import {
+  ActivityIndicator,
+  Animated,
+  Easing,
+  Image,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  type StyleProp,
+  type TextStyle,
+} from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
 import { interpolateSpotifyProgress } from "@/tv/spotify-logic";
@@ -140,6 +151,79 @@ function SpotifyLogo({ size = 12 }: { size?: number }) {
         strokeLinecap="round"
       />
     </Svg>
+  );
+}
+
+function MarqueeText({
+  text,
+  style,
+}: {
+  text: string;
+  style: StyleProp<TextStyle>;
+}) {
+  const [containerWidth, setContainerWidth] = useState(0);
+  const [textWidth, setTextWidth] = useState(0);
+  const [translateX] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    translateX.stopAnimation();
+    translateX.setValue(0);
+    const overflow = Math.ceil(textWidth - containerWidth);
+    if (containerWidth <= 0 || textWidth <= 0 || overflow <= 1) {
+      return;
+    }
+    const travelMs = Math.max(2400, Math.min(14000, overflow * 36));
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.delay(1800),
+        Animated.timing(translateX, {
+          toValue: -overflow,
+          duration: travelMs,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.delay(1600),
+        Animated.timing(translateX, {
+          toValue: 0,
+          duration: travelMs,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => {
+      loop.stop();
+      translateX.setValue(0);
+    };
+  }, [text, containerWidth, textWidth, translateX]);
+
+  return (
+    <View
+      style={styles.marqueeWrap}
+      onLayout={(ev) => {
+        const w = ev.nativeEvent.layout.width;
+        if (w > 0) setContainerWidth((prev) => (Math.abs(w - prev) >= 1 ? w : prev));
+      }}
+    >
+      <ScrollView
+        horizontal
+        scrollEnabled={false}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.marqueeContent}
+      >
+        <Animated.Text
+          numberOfLines={1}
+          onLayout={(ev) => {
+            const w = ev.nativeEvent.layout.width;
+            if (w > 0) setTextWidth((prev) => (Math.abs(w - prev) >= 1 ? w : prev));
+          }}
+          style={[style, { transform: [{ translateX }] }]}
+        >
+          {text}
+        </Animated.Text>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -978,6 +1062,7 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                     backgroundColor: colors.surface2,
                     borderRadius: Math.max(3, 1.1 * vw),
                     maxHeight: 20 * vw,
+                    maxWidth: 20 * vw,
                   },
                 ]}
               >
@@ -988,8 +1073,9 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                 )}
               </View>
               <View style={[styles.spMetaRow, { gap: 0.6 * vw }]}>
-                <View style={{ flex: 1, minWidth: 0, gap: 0.2 * vw }}>
-                  <Text
+                <View style={{ flex: 1, minWidth: 0, overflow: "hidden", gap: 0.2 * vw }}>
+                  <MarqueeText
+                    text={sp.title ?? ""}
                     style={[
                       styles.spTitle,
                       {
@@ -998,11 +1084,9 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                         lineHeight: Math.ceil(spTitleFont * 1.2),
                       },
                     ]}
-                    numberOfLines={1}
-                  >
-                    {sp.title ?? ""}
-                  </Text>
-                  <Text
+                  />
+                  <MarqueeText
+                    text={sp.artist ?? ""}
                     style={[
                       styles.spArtist,
                       {
@@ -1011,10 +1095,7 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                         lineHeight: Math.ceil(spArtistFont * 1.2),
                       },
                     ]}
-                    numberOfLines={1}
-                  >
-                    {sp.artist ?? ""}
-                  </Text>
+                  />
                 </View>
                 <View
                   style={[
@@ -1290,7 +1371,7 @@ const styles = StyleSheet.create({
   batCap: { width: 1.5, height: 4, borderTopRightRadius: 1, borderBottomRightRadius: 1 },
 
   mainSplit: { flex: 1, flexDirection: "row", gap: 6, minHeight: 0 },
-  leftPane: { flex: 70, gap: 4, minHeight: 0 },
+  leftPane: { flex: 70, gap: 4, minHeight: 0, minWidth: 0 },
   compassBoard: {
     flex: 1,
     borderRadius: 8,
@@ -1391,12 +1472,16 @@ const styles = StyleSheet.create({
 
   rightPane: {
     flex: 30,
+    minWidth: 0,
+    overflow: "hidden",
     borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
     padding: 6,
     justifyContent: "space-between",
   },
-  spTrack: { flex: 1, justifyContent: "space-between", gap: 3 },
+  spTrack: { flex: 1, minWidth: 0, minHeight: 0, justifyContent: "space-between", gap: 3 },
+  marqueeWrap: { width: "100%", overflow: "hidden" },
+  marqueeContent: { flexGrow: 0, alignItems: "center" },
   spHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   spBrand: { flexDirection: "row", alignItems: "center", gap: 3 },
   spBrandText: { fontSize: 6.5, fontWeight: "700" },

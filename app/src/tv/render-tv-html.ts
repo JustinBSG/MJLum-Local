@@ -203,8 +203,8 @@ export function buildTvHtmlDocument(
   .ios-battery.bat-lpm .ios-battery-fill { background: #facc15; }
   .ios-battery.bat-lpm .ios-battery-body { border-color: rgba(250, 204, 21, 0.85); }
 
-  .tv-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 70fr 30fr; gap: 1.9vw; }
-  .left-pane { display: flex; flex-direction: column; gap: 1.2vw; min-height: 0; }
+  .tv-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 70fr) minmax(0, 30fr); gap: 1.9vw; }
+  .left-pane { display: flex; flex-direction: column; gap: 1.2vw; min-height: 0; min-width: 0; }
   .compass-board {
     flex: 1; min-height: 0; background: var(--tv-board-bg);
     border: 1.5px solid var(--tv-border); border-radius: 1.8vw; padding: 1.4vw 2.2vw;
@@ -289,11 +289,11 @@ export function buildTvHtmlDocument(
   .idle-title { font-size: 3.1vw; font-weight: 800; }
   .idle-sub { font-size: 1.6vw; color: var(--tv-muted); max-width: 75%; }
 
-  .right-pane { display: flex; flex-direction: column; min-height: 0; }
+  .right-pane { display: flex; flex-direction: column; min-height: 0; min-width: 0; overflow: hidden; }
   .spotify-card {
     flex: 1; background: var(--tv-surface); border: 1.5px solid var(--tv-border); border-radius: 1.8vw;
     padding: 1.55vw; display: flex; flex-direction: column; justify-content: space-between;
-    gap: 1.0vw; min-height: 0; box-shadow: var(--tv-shadow);
+    gap: 1.0vw; min-height: 0; min-width: 0; overflow: hidden; box-shadow: var(--tv-shadow);
   }
   .spotify-card.is-empty { background: transparent; border-color: transparent; box-shadow: none; }
   .spotify-header { display: flex; align-items: center; justify-content: space-between; }
@@ -314,15 +314,35 @@ export function buildTvHtmlDocument(
   .theme-light .waveform span { background: rgba(15, 23, 42, 0.62); }
   .waveform.paused span { opacity: 0.38; }
   .album-art-frame {
-    width: 100%; aspect-ratio: 1 / 1; max-height: 21.5vw; border-radius: 1.1vw;
+    width: min(100%, 21.5vw); aspect-ratio: 1 / 1; flex-shrink: 0; border-radius: 1.1vw;
     overflow: hidden; margin: 0 auto; border: 1px solid var(--tv-border); background: var(--tv-surface-2);
     display: flex; align-items: center; justify-content: center;
   }
   .album-art-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .track-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 0.9vw; min-width: 0; }
-  .track-meta { flex: 1; display: flex; flex-direction: column; gap: 0.22vw; min-width: 0; }
-  .track-title { font-size: 1.9vw; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .track-artist { font-size: 1.38vw; color: var(--tv-muted); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .track-meta { flex: 1; display: flex; flex-direction: column; gap: 0.22vw; min-width: 0; overflow: hidden; }
+  .marquee-viewport {
+    width: 100%; max-width: 100%; overflow: hidden; white-space: nowrap;
+    position: relative;
+  }
+  .marquee-viewport.is-scrolling {
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 3%, #000 95%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 3%, #000 95%, transparent 100%);
+  }
+  .marquee-track {
+    display: inline-block; white-space: nowrap; will-change: transform;
+    transform: translateX(0);
+  }
+  .marquee-viewport.is-scrolling .marquee-track {
+    animation: mjlumMarquee var(--marquee-dur, 10s) ease-in-out infinite;
+  }
+  @keyframes mjlumMarquee {
+    0%, 16% { transform: translateX(0); }
+    58%, 74% { transform: translateX(var(--marquee-shift, 0px)); }
+    100% { transform: translateX(0); }
+  }
+  .track-title { font-size: 1.9vw; font-weight: 800; line-height: 1.2; }
+  .track-artist { font-size: 1.38vw; color: var(--tv-muted); font-weight: 500; line-height: 1.25; }
   .progress-wrap { display: flex; flex-direction: column; gap: 0.42vw; }
   .progress-bar { width: 100%; height: 0.52vw; border-radius: 99px; background: var(--tv-progress-track); overflow: hidden; }
   .progress-fill { width: 100%; height: 100%; border-radius: 99px; background: var(--tv-progress-fill); transform-origin: left center; transform: scaleX(0); will-change: transform; }
@@ -494,15 +514,15 @@ export function buildTvHtmlDocument(
 
       <div class="right-pane">
         <div class="spotify-card" id="spotify-card">
-          <div id="spTrackView" class="hidden" style="display:flex;flex-direction:column;justify-content:space-between;flex:1;gap:0.9vw;">
+          <div id="spTrackView" class="hidden" style="display:flex;flex-direction:column;justify-content:space-between;flex:1;gap:0.9vw;min-width:0;min-height:0;">
             <div class="spotify-header">
               <span class="spotify-brand">${SPOTIFY_SVG}<span>Spotify</span></span>
             </div>
             <div class="album-art-frame"><img id="spArtImg" alt="" class="hidden" /></div>
             <div class="track-meta-row">
               <div class="track-meta">
-                <div class="track-title" id="spTitle"></div>
-                <div class="track-artist" id="spArtist"></div>
+                <div class="marquee-viewport track-title" id="spTitleWrap"><span class="marquee-track" id="spTitle"></span></div>
+                <div class="marquee-viewport track-artist" id="spArtistWrap"><span class="marquee-track" id="spArtist"></span></div>
               </div>
               <div class="waveform paused" id="spWave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
             </div>
@@ -608,6 +628,43 @@ export function buildTvHtmlDocument(
   var waveEnergyAt = 0;
   var waveLastPerf = 0;
   var waveBarEls = null;
+  var lastMarqueeTitle = null;
+  var lastMarqueeArtist = null;
+  var spTrackWasVisible = false;
+  var marqueeRafId = null;
+
+  function measureMarquee(wrapId, trackId) {
+    var wrap = document.getElementById(wrapId);
+    var track = document.getElementById(trackId);
+    if (!wrap || !track) return;
+    wrap.classList.remove('is-scrolling');
+    wrap.style.removeProperty('--marquee-shift');
+    wrap.style.removeProperty('--marquee-dur');
+    var overflowPx = Math.ceil(track.scrollWidth - wrap.clientWidth);
+    if (overflowPx > 2) {
+      var pxPerSec = Math.max(28, (window.innerWidth || 1280) * 0.032);
+      var durSec = Math.max(6, Math.min(36, (overflowPx / pxPerSec) / 0.42));
+      wrap.style.setProperty('--marquee-shift', '-' + overflowPx + 'px');
+      wrap.style.setProperty('--marquee-dur', durSec.toFixed(2) + 's');
+      wrap.classList.add('is-scrolling');
+    }
+  }
+
+  function scheduleMarqueeRefresh() {
+    if (marqueeRafId !== null && typeof window.cancelAnimationFrame === 'function') {
+      window.cancelAnimationFrame(marqueeRafId);
+    }
+    var run = function() {
+      marqueeRafId = null;
+      measureMarquee('spTitleWrap', 'spTitle');
+      measureMarquee('spArtistWrap', 'spArtist');
+    };
+    if (typeof window.requestAnimationFrame === 'function') {
+      marqueeRafId = window.requestAnimationFrame(run);
+    } else {
+      run();
+    }
+  }
 
   function paintWaveformBars() {
     if (!waveBarEls) {
@@ -896,6 +953,7 @@ export function buildTvHtmlDocument(
       document.getElementById('errSuggest').textContent = payload.error.suggestion || '';
       spAnchorPlaying = false;
       spTrackKey = '';
+      spTrackWasVisible = false;
       stopSpotifyLoop();
       resetWaveformToRest();
       hideConnToast();
@@ -997,8 +1055,22 @@ export function buildTvHtmlDocument(
       document.getElementById('spWave').classList.toggle('paused', isPaused);
       document.getElementById('glyphPause').classList.toggle('hidden', isPaused);
       document.getElementById('glyphPlay').classList.toggle('hidden', !isPaused);
-      document.getElementById('spTitle').textContent = sp.title || '';
-      document.getElementById('spArtist').textContent = sp.artist || '';
+      var nextTitle = sp.title || '';
+      var nextArtist = sp.artist || '';
+      var titleChanged = nextTitle !== lastMarqueeTitle;
+      var artistChanged = nextArtist !== lastMarqueeArtist;
+      if (titleChanged) {
+        lastMarqueeTitle = nextTitle;
+        document.getElementById('spTitle').textContent = nextTitle;
+      }
+      if (artistChanged) {
+        lastMarqueeArtist = nextArtist;
+        document.getElementById('spArtist').textContent = nextArtist;
+      }
+      if (titleChanged || artistChanged || !spTrackWasVisible) {
+        scheduleMarqueeRefresh();
+      }
+      spTrackWasVisible = true;
       var artImg = document.getElementById('spArtImg');
       var artSrc = '';
       if (LAN_MODE) {
@@ -1020,12 +1092,14 @@ export function buildTvHtmlDocument(
     } else if (sp.status === 'empty') {
       spAnchorPlaying = false;
       spTrackKey = '';
+      spTrackWasVisible = false;
       stopSpotifyLoop();
       resetWaveformToRest();
       spCard.classList.add('is-empty');
     } else if (sp.status === 'offline_loading') {
       spAnchorPlaying = false;
       spTrackKey = '';
+      spTrackWasVisible = false;
       stopSpotifyLoop();
       resetWaveformToRest();
       spMsg.classList.remove('hidden');
@@ -1035,6 +1109,7 @@ export function buildTvHtmlDocument(
     } else {
       spAnchorPlaying = false;
       spTrackKey = '';
+      spTrackWasVisible = false;
       stopSpotifyLoop();
       resetWaveformToRest();
       spMsg.classList.remove('hidden');
@@ -1085,6 +1160,7 @@ export function buildTvHtmlDocument(
 
   window.__mjlumUpdate = render;
   render(currentPayload);
+  window.addEventListener('resize', scheduleMarqueeRefresh);
 
   if (LAN_MODE) {
     var pinOverlay = document.getElementById('pin-overlay');
