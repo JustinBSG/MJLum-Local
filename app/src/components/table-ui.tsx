@@ -10,7 +10,7 @@ import {
 import { Check, ChevronRight, type LucideIcon } from "./icons";
 
 import { type AppPalette } from "@/constants/theme";
-import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
+import { useAppTheme, usePalette, useThemedStyles } from "@/theme/app-theme-context";
 import { GlassSurface } from "./glass-surface";
 import { ThemedText } from "./themed-text";
 
@@ -76,7 +76,7 @@ export function Action({
   style?: StyleProp<ViewStyle>;
 }) {
   const [focus, setFocus] = useState(false);
-  const palette = usePalette();
+  const { palette, isDark } = useAppTheme();
   const s = useThemedStyles(createStyles);
   const toggle = / (開|關|啟用|關閉)$/.test(label);
   const title = label
@@ -120,6 +120,19 @@ export function Action({
     : destructive
       ? palette.negative
       : palette.primary;
+  const borderColor = primary
+    ? "transparent"
+    : destructive
+      ? isDark
+        ? palette.negativeBorder
+        : "transparent"
+      : selected
+        ? isDark
+          ? palette.selectedBorder
+          : "transparent"
+        : isDark
+          ? palette.controlBorder
+          : "transparent";
 
   return (
     <GlassSurface
@@ -135,6 +148,7 @@ export function Action({
       }
       style={[
         s.glassBase,
+        isDark && !primary && { borderWidth: StyleSheet.hairlineWidth, borderColor },
         disabled && { opacity: 0.4 },
         outerStyle,
       ]}
@@ -252,7 +266,7 @@ export function MenuRow({
   );
 }
 
-const createStyles = (palette: AppPalette) =>
+const createStyles = (palette: AppPalette, isDark: boolean) =>
   StyleSheet.create({
     glassBase: {
       borderRadius: 999,
@@ -262,7 +276,7 @@ const createStyles = (palette: AppPalette) =>
       backgroundColor: palette.fill,
     },
     primaryFallback: {
-      boxShadow: "0 2px 8px rgba(0, 122, 255, 0.22)",
+      boxShadow: `0 2px 8px ${palette.primaryShadow}`,
     },
     action: {
       minHeight: 50,
@@ -289,6 +303,8 @@ const createStyles = (palette: AppPalette) =>
       backgroundColor: palette.surface,
       borderRadius: 22,
       borderCurve: "continuous",
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.cardBorder,
       overflow: "hidden",
       boxShadow: `0 1px 4px ${palette.shadow}`,
     },
@@ -306,6 +322,8 @@ const createStyles = (palette: AppPalette) =>
       backgroundColor: palette.surface,
       borderRadius: 22,
       borderCurve: "continuous",
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.cardBorder,
       overflow: "hidden",
       boxShadow: `0 1px 4px ${palette.shadow}`,
     },

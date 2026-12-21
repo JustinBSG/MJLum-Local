@@ -1,7 +1,7 @@
 import { useRef, useState, useEffect, useMemo } from "react";
 import { PanResponder, Pressable, View, StyleSheet } from "react-native";
 import { type AppPalette } from "@/constants/theme";
-import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
+import { useAppTheme, useThemedStyles } from "@/theme/app-theme-context";
 import { GlassSurface } from "./glass-surface";
 import { ThemedText } from "./themed-text";
 
@@ -19,7 +19,7 @@ export function FanRange({
   onChange: (min: number, max: number) => void;
   onDragChange?: (dragging: boolean) => void;
 }) {
-  const palette = usePalette();
+  const { palette, isDark } = useAppTheme();
   const s = useThemedStyles(createStyles);
   const [width, setWidth] = useState(1);
   const [extent, setExtent] = useState(BASE_EXTENT);
@@ -89,7 +89,14 @@ export function FanRange({
           elevated={false}
           tintColor={canShowLess ? palette.selected : undefined}
           fallbackStyle={canShowLess ? undefined : s.lessButtonDisabledFallback}
-          style={[s.rangeButtonGlass, !canShowLess && s.rangeButtonDisabled]}
+          style={[
+            s.rangeButtonGlass,
+            isDark && {
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: canShowLess ? palette.selectedBorder : palette.controlBorder,
+            },
+            !canShowLess && s.rangeButtonDisabled,
+          ]}
         >
           <Pressable
             disabled={!canShowLess}
@@ -118,7 +125,13 @@ export function FanRange({
           isInteractive
           elevated={false}
           tintColor={palette.selected}
-          style={s.rangeButtonGlass}
+          style={[
+            s.rangeButtonGlass,
+            isDark && {
+              borderWidth: StyleSheet.hairlineWidth,
+              borderColor: palette.selectedBorder,
+            },
+          ]}
         >
           <Pressable
             accessibilityRole="button"
@@ -215,7 +228,7 @@ function Handle({
     </View>
   );
 }
-const createStyles = (palette: AppPalette) =>
+const createStyles = (palette: AppPalette, isDark: boolean) =>
   StyleSheet.create({
     box: {
       gap: 8,
@@ -223,6 +236,8 @@ const createStyles = (palette: AppPalette) =>
       borderRadius: 22,
       borderCurve: "continuous",
       backgroundColor: palette.surface,
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.cardBorder,
       boxShadow: `0 1px 6px ${palette.shadow}`,
     },
     labels: { flexDirection: "row", justifyContent: "space-between" },
@@ -254,7 +269,11 @@ const createStyles = (palette: AppPalette) =>
       height: 28,
       borderRadius: 14,
       backgroundColor: "#FFFFFF",
-      boxShadow: "0 2px 8px rgba(0, 0, 0, 0.20)",
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: "rgba(0, 0, 0, 0.14)",
+      boxShadow: isDark
+        ? "0 2px 10px rgba(0, 0, 0, 0.45)"
+        : "0 2px 8px rgba(0, 0, 0, 0.20)",
     },
     buttonRow: {
       flexDirection: "row",

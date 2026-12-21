@@ -10,7 +10,7 @@ import {
 
 import { type AppPalette } from "@/constants/theme";
 import { APP_LOCALE } from "@/locale";
-import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
+import { useAppTheme, useThemedStyles } from "@/theme/app-theme-context";
 import { useTvDisplay } from "@/tv/tv-display-context";
 import { Clock, Link2, Monitor, Music, Smartphone, Tv, Unlink, Wifi } from "./icons";
 import { Action } from "./table-ui";
@@ -18,7 +18,7 @@ import { ThemedText } from "./themed-text";
 import { TvScenePreview } from "./tv-scene";
 
 export function TvSharePopup({ onClose }: { onClose: () => void }) {
-  const palette = usePalette();
+  const { palette, isDark } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const tv = useTvDisplay();
   const [clientIdInput, setClientIdInput] = useState(tv.settings.spotifyClientId);
@@ -289,6 +289,7 @@ export function TvSharePopup({ onClose }: { onClose: () => void }) {
             onChangeText={setClientIdInput}
             placeholder="Spotify Client ID（如未透過環境變數設定）"
             placeholderTextColor={palette.muted}
+            keyboardAppearance={isDark ? "dark" : "light"}
             autoCapitalize="none"
             autoCorrect={false}
             style={styles.input}
@@ -401,7 +402,7 @@ export function TvSharePopup({ onClose }: { onClose: () => void }) {
   );
 }
 
-const createStyles = (palette: AppPalette) =>
+const createStyles = (palette: AppPalette, isDark: boolean) =>
   StyleSheet.create({
     scroll: { maxHeight: 620 },
     container: { gap: 14, paddingBottom: 4 },
@@ -414,9 +415,11 @@ const createStyles = (palette: AppPalette) =>
     headerTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
     statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
     card: {
-      backgroundColor: palette.grouped,
+      backgroundColor: palette.modalCard,
       borderRadius: 18,
       borderCurve: "continuous",
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.modalCardBorder,
       padding: 14,
       gap: 10,
     },
@@ -429,7 +432,9 @@ const createStyles = (palette: AppPalette) =>
       gap: 6,
       padding: 12,
       borderRadius: 14,
-      backgroundColor: palette.surface,
+      backgroundColor: palette.modalGrouped,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: palette.inputBorder,
     },
     stepTitle: {
       fontSize: 14,
@@ -440,18 +445,24 @@ const createStyles = (palette: AppPalette) =>
     hintBox: {
       padding: 12,
       borderRadius: 12,
-      backgroundColor: palette.surface,
+      backgroundColor: palette.modalGrouped,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: palette.inputBorder,
     },
     errorBox: {
       padding: 10,
       borderRadius: 12,
       backgroundColor: palette.negativeTint,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: palette.negativeBorder,
     },
     lanInfoBox: {
       gap: 8,
       padding: 12,
       borderRadius: 14,
-      backgroundColor: palette.surface,
+      backgroundColor: palette.modalGrouped,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: palette.inputBorder,
     },
     lanUrl: {
       fontSize: 18,
@@ -467,6 +478,8 @@ const createStyles = (palette: AppPalette) =>
       gap: 12,
       minHeight: 56,
       backgroundColor: palette.selected,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: palette.selectedBorder,
       paddingHorizontal: 14,
       paddingVertical: 12,
       borderRadius: 12,
@@ -481,14 +494,14 @@ const createStyles = (palette: AppPalette) =>
       fontVariant: ["tabular-nums"],
     },
     input: {
-      backgroundColor: palette.surface,
+      backgroundColor: palette.modalGrouped,
       borderRadius: 12,
       paddingHorizontal: 12,
       paddingVertical: 10,
       fontSize: 14,
       color: palette.ink,
       borderWidth: StyleSheet.hairlineWidth,
-      borderColor: palette.line,
+      borderColor: palette.inputBorder,
     },
     previewHeader: {
       flexDirection: "row",

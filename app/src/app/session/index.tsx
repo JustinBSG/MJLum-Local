@@ -1228,7 +1228,7 @@ function SessionFloatingTabs({
   );
 }
 
-const createStyles = (palette: AppPalette) =>
+const createStyles = (palette: AppPalette, isDark: boolean) =>
   StyleSheet.create({
     screen: { flex: 1 },
     topGlassGroup: {
@@ -1307,6 +1307,8 @@ const createStyles = (palette: AppPalette) =>
       backgroundColor: palette.stageBg,
       borderRadius: 28,
       borderCurve: "continuous",
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.cardBorder,
       padding: 20,
       alignItems: "center",
       justifyContent: "center",
@@ -1317,6 +1319,8 @@ const createStyles = (palette: AppPalette) =>
       backgroundColor: palette.surface,
       borderRadius: 24,
       borderCurve: "continuous",
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.cardBorder,
       boxShadow: `0 2px 12px ${palette.shadow}`,
       padding: 16,
       gap: 12,
@@ -1377,7 +1381,9 @@ const createStyles = (palette: AppPalette) =>
       padding: 18,
       borderRadius: 22,
       borderCurve: "continuous",
-      backgroundColor: palette.surface,
+      backgroundColor: palette.modalCard,
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.modalCardBorder,
       boxShadow: `0 1px 4px ${palette.shadow}`,
     },
     heading: {
@@ -1440,7 +1446,7 @@ const createStyles = (palette: AppPalette) =>
     compassDealer: {
       borderWidth: 2,
       borderColor: palette.orange,
-      boxShadow: "0 6px 20px rgba(255, 149, 0, 0.16)",
+      boxShadow: `0 6px 20px ${palette.dealerShadow}`,
     },
     compassCenter: { textAlign: "center", alignSelf: "stretch" },
     compassBadge: { position: "absolute", top: 6, right: 6 },
@@ -1453,7 +1459,9 @@ const createStyles = (palette: AppPalette) =>
       padding: 16,
       borderRadius: 18,
       borderCurve: "continuous",
-      backgroundColor: palette.surface,
+      backgroundColor: palette.modalCard,
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.modalCardBorder,
       boxShadow: `0 1px 4px ${palette.shadow}`,
     },
     scoreCard: {
@@ -1461,6 +1469,8 @@ const createStyles = (palette: AppPalette) =>
       flexGrow: 1,
       borderRadius: 22,
       borderCurve: "continuous",
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.cardBorder,
       padding: 10,
       gap: 4,
       backgroundColor: palette.surface,
@@ -1476,6 +1486,8 @@ const createStyles = (palette: AppPalette) =>
       paddingLeft: 16,
       paddingRight: 12,
       borderRadius: 999,
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.positiveBorder,
     },
     noticeText: { flex: 1, color: palette.positive, fontWeight: "600" },
     score: {

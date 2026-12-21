@@ -77,7 +77,7 @@ export function AppFrame({ children }: { children: ReactNode }) {
   );
 }
 
-const createStyles = (palette: AppPalette) =>
+const createStyles = (palette: AppPalette, isDark: boolean) =>
   StyleSheet.create({
     rotateWrap: {
       flex: 1,
@@ -94,6 +94,8 @@ const createStyles = (palette: AppPalette) =>
       borderRadius: 26,
       borderCurve: "continuous",
       backgroundColor: palette.surface,
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.cardBorder,
       boxShadow: `0 4px 20px ${palette.shadow}`,
     },
     rotateIconTile: {

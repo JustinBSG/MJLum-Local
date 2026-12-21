@@ -507,7 +507,7 @@ function pillLook(
   }
 }
 
-const createStyles = (palette: AppPalette) =>
+const createStyles = (palette: AppPalette, isDark: boolean) =>
   StyleSheet.create({
     controlsRow: {
       flexDirection: "row",
@@ -534,8 +534,12 @@ const createStyles = (palette: AppPalette) =>
       justifyContent: "center",
     },
     segmentItemActive: {
-      backgroundColor: palette.surface,
-      boxShadow: "0 1px 4px rgba(0, 0, 0, 0.12)",
+      backgroundColor: isDark ? palette.fillStrong : palette.surface,
+      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+      borderColor: palette.controlBorder,
+      boxShadow: isDark
+        ? "0 1px 4px rgba(0, 0, 0, 0.35)"
+        : "0 1px 4px rgba(0, 0, 0, 0.12)",
     },
     segmentFocus: {
       outlineWidth: 3,
@@ -556,6 +560,8 @@ const createStyles = (palette: AppPalette) =>
       backgroundColor: palette.surface,
       borderRadius: 24,
       borderCurve: "continuous",
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.cardBorder,
       boxShadow: `0 2px 12px ${palette.shadow}`,
       paddingVertical: 14,
       paddingHorizontal: 8,
@@ -723,8 +729,12 @@ const createStyles = (palette: AppPalette) =>
       minWidth: 28,
       alignItems: "center",
       justifyContent: "center",
-      backgroundColor: palette.surface,
-      boxShadow: "0 1px 4px rgba(0, 0, 0, 0.09)",
+      backgroundColor: isDark ? palette.grouped : palette.surface,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: palette.cardBorder,
+      boxShadow: isDark
+        ? "0 1px 4px rgba(0, 0, 0, 0.35)"
+        : "0 1px 4px rgba(0, 0, 0, 0.09)",
       borderRadius: 999,
       paddingHorizontal: 6,
       paddingVertical: 4,

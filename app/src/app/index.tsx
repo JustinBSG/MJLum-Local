@@ -273,7 +273,7 @@ export default function HomeScreen() {
           />
           <View
             accessibilityViewIsModal
-            style={[styles.modalDialog, { maxWidth: 620 }]}
+            style={styles.tvModalDialog}
           >
             <TvSharePopup onClose={() => setTvOpen(false)} />
           </View>
@@ -307,7 +307,7 @@ export default function HomeScreen() {
   );
 }
 
-const createStyles = (palette: AppPalette) =>
+const createStyles = (palette: AppPalette, isDark: boolean) =>
   StyleSheet.create({
     safe: { flex: 1, backgroundColor: palette.background },
     container: {
@@ -375,6 +375,8 @@ const createStyles = (palette: AppPalette) =>
       backgroundColor: palette.surface,
       borderRadius: 26,
       borderCurve: "continuous",
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.cardBorder,
       boxShadow: `0 2px 12px ${palette.shadow}`,
       padding: 18,
       gap: 14,
@@ -402,7 +404,24 @@ const createStyles = (palette: AppPalette) =>
       gap: 18,
       borderRadius: 28,
       borderCurve: "continuous",
-      backgroundColor: palette.surface,
-      boxShadow: "0 20px 50px rgba(0, 0, 0, 0.25)",
+      backgroundColor: palette.dialogBg,
+      borderWidth: 1,
+      borderColor: palette.modalBorder,
+      boxShadow: isDark
+        ? "0 24px 60px rgba(0, 0, 0, 0.65)"
+        : "0 20px 50px rgba(0, 0, 0, 0.25)",
+    },
+    tvModalDialog: {
+      width: "100%",
+      maxWidth: 620,
+      padding: 20,
+      borderRadius: 30,
+      borderCurve: "continuous",
+      backgroundColor: palette.modalBg,
+      borderWidth: 1,
+      borderColor: palette.modalBorder,
+      boxShadow: isDark
+        ? "0 24px 60px rgba(0, 0, 0, 0.65)"
+        : "0 20px 50px rgba(0, 0, 0, 0.25)",
     },
   });

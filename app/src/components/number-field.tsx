@@ -13,13 +13,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Delete } from "./icons";
 import { type AppPalette } from "@/constants/theme";
 import { MODAL_SUPPORTED_ORIENTATIONS, useIPadLayout } from "@/hooks/use-ipad-layout";
-import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
+import { useAppTheme, useThemedStyles } from "@/theme/app-theme-context";
 import { GlassSurface } from "./glass-surface";
 import { Action } from "./table-ui";
 import { ThemedText } from "./themed-text";
 
 export function NumberField(props: TextInputProps) {
-  const palette = usePalette();
+  const { palette, isDark } = useAppTheme();
   const s = useThemedStyles(createStyles);
   const numeric =
     props.keyboardType === "number-pad" ||
@@ -36,6 +36,7 @@ export function NumberField(props: TextInputProps) {
     return (
       <TextInput
         placeholderTextColor={palette.muted}
+        keyboardAppearance={isDark ? "dark" : "light"}
         {...props}
         style={[{ color: palette.ink }, props.style]}
       />
@@ -175,7 +176,7 @@ export function NumberField(props: TextInputProps) {
     </>
   );
 }
-const createStyles = (palette: AppPalette) =>
+const createStyles = (palette: AppPalette, isDark: boolean) =>
   StyleSheet.create({
     field: {
       minHeight: 48,
@@ -184,6 +185,8 @@ const createStyles = (palette: AppPalette) =>
       borderCurve: "continuous",
       paddingHorizontal: 14,
       backgroundColor: palette.grouped,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: palette.inputBorder,
     },
     scrim: {
       flex: 1,
@@ -201,7 +204,13 @@ const createStyles = (palette: AppPalette) =>
       borderTopLeftRadius: 30,
       borderTopRightRadius: 30,
       borderCurve: "continuous",
-      backgroundColor: palette.background,
+      backgroundColor: palette.modalBg,
+      borderWidth: 1,
+      borderBottomWidth: 0,
+      borderColor: palette.modalBorder,
+      boxShadow: isDark
+        ? "0 -12px 40px rgba(0, 0, 0, 0.65)"
+        : "0 -8px 30px rgba(0, 0, 0, 0.14)",
     },
     grabber: {
       alignSelf: "center",
@@ -226,10 +235,14 @@ const createStyles = (palette: AppPalette) =>
       minHeight: 54,
       borderRadius: 14,
       borderCurve: "continuous",
+      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+      borderColor: palette.controlBorder,
     },
     keyFallback: {
-      backgroundColor: palette.surface,
-      boxShadow: "0 1px 0 rgba(0, 0, 0, 0.16)",
+      backgroundColor: palette.modalCard,
+      boxShadow: isDark
+        ? "0 1px 0 rgba(0, 0, 0, 0.45)"
+        : "0 1px 0 rgba(0, 0, 0, 0.16)",
     },
     keyInner: {
       flex: 1,

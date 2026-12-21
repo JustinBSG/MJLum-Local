@@ -138,7 +138,8 @@ export const GlassPillButton = memo(function GlassPillButton({
     <GlassSurface
       isInteractive={!disabled}
       tintColor={primary ? palette.primary : undefined}
-      style={[styles.pillSurface, primary && styles.pillPrimary]}
+      fallbackStyle={primary ? styles.pillPrimary : undefined}
+      style={styles.pillSurface}
     >
       <Pressable
         accessibilityRole="button"
@@ -187,19 +188,23 @@ export const GlassBackButton = memo(function GlassBackButton({
   );
 });
 
-const createStyles = (palette: AppPalette) =>
+const createStyles = (palette: AppPalette, isDark: boolean) =>
   StyleSheet.create({
     fallback: {
       backgroundColor: palette.glassFallback,
       borderCurve: "continuous",
     },
     fallbackElevated: {
-      borderWidth: StyleSheet.hairlineWidth,
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
       borderColor: palette.glassBorder,
-      boxShadow: `0 4px 16px ${palette.shadow}`,
+      boxShadow: isDark
+        ? "0 8px 24px rgba(0, 0, 0, 0.55)"
+        : `0 4px 16px ${palette.shadow}`,
     },
     fallbackSolid: {
       backgroundColor: palette.surface,
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.glassBorder,
     },
     pillSurface: {
       borderRadius: 999,

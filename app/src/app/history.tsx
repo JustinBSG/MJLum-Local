@@ -446,7 +446,7 @@ const SessionHistoryCard = memo(function SessionHistoryCard({
   );
 });
 
-const createStyles = (palette: AppPalette) =>
+const createStyles = (palette: AppPalette, isDark: boolean) =>
   StyleSheet.create({
     screen: { flex: 1 },
     content: {
@@ -500,6 +500,8 @@ const createStyles = (palette: AppPalette) =>
       backgroundColor: palette.surface,
       borderRadius: 22,
       borderCurve: "continuous",
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.cardBorder,
       padding: 16,
       gap: 12,
       boxShadow: `0 2px 10px ${palette.shadow}`,
@@ -547,7 +549,7 @@ const createStyles = (palette: AppPalette) =>
       borderCurve: "continuous",
       backgroundColor: palette.surface,
       borderWidth: 2,
-      borderColor: "transparent",
+      borderColor: isDark ? palette.cardBorder : "transparent",
       boxShadow: `0 2px 12px ${palette.shadow}`,
     },
     sessionCardSelected: {
@@ -658,6 +660,8 @@ const createStyles = (palette: AppPalette) =>
       borderRadius: 24,
       borderCurve: "continuous",
       backgroundColor: palette.surface,
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.cardBorder,
       boxShadow: `0 2px 12px ${palette.shadow}`,
     },
   });

@@ -155,8 +155,8 @@ export function Popup({
       }),
     [onClose],
   );
-  const overflows = contentHeight > maxHeight;
-  const height = contentHeight > 0 ? Math.min(contentHeight, maxHeight) : undefined;
+  const overflows = contentHeight + 2 > maxHeight;
+  const outerHeight = contentHeight > 0 ? Math.min(contentHeight + 2, maxHeight) : undefined;
   return (
     <Modal
       transparent
@@ -172,40 +172,44 @@ export function Popup({
           style={StyleSheet.absoluteFill}
           onPress={onClose}
         />
-        <ScrollView
-          ref={scroll}
+        <View
           accessibilityViewIsModal
-          keyboardShouldPersistTaps="handled"
-          bounces={false}
-          scrollEnabled={overflows}
-          style={[s.popupCard, { width: maxWidth, maxWidth, maxHeight, flexGrow: 0, height }]}
+          style={[s.popupCard, { width: maxWidth, maxWidth, maxHeight, height: outerHeight }]}
         >
-          <View
-            style={s.popupBody}
-            onLayout={(event) => {
-              const next = Math.ceil(event.nativeEvent.layout.height);
-              const prev = contentHeightRef.current;
-              if (next < prev) scroll.current?.scrollTo({ y: 0, animated: false });
-              contentHeightRef.current = next;
-              if (!reduceMotion && prev > 0 && next !== prev) {
-                LayoutAnimation.configureNext({
-                  duration: 200,
-                  update: { type: LayoutAnimation.Types.easeInEaseOut },
-                });
-              }
-              setContentSize((current) =>
-                current.key === contentKey && current.height === next
-                  ? current
-                  : { key: contentKey, height: next },
-              );
-            }}
+          <ScrollView
+            ref={scroll}
+            keyboardShouldPersistTaps="handled"
+            bounces={false}
+            scrollEnabled={overflows}
+            style={outerHeight !== undefined ? s.popupScrollFill : s.popupScrollAuto}
           >
-            <View {...panResponder.panHandlers} style={s.popupGrabberZone}>
-              <View style={s.popupGrabber} />
+            <View
+              style={s.popupBody}
+              onLayout={(event) => {
+                const next = Math.ceil(event.nativeEvent.layout.height);
+                const prev = contentHeightRef.current;
+                if (next < prev) scroll.current?.scrollTo({ y: 0, animated: false });
+                contentHeightRef.current = next;
+                if (!reduceMotion && prev > 0 && next !== prev) {
+                  LayoutAnimation.configureNext({
+                    duration: 200,
+                    update: { type: LayoutAnimation.Types.easeInEaseOut },
+                  });
+                }
+                setContentSize((current) =>
+                  current.key === contentKey && current.height === next
+                    ? current
+                    : { key: contentKey, height: next },
+                );
+              }}
+            >
+              <View {...panResponder.panHandlers} style={s.popupGrabberZone}>
+                <View style={s.popupGrabber} />
+              </View>
+              {children}
             </View>
-            {children}
-          </View>
-        </ScrollView>
+          </ScrollView>
+        </View>
       </View>
     </Modal>
   );
@@ -458,6 +462,7 @@ function AvatarInputRow({
           disabledIds={pickerDisabledIds}
           onSelect={onSelectLogo}
           compact
+          elevated
         />
       ) : null}
     </>
@@ -2618,7 +2623,7 @@ export function ToolsPopup({
           title="調分"
           subtitle="手動加減分數"
           icon={SlidersHorizontal}
-          color="#30B0C7"
+          color={palette.teal}
           onPress={() => onSelectPanel("adjust")}
         />
         <ToolTile
@@ -2639,7 +2644,7 @@ export function ToolsPopup({
           title="修改記錄"
           subtitle="修正已記番數"
           icon={PencilLine}
-          color="#AF52DE"
+          color={palette.purple}
           onPress={() => onSelectPanel("revise")}
         />
         <ToolTile
@@ -3020,7 +3025,7 @@ export function FreshPopup({
   );
 }
 
-const createStyles = (palette: AppPalette) =>
+const createStyles = (palette: AppPalette, isDark: boolean) =>
   StyleSheet.create({
     popupOverlay: {
       flex: 1,
@@ -3030,11 +3035,23 @@ const createStyles = (palette: AppPalette) =>
     popupCard: {
       alignSelf: "center",
       flexGrow: 0,
-      backgroundColor: palette.background,
+      backgroundColor: palette.modalBg,
       borderRadius: 30,
       borderCurve: "continuous",
-      boxShadow: "0 20px 50px rgba(0, 0, 0, 0.25)",
+      borderWidth: 1,
+      borderColor: palette.modalBorder,
+      boxShadow: isDark
+        ? "0 24px 60px rgba(0, 0, 0, 0.65)"
+        : "0 20px 50px rgba(0, 0, 0, 0.25)",
       overflow: "hidden",
+    },
+    popupScrollFill: {
+      flex: 1,
+      width: "100%",
+    },
+    popupScrollAuto: {
+      flexGrow: 0,
+      width: "100%",
     },
     popupBody: { paddingHorizontal: 20, paddingBottom: 24, paddingTop: 12, gap: 16 },
     popupGrabberZone: {
@@ -3056,9 +3073,11 @@ const createStyles = (palette: AppPalette) =>
     rulesRightCol: { flex: 1.15, gap: 12 },
     stack: { gap: 12 },
     card: {
-      backgroundColor: palette.surface,
+      backgroundColor: palette.modalCard,
       borderRadius: 20,
       borderCurve: "continuous",
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.modalCardBorder,
       padding: 14,
       gap: 10,
       boxShadow: `0 1px 6px ${palette.shadow}`,
@@ -3068,7 +3087,9 @@ const createStyles = (palette: AppPalette) =>
       padding: 18,
       borderRadius: 22,
       borderCurve: "continuous",
-      backgroundColor: palette.surface,
+      backgroundColor: palette.modalCard,
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.modalCardBorder,
       boxShadow: `0 1px 4px ${palette.shadow}`,
     },
     sectionHeader: {
@@ -3091,7 +3112,7 @@ const createStyles = (palette: AppPalette) =>
       borderRadius: 999,
     },
     badgeMuted: {
-      backgroundColor: palette.grouped,
+      backgroundColor: palette.modalGrouped,
       paddingHorizontal: 10,
       paddingVertical: 3,
       borderRadius: 999,
@@ -3108,7 +3129,7 @@ const createStyles = (palette: AppPalette) =>
       padding: 12,
       borderRadius: 14,
       borderCurve: "continuous",
-      backgroundColor: palette.grouped,
+      backgroundColor: palette.modalGrouped,
     },
     row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
     decision: { flexDirection: "row", alignItems: "stretch", gap: 12 },
@@ -3118,7 +3139,7 @@ const createStyles = (palette: AppPalette) =>
       borderRadius: 14,
       borderCurve: "continuous",
       borderWidth: 1,
-      borderColor: "transparent",
+      borderColor: isDark ? palette.controlBorder : "transparent",
     },
     chipInner: {
       flex: 1,
@@ -3130,7 +3151,7 @@ const createStyles = (palette: AppPalette) =>
       gap: 6,
     },
     glassChipFallback: {
-      backgroundColor: palette.grouped,
+      backgroundColor: palette.modalGrouped,
     },
     chipHalf: { flexBasis: "47%", flexGrow: 1 },
     chipQuarter: { flexBasis: "22%", flexGrow: 1 },
@@ -3165,7 +3186,7 @@ const createStyles = (palette: AppPalette) =>
       borderRadius: 12,
       borderCurve: "continuous",
       borderWidth: 1,
-      borderColor: "transparent",
+      borderColor: isDark ? palette.controlBorder : "transparent",
     },
     fanChipInner: {
       flex: 1,
@@ -3234,7 +3255,7 @@ const createStyles = (palette: AppPalette) =>
       borderRadius: 14,
       borderCurve: "continuous",
       borderWidth: 1,
-      borderColor: "transparent",
+      borderColor: isDark ? palette.controlBorder : "transparent",
     },
     seatChipInner: {
       flex: 1,
@@ -3299,7 +3320,9 @@ const createStyles = (palette: AppPalette) =>
       minHeight: 48,
       borderRadius: 12,
       borderCurve: "continuous",
-      backgroundColor: palette.grouped,
+      backgroundColor: palette.modalGrouped,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: palette.inputBorder,
       color: palette.ink,
       paddingHorizontal: 14,
       fontSize: 17,
@@ -3312,7 +3335,7 @@ const createStyles = (palette: AppPalette) =>
       borderRadius: 12,
       borderCurve: "continuous",
       borderWidth: 1.5,
-      borderColor: "transparent",
+      borderColor: isDark ? palette.controlBorder : "transparent",
     },
     avatarButtonActive: {
       borderColor: palette.primary,
@@ -3328,14 +3351,14 @@ const createStyles = (palette: AppPalette) =>
     slotBox: {
       flex: 1,
       minWidth: 0,
-      backgroundColor: palette.grouped,
+      backgroundColor: palette.modalGrouped,
       borderRadius: 14,
       borderCurve: "continuous",
       paddingHorizontal: 12,
       paddingVertical: 10,
       gap: 4,
       borderWidth: 1,
-      borderColor: "transparent",
+      borderColor: isDark ? palette.controlBorder : "transparent",
     },
     slotFilled: {
       backgroundColor: palette.selected,
@@ -3349,7 +3372,7 @@ const createStyles = (palette: AppPalette) =>
       width: 30,
       height: 30,
       borderRadius: 999,
-      backgroundColor: palette.grouped,
+      backgroundColor: palette.modalGrouped,
       alignItems: "center",
       justifyContent: "center",
     },
@@ -3357,7 +3380,7 @@ const createStyles = (palette: AppPalette) =>
     metricBox: {
       flexBasis: "47%",
       flexGrow: 1,
-      backgroundColor: palette.grouped,
+      backgroundColor: palette.modalGrouped,
       borderRadius: 14,
       borderCurve: "continuous",
       paddingHorizontal: 12,
@@ -3400,12 +3423,12 @@ const createStyles = (palette: AppPalette) =>
       overflow: "hidden",
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: palette.line,
-      backgroundColor: palette.surface,
+      backgroundColor: palette.modalCard,
     },
     rulesTableHeader: {
       flexDirection: "row",
       alignItems: "center",
-      backgroundColor: palette.grouped,
+      backgroundColor: palette.modalGrouped,
       paddingHorizontal: 12,
       paddingVertical: 8,
       borderBottomWidth: StyleSheet.hairlineWidth,
@@ -3467,7 +3490,7 @@ const createStyles = (palette: AppPalette) =>
       borderRadius: 14,
       borderCurve: "continuous",
       borderWidth: 1,
-      borderColor: "transparent",
+      borderColor: isDark ? palette.controlBorder : "transparent",
     },
     reviseRowInner: {
       flex: 1,
@@ -3501,6 +3524,8 @@ const createStyles = (palette: AppPalette) =>
       minHeight: 72,
       borderRadius: 16,
       borderCurve: "continuous",
+      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+      borderColor: palette.controlBorder,
     },
     toolTileInner: {
       flex: 1,
