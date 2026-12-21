@@ -603,7 +603,7 @@ export function buildTvHtmlDocument(
       connToastTimer = setTimeout(function() {
         el.classList.add('hidden');
         connToastTimer = null;
-      }, 3000);
+      }, 2000);
     }
   }
 

@@ -32,7 +32,7 @@ export const DICE_OVERLAY_AUTO_HIDE_MS = 6000;
 
 export const DEFAULT_LAN_PORT = 8765;
 
-export const TV_STATUS_TOAST_DURATION_MS = 3000;
+export const TV_STATUS_TOAST_DURATION_MS = 2000;
 
 export const CONNECT_NOTIFICATION_TITLE = '電視投放已連接';
 
