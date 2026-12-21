@@ -16,9 +16,19 @@ import {
   NetworkStateType,
 } from 'expo-network';
 
+import { getMjlumTvDisplayModule } from '../../modules/mjlum-tv-display';
 import { buildPhoneStatus } from './phone-status-logic.ts';
 import type { TvTimeFormat } from './settings-types.ts';
 import type { TvPhoneStatus } from './types.ts';
+
+function readWifiRssi(): number | null {
+  try {
+    const val = getMjlumTvDisplayModule()?.getWifiRssi?.();
+    return typeof val === 'number' && Number.isFinite(val) ? val : null;
+  } catch {
+    return null;
+  }
+}
 
 function mapNetworkType(
   type: NetworkStateType | undefined,
@@ -51,11 +61,15 @@ export function usePhoneStatus(timeFormat: TvTimeFormat): PhoneTelemetry {
   const [isLowPowerMode, setIsLowPowerMode] = useState(false);
   const [networkType, setNetworkType] = useState<'wifi' | 'cellular' | 'offline'>('offline');
   const [wifiConnected, setWifiConnected] = useState(false);
+  const [wifiRssi, setWifiRssi] = useState<number | null>(null);
   const [ipAddress, setIpAddress] = useState<string | null>(null);
 
   useEffect(() => {
     const interval = setInterval(() => {
       setNow(new Date());
+      if (Platform.OS !== 'web') {
+        setWifiRssi(readWifiRssi());
+      }
     }, 15_000);
     return () => clearInterval(interval);
   }, []);
@@ -89,6 +103,7 @@ export function usePhoneStatus(timeFormat: TvTimeFormat): PhoneTelemetry {
           setNetworkType(mapped.networkType);
           setWifiConnected(mapped.wifiConnected);
         }
+        setWifiRssi(readWifiRssi());
         setIpAddress(ip || null);
       } catch {
         // Ignore network query errors.
@@ -116,6 +131,7 @@ export function usePhoneStatus(timeFormat: TvTimeFormat): PhoneTelemetry {
         const mapped = mapNetworkType(ev.type, ev.isConnected);
         setNetworkType(mapped.networkType);
         setWifiConnected(mapped.wifiConnected);
+        setWifiRssi(readWifiRssi());
         void getIpAddressAsync()
           .then((ip) => {
             if (live) setIpAddress(ip || null);
@@ -143,9 +159,10 @@ export function usePhoneStatus(timeFormat: TvTimeFormat): PhoneTelemetry {
         isCharging,
         isLowPowerMode,
         wifiConnected,
+        wifiRssi,
         networkType,
       }),
-    [now, timeFormat, batteryLevel, isCharging, isLowPowerMode, wifiConnected, networkType],
+    [now, timeFormat, batteryLevel, isCharging, isLowPowerMode, wifiConnected, wifiRssi, networkType],
   );
 
   return { phoneStatus, ipAddress };

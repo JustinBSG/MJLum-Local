@@ -180,13 +180,14 @@ export function buildTvHtmlDocument(
     display: flex; align-items: center; gap: 1.0vw;
     font-size: 1.35vw; font-weight: 600; font-variant-numeric: tabular-nums; flex-shrink: 0;
   }
-  .status-date { color: var(--tv-muted); font-weight: 500; white-space: nowrap; }
-  .status-time { font-size: 1.75vw; font-weight: 700; white-space: nowrap; }
-  .status-divider { width: 1px; height: 1.5vw; background: var(--tv-border-strong); }
-  .status-net { display: inline-flex; align-items: center; gap: 0.4vw; font-size: 1.2vw; }
-  .net-tag { padding: 0.14vw 0.5vw; border-radius: 0.4vw; background: var(--tv-pill-bg); font-size: 1.05vw; }
-  .wifi-icon { width: 1.6vw; height: 1.6vw; }
-  .ios-battery { display: inline-flex; align-items: center; gap: 0.22vw; }
+  .status-date { color: var(--tv-muted); font-weight: 500; white-space: nowrap; line-height: 1; }
+  .status-time { font-size: 1.75vw; font-weight: 700; white-space: nowrap; line-height: 1; }
+  .status-divider { width: 1px; height: 1.5vw; background: var(--tv-border-strong); flex-shrink: 0; }
+  .status-net { display: inline-flex; align-items: center; gap: 0.5vw; font-size: 1.2vw; line-height: 1; }
+  .net-tag { display: inline-flex; align-items: center; justify-content: center; padding: 0.22vw 0.52vw; border-radius: 0.4vw; background: var(--tv-pill-bg); font-size: 1.05vw; line-height: 1; }
+  .wifi-icon { display: block; width: 2.04vw; height: 1.53vw; flex-shrink: 0; }
+  .wifi-icon .wifi-bar { transition: opacity 0.2s ease; }
+  .ios-battery { display: inline-flex; align-items: center; gap: 0.22vw; line-height: 1; }
   .ios-battery-pct { font-size: 1.3vw; font-weight: 700; color: var(--tv-text); line-height: 1; margin-right: 0.2vw; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .ios-battery-body {
     position: relative; width: 3.1vw; height: 1.55vw; border-radius: 0.42vw;
@@ -470,10 +471,10 @@ export function buildTvHtmlDocument(
         <span class="status-divider"></span>
         <span class="status-net">
           <span class="net-tag" id="stNetTag">離線</span>
-          <svg class="wifi-icon" id="stWifiIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
-            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
-            <circle cx="12" cy="19.5" r="1" fill="currentColor"/>
+          <svg class="wifi-icon" id="stWifiIcon" viewBox="0 0 24 18" fill="none" aria-hidden="true">
+            <path class="wifi-bar" id="wifiBar3" d="M 3.09 6.74 A 12.6 12.6 0 0 1 20.91 6.74" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+            <path class="wifi-bar" id="wifiBar2" d="M 6.56 10.21 A 7.7 7.7 0 0 1 17.44 10.21" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+            <circle class="wifi-bar" id="wifiBar1" cx="12" cy="14.05" r="2.2" fill="currentColor"/>
           </svg>
         </span>
         <span class="ios-battery" id="iosBattery">
@@ -924,8 +925,15 @@ export function buildTvHtmlDocument(
     document.getElementById('stTime').textContent = ps.timeText || '--:--';
     var netTag = ps.networkType === 'wifi' ? 'Wi-Fi' : ps.networkType === 'cellular' ? '流動數據' : '離線';
     document.getElementById('stNetTag').textContent = netTag;
-    var wifiIcon = document.getElementById('stWifiIcon');
-    wifiIcon.style.opacity = ps.wifiConnected ? '1' : '0.28';
+    var wifiBars = typeof ps.wifiStrength === 'number'
+      ? Math.max(0, Math.min(3, Math.round(ps.wifiStrength)))
+      : (ps.wifiConnected ? 3 : 0);
+    var wb1 = document.getElementById('wifiBar1');
+    var wb2 = document.getElementById('wifiBar2');
+    var wb3 = document.getElementById('wifiBar3');
+    if (wb1) wb1.style.opacity = wifiBars >= 1 ? '1' : '0.24';
+    if (wb2) wb2.style.opacity = wifiBars >= 2 ? '1' : '0.24';
+    if (wb3) wb3.style.opacity = wifiBars >= 3 ? '1' : '0.24';
 
     var batWrap = document.getElementById('iosBattery');
     var batFill = document.getElementById('batFill');

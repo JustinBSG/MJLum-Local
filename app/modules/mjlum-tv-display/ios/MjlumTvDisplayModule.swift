@@ -635,6 +635,10 @@ public class MjlumTvDisplayModule: Module {
       return true
     }
 
+    Function("getWifiRssi") { () -> Int? in
+      return nil
+    }
+
     Function("getDisplayStatus") { () -> [String: Any] in
       let manager = MjlumExternalDisplayManager.shared
       let airplayConnected = manager.isConnected

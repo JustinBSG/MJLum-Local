@@ -1,5 +1,5 @@
 import type { TvTimeFormat } from './settings-types.ts';
-import type { TvPhoneStatus } from './types.ts';
+import type { TvPhoneStatus, TvWifiStrength } from './types.ts';
 
 const HK_WEEKDAYS = ['週日', '週一', '週二', '週三', '週四', '週五', '週六'] as const;
 
@@ -21,6 +21,25 @@ export function formatTvDate(date: Date): string {
   return `${month}月${day}日 ${weekday}`;
 }
 
+export function rssiToWifiStrength(
+  rssiDbm: number | null | undefined,
+  wifiConnected: boolean,
+): TvWifiStrength {
+  if (!wifiConnected) return 0;
+  if (
+    rssiDbm === null ||
+    rssiDbm === undefined ||
+    !Number.isFinite(rssiDbm) ||
+    rssiDbm >= 0 ||
+    rssiDbm <= -127
+  ) {
+    return 3;
+  }
+  if (rssiDbm >= -60) return 3;
+  if (rssiDbm >= -72) return 2;
+  return 1;
+}
+
 export function buildPhoneStatus(raw: {
   now: Date;
   timeFormat: TvTimeFormat;
@@ -28,6 +47,7 @@ export function buildPhoneStatus(raw: {
   isCharging: boolean;
   isLowPowerMode: boolean;
   wifiConnected: boolean;
+  wifiRssi?: number | null;
   networkType: 'wifi' | 'cellular' | 'offline';
 }): TvPhoneStatus {
   const batteryPercent =
@@ -44,6 +64,7 @@ export function buildPhoneStatus(raw: {
     isLowPowerMode: raw.isLowPowerMode,
     isLowBattery: batteryPercent !== null && batteryPercent <= 20,
     wifiConnected: raw.wifiConnected,
+    wifiStrength: rssiToWifiStrength(raw.wifiRssi, raw.wifiConnected),
     networkType: raw.networkType,
   };
 }

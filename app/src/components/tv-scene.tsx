@@ -16,7 +16,7 @@ import Svg, { Circle, Path, Rect } from "react-native-svg";
 import { interpolateSpotifyProgress } from "@/tv/spotify-logic";
 import type { TvBalanceSign, TvDisplayPayload, TvSeatCard } from "@/tv/types";
 import { BrandMark } from "./brand-mark";
-import { Pause, Play, Wifi, WifiOff } from "./icons";
+import { Pause, Play } from "./icons";
 import { PlayerAvatar } from "./player-avatar";
 
 const WIND_ITEMS = [
@@ -66,6 +66,46 @@ function formatDurationMs(ms: number): string {
   const m = Math.floor(total / 60);
   const s = total % 60;
   return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+function IosWifiIcon({
+  width,
+  height,
+  color,
+  strength,
+  connected,
+}: {
+  width: number;
+  height: number;
+  color: string;
+  strength?: number;
+  connected: boolean;
+}) {
+  const bars =
+    typeof strength === "number"
+      ? Math.max(0, Math.min(3, Math.round(strength)))
+      : connected
+        ? 3
+        : 0;
+  return (
+    <Svg width={width} height={height} viewBox="0 0 24 18" fill="none" aria-hidden>
+      <Path
+        d="M 3.09 6.74 A 12.6 12.6 0 0 1 20.91 6.74"
+        stroke={color}
+        strokeWidth={2.6}
+        strokeLinecap="round"
+        opacity={bars >= 3 ? 1 : 0.24}
+      />
+      <Path
+        d="M 6.56 10.21 A 7.7 7.7 0 0 1 17.44 10.21"
+        stroke={color}
+        strokeWidth={2.6}
+        strokeLinecap="round"
+        opacity={bars >= 2 ? 1 : 0.24}
+      />
+      <Circle cx={12} cy={14.05} r={2.2} fill={color} opacity={bars >= 1 ? 1 : 0.24} />
+    </Svg>
+  );
 }
 
 function getTvColors(isLight: boolean) {
@@ -718,11 +758,13 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
               {netLabel}
             </Text>
           </View>
-          {ps.wifiConnected ? (
-            <Wifi size={Math.max(7, Math.round(1.55 * vw))} color={colors.text} aria-hidden />
-          ) : (
-            <WifiOff size={Math.max(7, Math.round(1.55 * vw))} color={colors.muted} aria-hidden />
-          )}
+          <IosWifiIcon
+            width={Math.max(9, Math.round(2.04 * vw))}
+            height={Math.max(7, Math.round(1.53 * vw))}
+            color={colors.text}
+            strength={ps.wifiStrength}
+            connected={ps.wifiConnected}
+          />
           <View style={[styles.batWrap, { gap: 0.2 * vw }]}>
             <Text
               style={[

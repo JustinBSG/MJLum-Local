@@ -6,6 +6,7 @@ import {
   canStartLanServer,
   formatTvDate,
   formatTvTime,
+  rssiToWifiStrength,
 } from './phone-status-logic.ts';
 
 describe('phone-status-logic', () => {
@@ -78,5 +79,55 @@ describe('phone-status-logic', () => {
     assert.equal(canStartLanServer('wifi', '0.0.0.0'), false);
     assert.equal(canStartLanServer('wifi', null), false);
     assert.equal(canStartLanServer('cellular', '112.118.10.5'), false);
+  });
+
+  it('maps Wi-Fi RSSI dBm to 0-3 signal bars and defaults unknown connected Wi-Fi to 3', () => {
+    assert.equal(rssiToWifiStrength(-50, false), 0);
+    assert.equal(rssiToWifiStrength(-50, true), 3);
+    assert.equal(rssiToWifiStrength(-60, true), 3);
+    assert.equal(rssiToWifiStrength(-61, true), 2);
+    assert.equal(rssiToWifiStrength(-72, true), 2);
+    assert.equal(rssiToWifiStrength(-73, true), 1);
+    assert.equal(rssiToWifiStrength(-85, true), 1);
+    assert.equal(rssiToWifiStrength(null, true), 3);
+    assert.equal(rssiToWifiStrength(undefined, true), 3);
+    assert.equal(rssiToWifiStrength(-127, true), 3);
+    assert.equal(rssiToWifiStrength(-2147483648, true), 3);
+    assert.equal(rssiToWifiStrength(0, true), 3);
+
+    const medium = buildPhoneStatus({
+      now: new Date(2026, 11, 21, 22, 0, 0),
+      timeFormat: '24h',
+      batteryLevel: 0.5,
+      isCharging: false,
+      isLowPowerMode: false,
+      wifiConnected: true,
+      wifiRssi: -68,
+      networkType: 'wifi',
+    });
+    assert.equal(medium.wifiStrength, 2);
+
+    const connectedUnknown = buildPhoneStatus({
+      now: new Date(2026, 11, 21, 22, 0, 0),
+      timeFormat: '24h',
+      batteryLevel: 0.5,
+      isCharging: false,
+      isLowPowerMode: false,
+      wifiConnected: true,
+      networkType: 'wifi',
+    });
+    assert.equal(connectedUnknown.wifiStrength, 3);
+
+    const offline = buildPhoneStatus({
+      now: new Date(2026, 11, 21, 22, 0, 0),
+      timeFormat: '24h',
+      batteryLevel: 0.5,
+      isCharging: false,
+      isLowPowerMode: false,
+      wifiConnected: false,
+      wifiRssi: -45,
+      networkType: 'offline',
+    });
+    assert.equal(offline.wifiStrength, 0);
   });
 });
