@@ -108,6 +108,22 @@ function IosWifiIcon({
   );
 }
 
+function IosBatteryBolt({
+  width,
+  height,
+  color,
+}: {
+  width: number;
+  height: number;
+  color: string;
+}) {
+  return (
+    <Svg width={width} height={height} viewBox="0 0 12 16" aria-hidden>
+      <Path d="M7.2 0.8L1.4 9.1h4.1L4.6 15.2l6-8.4H6.5L7.2 0.8z" fill={color} />
+    </Svg>
+  );
+}
+
 function getTvColors(isLight: boolean) {
   if (isLight) {
     return {
@@ -130,8 +146,10 @@ function getTvColors(isLight: boolean) {
       pillBg: "#E2E8F0",
       track: "#CBD5E1",
       fill: "#0F172A",
+      batteryTrack: "rgba(15, 23, 42, 0.44)",
+      batteryCap: "rgba(15, 23, 42, 0.44)",
       batteryText: "#FFFFFF",
-      batteryFill: "#1E293B",
+      batteryFill: "#0F172A",
     };
   }
   return {
@@ -154,8 +172,10 @@ function getTvColors(isLight: boolean) {
     pillBg: "rgba(148, 163, 184, 0.14)",
     track: "rgba(255, 255, 255, 0.16)",
     fill: "#F8FAFC",
+    batteryTrack: "rgba(255, 255, 255, 0.34)",
+    batteryCap: "rgba(255, 255, 255, 0.38)",
     batteryText: "#0B1120",
-    batteryFill: "#E2E8F0",
+    batteryFill: "#FFFFFF",
   };
 }
 
@@ -404,26 +424,36 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
   const hasUnseated = (payload.session?.unseated.length ?? 0) > 0;
   const seatScale = hasUnseated ? 0.86 : 1;
 
-  const colors = getTvColors(payload.theme === "light");
+  const isLight = payload.theme === "light";
+  const colors = getTvColors(isLight);
   const ps = payload.phoneStatus;
   const sp = payload.spotify;
   const netLabel =
     ps.networkType === "wifi" ? "Wi-Fi" : ps.networkType === "cellular" ? "流動數據" : "離線";
   const pct = ps.batteryPercent;
   const batFillColor = ps.isLowPowerMode
-    ? "#FACC15"
+    ? isLight
+      ? "#FFCC00"
+      : "#FFD60A"
     : ps.isCharging
-      ? "#22C55E"
+      ? isLight
+        ? "#34C759"
+        : "#30D158"
       : ps.isLowBattery
-        ? "#EF4444"
+        ? isLight
+          ? "#FF3B30"
+          : "#FF453A"
         : colors.batteryFill;
-  const batBorderColor = ps.isLowPowerMode
-    ? "#FACC15"
+  const batFillTextColor = ps.isLowPowerMode
+    ? "#0B1120"
     : ps.isCharging
-      ? "#22C55E"
+      ? isLight
+        ? "#FFFFFF"
+        : "#0B1120"
       : ps.isLowBattery
-        ? "#EF4444"
-        : colors.borderStrong;
+        ? "#FFFFFF"
+        : colors.batteryText;
+  const batCapColor = pct === 100 ? batFillColor : colors.batteryCap;
 
   const isIdle = payload.scene !== "active" || !payload.session;
   const seats = payload.session?.seats ?? [];
@@ -574,7 +604,6 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
   const statusDateFont = Math.max(4.5, 1.25 * vw);
   const statusTimeFont = Math.max(5.5, 1.65 * vw);
   const netTagFont = Math.max(4, 1.05 * vw);
-  const batPctFont = Math.max(4.5, 1.25 * vw);
   const hubWindFont = Math.max(6, 1.95 * vw);
   const windPillSize = Math.max(7, Math.round(2.2 * vw));
   const windPillFont = Math.max(4, 1.15 * vw);
@@ -589,8 +618,13 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
   const spMsgTitleFont = Math.max(5.5, 1.55 * vw);
   const spMsgSubFont = Math.max(4.5, 1.15 * vw);
   const spStateSize = Math.max(10, Math.round(3.0 * vw));
-  const batWidth = Math.max(11, Math.round(3.1 * vw));
-  const batHeight = Math.max(6, Math.round(1.55 * vw));
+  const batWidth = Math.max(12, Math.round(3.2 * vw));
+  const batHeight = Math.max(6, Math.round(1.62 * vw));
+  const batRadius = Math.max(2, 0.48 * vw);
+  const batNumFont = Math.max(4, (ps.isCharging ? 0.94 : 1.06) * vw);
+  const batBoltWidth = Math.max(3, Math.round(0.76 * vw));
+  const batBoltHeight = Math.max(4, Math.round(0.98 * vw));
+  const batLabel = pct === null ? "--" : String(pct);
   const waveColor =
     payload.theme === "light" ? "rgba(15, 23, 42, 0.62)" : "rgba(248, 250, 252, 0.78)";
 
@@ -765,63 +799,77 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
             strength={ps.wifiStrength}
             connected={ps.wifiConnected}
           />
-          <View style={[styles.batWrap, { gap: 0.2 * vw }]}>
-            <Text
-              style={[
-                styles.batText,
-                {
-                  color: colors.text,
-                  fontSize: batPctFont,
-                  lineHeight: Math.ceil(batPctFont * 1.1),
-                  marginRight: 0.18 * vw,
-                },
-              ]}
-              numberOfLines={1}
-            >
-              {pct === null ? "--" : `${pct}%`}
-            </Text>
+          <View style={[styles.batWrap, { gap: 0.16 * vw }]}>
             <View
               style={[
                 styles.batBody,
                 {
                   width: batWidth,
                   height: batHeight,
-                  borderRadius: Math.max(2, 0.4 * vw),
-                  borderColor: batBorderColor,
+                  borderRadius: batRadius,
+                  backgroundColor: colors.batteryTrack,
                 },
               ]}
             >
+              <View
+                style={[styles.batContent, { width: batWidth, height: batHeight, gap: 0.08 * vw }]}
+              >
+                <Text
+                  style={[
+                    styles.batText,
+                    {
+                      color: "#FFFFFF",
+                      fontSize: batNumFont,
+                      lineHeight: Math.ceil(batNumFont * 1.1),
+                    },
+                  ]}
+                  numberOfLines={1}
+                >
+                  {batLabel}
+                </Text>
+                {ps.isCharging ? (
+                  <IosBatteryBolt width={batBoltWidth} height={batBoltHeight} color="#FFFFFF" />
+                ) : null}
+              </View>
               <View
                 style={[
                   styles.batFill,
                   { width: `${pct ?? 0}%`, backgroundColor: batFillColor },
                 ]}
-              />
-              {ps.isCharging ? (
-                <Svg
-                  width={Math.max(4, Math.round(batHeight * 0.72))}
-                  height={Math.max(4, Math.round(batHeight * 0.72))}
-                  viewBox="0 0 24 24"
-                  style={styles.batBolt}
-                  aria-hidden
+              >
+                <View
+                  style={[styles.batContent, { width: batWidth, height: batHeight, gap: 0.08 * vw }]}
                 >
-                  <Path
-                    d="M13 2L4.5 13h6l-1.5 9L19.5 11h-6L13 2z"
-                    fill="#FFFFFF"
-                    stroke="#052E16"
-                    strokeWidth={1.6}
-                    strokeLinejoin="round"
-                  />
-                </Svg>
-              ) : null}
+                  <Text
+                    style={[
+                      styles.batText,
+                      {
+                        color: batFillTextColor,
+                        fontSize: batNumFont,
+                        lineHeight: Math.ceil(batNumFont * 1.1),
+                      },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {batLabel}
+                  </Text>
+                  {ps.isCharging ? (
+                    <IosBatteryBolt
+                      width={batBoltWidth}
+                      height={batBoltHeight}
+                      color={batFillTextColor}
+                    />
+                  ) : null}
+                </View>
+              </View>
             </View>
             <View
               style={[
                 styles.batCap,
                 {
-                  width: Math.max(1, 0.24 * vw),
-                  height: Math.max(2.5, 0.68 * vw),
-                  backgroundColor: colors.borderStrong,
+                  width: Math.max(1, 0.22 * vw),
+                  height: Math.max(2.5, 0.62 * vw),
+                  backgroundColor: batCapColor,
                 },
               ]}
             />
@@ -1397,19 +1445,22 @@ const styles = StyleSheet.create({
   netTagText: { fontSize: 6, fontWeight: "600" },
   batWrap: { flexDirection: "row", alignItems: "center", gap: 1.5 },
   batBody: {
-    width: 18,
+    width: 20,
     height: 10,
     borderRadius: 3,
-    borderWidth: 1,
-    alignItems: "center",
-    justifyContent: "center",
     overflow: "hidden",
     position: "relative",
-    backgroundColor: "rgba(148, 163, 184, 0.2)",
   },
-  batFill: { position: "absolute", left: 0, top: 0, bottom: 0 },
-  batBolt: { zIndex: 2 },
-  batText: { fontSize: 6.5, fontWeight: "700", fontVariant: ["tabular-nums"], marginRight: 1 },
+  batFill: { position: "absolute", left: 0, top: 0, bottom: 0, overflow: "hidden" },
+  batContent: {
+    position: "absolute",
+    left: 0,
+    top: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  batText: { fontSize: 6.5, fontWeight: "800", letterSpacing: -0.2, fontVariant: ["tabular-nums"] },
   batCap: { width: 1.5, height: 4, borderTopRightRadius: 1, borderBottomRightRadius: 1 },
 
   mainSplit: { flex: 1, flexDirection: "row", gap: 6, minHeight: 0 },

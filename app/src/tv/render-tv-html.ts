@@ -187,24 +187,68 @@ export function buildTvHtmlDocument(
   .net-tag { display: inline-flex; align-items: center; justify-content: center; padding: 0.22vw 0.52vw; border-radius: 0.4vw; background: var(--tv-pill-bg); font-size: 1.05vw; line-height: 1; }
   .wifi-icon { display: block; width: 2.04vw; height: 1.53vw; flex-shrink: 0; }
   .wifi-icon .wifi-bar { transition: opacity 0.2s ease; }
-  .ios-battery { display: inline-flex; align-items: center; gap: 0.22vw; line-height: 1; }
-  .ios-battery-pct { font-size: 1.3vw; font-weight: 700; color: var(--tv-text); line-height: 1; margin-right: 0.2vw; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .ios-battery-body {
-    position: relative; width: 3.1vw; height: 1.55vw; border-radius: 0.42vw;
-    border: 1.5px solid rgba(148, 163, 184, 0.78);
-    display: inline-flex; align-items: center; justify-content: center; overflow: hidden;
-    background: rgba(148, 163, 184, 0.2);
+  .ios-battery {
+    --bat-track: rgba(255, 255, 255, 0.34);
+    --bat-fill: #ffffff;
+    --bat-cap: rgba(255, 255, 255, 0.38);
+    --bat-track-text: #ffffff;
+    --bat-fill-text: #0b1120;
+    display: inline-flex; align-items: center; gap: 0.16vw; line-height: 1;
   }
-  .ios-battery-fill { position: absolute; left: 0; top: 0; bottom: 0; background: #e2e8f0; }
-  .theme-light .ios-battery-fill { background: #1e293b; }
-  .ios-battery-bolt { position: relative; z-index: 2; width: 1.05vw; height: 1.05vw; }
-  .ios-battery-cap { width: 0.24vw; height: 0.68vw; border-radius: 0 0.2vw 0.2vw 0; background: rgba(148, 163, 184, 0.78); }
-  .ios-battery.bat-charging .ios-battery-fill { background: #22c55e; }
-  .ios-battery.bat-charging .ios-battery-body { border-color: rgba(34, 197, 94, 0.85); }
-  .ios-battery.bat-low .ios-battery-fill { background: #ef4444; }
-  .ios-battery.bat-low .ios-battery-body { border-color: rgba(239, 68, 68, 0.85); }
-  .ios-battery.bat-lpm .ios-battery-fill { background: #facc15; }
-  .ios-battery.bat-lpm .ios-battery-body { border-color: rgba(250, 204, 21, 0.85); }
+  .theme-light .ios-battery {
+    --bat-track: rgba(15, 23, 42, 0.44);
+    --bat-fill: #0f172a;
+    --bat-cap: rgba(15, 23, 42, 0.44);
+    --bat-track-text: #ffffff;
+    --bat-fill-text: #ffffff;
+  }
+  .ios-battery.bat-charging {
+    --bat-fill: #30d158;
+    --bat-fill-text: #0b1120;
+  }
+  .theme-light .ios-battery.bat-charging {
+    --bat-fill: #34c759;
+    --bat-fill-text: #ffffff;
+  }
+  .ios-battery.bat-low {
+    --bat-fill: #ff453a;
+    --bat-fill-text: #ffffff;
+  }
+  .theme-light .ios-battery.bat-low {
+    --bat-fill: #ff3b30;
+    --bat-fill-text: #ffffff;
+  }
+  .ios-battery.bat-lpm {
+    --bat-fill: #ffd60a;
+    --bat-fill-text: #0b1120;
+  }
+  .theme-light .ios-battery.bat-lpm {
+    --bat-fill: #ffcc00;
+    --bat-fill-text: #0b1120;
+  }
+  .ios-battery.bat-full {
+    --bat-cap: var(--bat-fill);
+  }
+  .ios-battery-body {
+    position: relative; width: 3.2vw; height: 1.62vw; border-radius: 0.48vw;
+    display: inline-flex; align-items: center; justify-content: center; overflow: hidden;
+    background: var(--bat-track);
+  }
+  .ios-battery-fill { position: absolute; left: 0; top: 0; bottom: 0; background: var(--bat-fill); }
+  .ios-battery-content {
+    position: absolute; inset: 0;
+    display: flex; align-items: center; justify-content: center; gap: 0.08vw;
+    font-size: 1.06vw; font-weight: 800; letter-spacing: -0.03em; line-height: 1;
+    font-variant-numeric: tabular-nums; pointer-events: none;
+  }
+  .ios-battery.bat-has-bolt .ios-battery-content { font-size: 0.94vw; }
+  .ios-battery-content-track { z-index: 1; color: var(--bat-track-text); }
+  .ios-battery-content-fill { z-index: 2; color: var(--bat-fill-text); }
+  .ios-battery-bolt { display: block; width: 0.76vw; height: 0.98vw; flex-shrink: 0; }
+  .ios-battery-cap {
+    width: 0.22vw; height: 0.62vw; border-radius: 0 0.22vw 0.22vw 0;
+    background: var(--bat-cap); flex-shrink: 0;
+  }
 
   .tv-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 70fr) minmax(0, 30fr); gap: 1.9vw; }
   .left-pane { display: flex; flex-direction: column; gap: 1.2vw; min-height: 0; min-width: 0; }
@@ -479,14 +523,22 @@ export function buildTvHtmlDocument(
           </svg>
         </span>
         <span class="ios-battery" id="iosBattery">
-          <span class="ios-battery-pct" id="batText">--</span>
-          <span class="ios-battery-body">
+          <span class="ios-battery-body" id="batBody">
             <span class="ios-battery-fill" id="batFill" style="width:0%;"></span>
-            <svg class="ios-battery-bolt hidden" id="batBolt" viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M13 2L4.5 13h6l-1.5 9L19.5 11h-6L13 2z" fill="#ffffff" stroke="#052e16" stroke-width="1.6" stroke-linejoin="round"/>
-            </svg>
+            <span class="ios-battery-content ios-battery-content-track" aria-hidden="true">
+              <span class="ios-battery-num" id="batText">--</span>
+              <svg class="ios-battery-bolt hidden" id="batBolt" viewBox="0 0 12 16" aria-hidden="true">
+                <path d="M7.2 0.8L1.4 9.1h4.1L4.6 15.2l6-8.4H6.5L7.2 0.8z" fill="currentColor"/>
+              </svg>
+            </span>
+            <span class="ios-battery-content ios-battery-content-fill" id="batContentFill" style="clip-path: inset(0 100% 0 0); -webkit-clip-path: inset(0 100% 0 0);" aria-hidden="true">
+              <span class="ios-battery-num" id="batTextFill">--</span>
+              <svg class="ios-battery-bolt hidden" id="batBoltFill" viewBox="0 0 12 16" aria-hidden="true">
+                <path d="M7.2 0.8L1.4 9.1h4.1L4.6 15.2l6-8.4H6.5L7.2 0.8z" fill="currentColor"/>
+              </svg>
+            </span>
           </span>
-          <span class="ios-battery-cap"></span>
+          <span class="ios-battery-cap" id="batCap"></span>
         </span>
       </div>
     </div>
@@ -938,16 +990,30 @@ export function buildTvHtmlDocument(
 
     var batWrap = document.getElementById('iosBattery');
     var batFill = document.getElementById('batFill');
+    var batContentFill = document.getElementById('batContentFill');
     var batText = document.getElementById('batText');
+    var batTextFill = document.getElementById('batTextFill');
     var batBolt = document.getElementById('batBolt');
+    var batBoltFill = document.getElementById('batBoltFill');
+    var pct = typeof ps.batteryPercent === 'number' ? Math.max(0, Math.min(100, Math.round(ps.batteryPercent))) : null;
     batWrap.className = 'ios-battery';
     if (ps.isLowPowerMode) batWrap.classList.add('bat-lpm');
     else if (ps.isCharging) batWrap.classList.add('bat-charging');
     else if (ps.isLowBattery) batWrap.classList.add('bat-low');
-    var pct = typeof ps.batteryPercent === 'number' ? Math.max(0, Math.min(100, ps.batteryPercent)) : null;
-    batFill.style.width = (pct == null ? 0 : pct) + '%';
-    batText.textContent = pct == null ? '--' : (pct + '%');
+    if (ps.isCharging) batWrap.classList.add('bat-has-bolt');
+    if (pct === 100) batWrap.classList.add('bat-full');
+    var fillPct = pct == null ? 0 : pct;
+    var clipVal = 'inset(0 ' + (100 - fillPct) + '% 0 0)';
+    batFill.style.width = fillPct + '%';
+    if (batContentFill) {
+      batContentFill.style.clipPath = clipVal;
+      batContentFill.style.webkitClipPath = clipVal;
+    }
+    var batLabel = pct == null ? '--' : String(pct);
+    batText.textContent = batLabel;
+    if (batTextFill) batTextFill.textContent = batLabel;
     if (batBolt) batBolt.classList.toggle('hidden', !ps.isCharging);
+    if (batBoltFill) batBoltFill.classList.toggle('hidden', !ps.isCharging);
 
     // Error scene
     var errEl = document.getElementById('black-error-scene');
