@@ -6,6 +6,7 @@ import {
   canStartLanServer,
   formatTvDate,
   formatTvTime,
+  normalizeBatteryLevel,
   rssiToWifiStrength,
 } from './phone-status-logic.ts';
 
@@ -129,5 +130,17 @@ describe('phone-status-logic', () => {
       networkType: 'offline',
     });
     assert.equal(offline.wifiStrength, 0);
+  });
+
+  it('normalizes valid battery levels and preserves fallback for unavailable readings', () => {
+    assert.equal(normalizeBatteryLevel(0, 0.5), 0);
+    assert.equal(normalizeBatteryLevel(0.28, 0.5), 0.28);
+    assert.equal(normalizeBatteryLevel(1, 0.5), 1);
+    assert.equal(normalizeBatteryLevel(1.02, 0.5), 1);
+    assert.equal(normalizeBatteryLevel(-1, 0.3), 0.3);
+    assert.equal(normalizeBatteryLevel(Number.NaN, 0.3), 0.3);
+    assert.equal(normalizeBatteryLevel(null, 0.3), 0.3);
+    assert.equal(normalizeBatteryLevel(undefined, 0.3), 0.3);
+    assert.equal(normalizeBatteryLevel(-1, null), null);
   });
 });

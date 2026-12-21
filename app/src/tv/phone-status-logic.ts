@@ -40,6 +40,16 @@ export function rssiToWifiStrength(
   return 1;
 }
 
+export function normalizeBatteryLevel(
+  level: number | null | undefined,
+  fallback: number | null = null,
+): number | null {
+  if (typeof level === 'number' && Number.isFinite(level) && level >= 0) {
+    return Math.min(1, level);
+  }
+  return fallback;
+}
+
 export function buildPhoneStatus(raw: {
   now: Date;
   timeFormat: TvTimeFormat;
