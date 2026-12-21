@@ -224,7 +224,9 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
   );
 
   const nativeSupported = useMemo(() => isNativeTvSupported(), []);
-  const { phoneStatus, ipAddress } = usePhoneStatus(settings.timeFormat);
+  const { phoneStatus, ipAddress, refreshNow: refreshPhoneStatus } = usePhoneStatus(
+    settings.timeFormat,
+  );
   const lanUrl = useMemo(() => {
     const effectiveIp = isUsableLanIpv4(nativeLanIp) ? nativeLanIp : ipAddress;
     if (!lanPort || !effectiveIp) return null;
@@ -345,6 +347,7 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
       setConnectionMode(ev.connected ? ev.mode : 'idle');
       if (ev.connected) {
         setErrorOverlay(null);
+        refreshPhoneStatus();
         const html = buildDefaultHtml(payloadRef.current, { lanMode: false });
         void mod.setHtmlTemplate(html).catch(() => {});
         void mod.updatePayload(JSON.stringify(payloadRef.current)).catch(() => {});
@@ -379,6 +382,7 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
         setLanClientConnected(ev.clientConnected);
         setConnected(ev.clientConnected);
         if (ev.clientConnected) {
+          refreshPhoneStatus();
           notifyConnected('lan');
         } else {
           notifyDisconnected('lan', '電視瀏覽器已離線');
@@ -398,7 +402,7 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
       disconnectSub.remove();
       lanSub.remove();
     };
-  }, [notifyConnected, notifyDisconnected]);
+  }, [notifyConnected, notifyDisconnected, refreshPhoneStatus]);
 
   // Resume live updates automatically when the app returns to foreground after phone sleep
   // or returning from another app / Control Center Screen Mirroring.
@@ -406,6 +410,7 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
     const sub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {
         setNowMs(Date.now());
+        refreshPhoneStatus();
         const mod = getMjlumTvDisplayModule();
         if (mod) {
           const status = mod.getDisplayStatus();
@@ -427,7 +432,7 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
       }
     });
     return () => sub.remove();
-  }, []);
+  }, [refreshPhoneStatus]);
 
   const setSessionContext = useCallback((nextSession: Session | null, onTable: boolean) => {
     setSession(nextSession);
@@ -535,6 +540,7 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
     }
     await requestTvNotificationPermission();
     setLanError(null);
+    refreshPhoneStatus();
     const html = buildDefaultHtml(payloadRef.current, { lanMode: true });
     const res = await mod.startLanServer(
       DEFAULT_LAN_PORT,
@@ -556,7 +562,7 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
       .updateArtwork(payloadRef.current.spotify.albumArtDataUri ?? null, null)
       .catch(() => {});
     return { ok: true };
-  }, [phoneStatus.networkType, ipAddress]);
+  }, [phoneStatus.networkType, ipAddress, refreshPhoneStatus]);
 
   const stopTvSharing = useCallback(async (): Promise<void> => {
     if (connectionMode === 'lan' || lanPin !== null) {

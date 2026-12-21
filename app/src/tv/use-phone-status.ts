@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Platform } from 'react-native';
 import {
   addBatteryLevelListener,
@@ -17,7 +17,11 @@ import {
 } from 'expo-network';
 
 import { getMjlumTvDisplayModule } from '../../modules/mjlum-tv-display';
-import { buildPhoneStatus, normalizeBatteryLevel } from './phone-status-logic.ts';
+import {
+  buildPhoneStatus,
+  mergeBatterySnapshot,
+  type RawBatterySnapshot,
+} from './phone-status-logic.ts';
 import type { TvTimeFormat } from './settings-types.ts';
 import type { TvPhoneStatus } from './types.ts';
 
@@ -52,32 +56,51 @@ function mapNetworkType(
 export type PhoneTelemetry = {
   phoneStatus: TvPhoneStatus;
   ipAddress: string | null;
+  refreshNow: () => void;
 };
 
 export function usePhoneStatus(timeFormat: TvTimeFormat): PhoneTelemetry {
   const [now, setNow] = useState(() => new Date());
-  const [batteryLevel, setBatteryLevel] = useState<number | null>(null);
-  const [isCharging, setIsCharging] = useState(false);
-  const [isLowPowerMode, setIsLowPowerMode] = useState(false);
+  const [battery, setBattery] = useState<RawBatterySnapshot>({
+    level: null,
+    isCharging: false,
+    isLowPowerMode: false,
+  });
   const [networkType, setNetworkType] = useState<'wifi' | 'cellular' | 'offline'>('offline');
   const [wifiConnected, setWifiConnected] = useState(false);
   const [wifiRssi, setWifiRssi] = useState<number | null>(null);
   const [ipAddress, setIpAddress] = useState<string | null>(null);
+  const refreshRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     let live = true;
 
     async function refreshBattery() {
       try {
+        const nativeInfo = await getMjlumTvDisplayModule()
+          ?.getBatteryInfo?.()
+          .catch(() => null);
+        if (!live) return;
+        if (nativeInfo && typeof nativeInfo.level === 'number' && nativeInfo.level >= 0) {
+          setBattery((prev) => mergeBatterySnapshot(nativeInfo, prev));
+          return;
+        }
         const [level, state, lowPower] = await Promise.all([
           getBatteryLevelAsync().catch(() => -1),
           getBatteryStateAsync().catch(() => BatteryState.UNKNOWN),
           isLowPowerModeEnabledAsync().catch(() => false),
         ]);
         if (!live) return;
-        setBatteryLevel((prev) => normalizeBatteryLevel(level, prev));
-        setIsCharging(state === BatteryState.CHARGING || state === BatteryState.FULL);
-        setIsLowPowerMode(lowPower);
+        setBattery((prev) =>
+          mergeBatterySnapshot(
+            {
+              level,
+              isCharging: state === BatteryState.CHARGING || state === BatteryState.FULL,
+              lowPowerMode: lowPower,
+            },
+            prev,
+          ),
+        );
       } catch {
         // Ignore on unsupported simulators or previews.
       }
@@ -111,35 +134,52 @@ export function usePhoneStatus(timeFormat: TvTimeFormat): PhoneTelemetry {
       }
     }
 
-    const interval = setInterval(refreshAll, 15_000);
+    refreshRef.current = refreshAll;
+    const interval = setInterval(refreshAll, 5_000);
 
     if (Platform.OS === 'web') {
       return () => {
         live = false;
+        refreshRef.current = () => {};
         clearInterval(interval);
       };
     }
 
     void refreshBattery();
     void refreshNetwork();
+    // Retry shortly after cold start in case UIKit battery monitoring was just enabled and returned -1.
+    const coldStartRetry = setTimeout(() => {
+      if (live) void refreshBattery();
+    }, 1_200);
 
-    const subs = [
+    const subs: { remove: () => void }[] = [
       AppState.addEventListener('change', (nextState) => {
         if (nextState === 'active') refreshAll();
       }),
       addBatteryLevelListener((ev) => {
-        if (live) setBatteryLevel((prev) => normalizeBatteryLevel(ev.batteryLevel, prev));
+        if (live) {
+          setBattery((prev) => mergeBatterySnapshot({ level: ev.batteryLevel }, prev));
+        }
       }),
       addBatteryStateListener((ev) => {
         if (live) {
-          setIsCharging(
-            ev.batteryState === BatteryState.CHARGING || ev.batteryState === BatteryState.FULL,
+          setBattery((prev) =>
+            mergeBatterySnapshot(
+              {
+                isCharging:
+                  ev.batteryState === BatteryState.CHARGING ||
+                  ev.batteryState === BatteryState.FULL,
+              },
+              prev,
+            ),
           );
           void refreshBattery();
         }
       }),
       addLowPowerModeListener((ev) => {
-        if (live) setIsLowPowerMode(ev.lowPowerMode);
+        if (live) {
+          setBattery((prev) => mergeBatterySnapshot({ lowPowerMode: ev.lowPowerMode }, prev));
+        }
       }),
       addNetworkStateListener((ev) => {
         if (!live) return;
@@ -157,13 +197,28 @@ export function usePhoneStatus(timeFormat: TvTimeFormat): PhoneTelemetry {
       }),
     ];
 
+    try {
+      const nativeSub = getMjlumTvDisplayModule()?.addListener?.('onBatteryChange', (ev) => {
+        if (live) setBattery((prev) => mergeBatterySnapshot(ev, prev));
+      });
+      if (nativeSub) subs.push(nativeSub);
+    } catch {
+      // Ignore on older native binaries without onBatteryChange.
+    }
+
     return () => {
       live = false;
+      refreshRef.current = () => {};
       clearInterval(interval);
+      clearTimeout(coldStartRetry);
       for (const sub of subs) {
         sub.remove();
       }
     };
+  }, []);
+
+  const refreshNow = useCallback(() => {
+    refreshRef.current();
   }, []);
 
   const phoneStatus = useMemo(
@@ -171,15 +226,15 @@ export function usePhoneStatus(timeFormat: TvTimeFormat): PhoneTelemetry {
       buildPhoneStatus({
         now,
         timeFormat,
-        batteryLevel,
-        isCharging,
-        isLowPowerMode,
+        batteryLevel: battery.level,
+        isCharging: battery.isCharging,
+        isLowPowerMode: battery.isLowPowerMode,
         wifiConnected,
         wifiRssi,
         networkType,
       }),
-    [now, timeFormat, batteryLevel, isCharging, isLowPowerMode, wifiConnected, wifiRssi, networkType],
+    [now, timeFormat, battery, wifiConnected, wifiRssi, networkType],
   );
 
-  return { phoneStatus, ipAddress };
+  return { phoneStatus, ipAddress, refreshNow };
 }

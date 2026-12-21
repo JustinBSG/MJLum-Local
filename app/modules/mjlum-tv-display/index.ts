@@ -47,6 +47,13 @@ export type OpenAuthSessionResult = {
   error?: string;
 };
 
+export type BatteryInfoResult = {
+  level: number;
+  state: number;
+  isCharging: boolean;
+  lowPowerMode: boolean;
+};
+
 export type MjlumAirPlayPickerProps = {
   tintColor?: string;
   activeTintColor?: string;
@@ -57,11 +64,13 @@ type MjlumTvDisplayEvents = {
   onDisplayStateChange: (event: DisplayStateEvent) => void;
   onDisconnect: (event: DisconnectEvent) => void;
   onLanStateChange: (event: LanStateEvent) => void;
+  onBatteryChange: (event: BatteryInfoResult) => void;
 };
 
 declare class MjlumTvDisplayNative extends NativeModule<MjlumTvDisplayEvents> {
   isSupported(): boolean;
   getWifiRssi?(): number | null;
+  getBatteryInfo?(): Promise<BatteryInfoResult>;
   getDisplayStatus(): DisplayStatusResult;
   setHtmlTemplate(html: string): Promise<void>;
   updatePayload(json: string): Promise<void>;
