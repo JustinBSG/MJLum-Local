@@ -136,14 +136,14 @@ export function TvSharePopup({ onClose }: { onClose: () => void }) {
                     <ThemedText type="small" themeColor="textSecondary">
                       請在電視或 Mac 瀏覽器開啟以下網址，並輸入 4 位數驗證碼（僅限 1 部裝置同時連線）：
                     </ThemedText>
-                    <ThemedText style={styles.lanUrl}>
+                    <ThemedText selectable style={styles.lanUrl}>
                       {tv.lanUrl ?? "讀取 IP 中…"}
                     </ThemedText>
                     <View style={styles.pinBox}>
                       <ThemedText type="small" themeColor="textSecondary">
                         驗證碼
                       </ThemedText>
-                      <ThemedText style={styles.pinDigits}>{tv.lanPin}</ThemedText>
+                      <ThemedText selectable style={styles.pinDigits}>{tv.lanPin}</ThemedText>
                     </View>
                     <Action
                       label="停止區域網絡投放"
@@ -237,14 +237,14 @@ export function TvSharePopup({ onClose }: { onClose: () => void }) {
                 <ThemedText type="small" themeColor="textSecondary">
                   請在電視瀏覽器開啟以下網址，並輸入 4 位數驗證碼（僅限 1 部電視同時連線）：
                 </ThemedText>
-                <ThemedText style={styles.lanUrl}>
+                <ThemedText selectable style={styles.lanUrl}>
                   {tv.lanUrl ?? "讀取 IP 中…"}
                 </ThemedText>
                 <View style={styles.pinBox}>
                   <ThemedText type="small" themeColor="textSecondary">
                     驗證碼
                   </ThemedText>
-                  <ThemedText style={styles.pinDigits}>{tv.lanPin}</ThemedText>
+                  <ThemedText selectable style={styles.pinDigits}>{tv.lanPin}</ThemedText>
                 </View>
                 <Action
                   label="停止投放"
@@ -450,6 +450,7 @@ const styles = StyleSheet.create({
   },
   lanUrl: {
     fontSize: 18,
+    lineHeight: 24,
     fontWeight: "700",
     color: palette.primary,
     fontVariant: ["tabular-nums"],
@@ -458,13 +459,17 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
+    gap: 12,
+    minHeight: 56,
     backgroundColor: palette.selected,
     paddingHorizontal: 14,
-    paddingVertical: 10,
+    paddingVertical: 12,
     borderRadius: 12,
   },
   pinDigits: {
     fontSize: 28,
+    lineHeight: 36,
+    includeFontPadding: false,
     fontWeight: "800",
     letterSpacing: 6,
     color: palette.primary,
