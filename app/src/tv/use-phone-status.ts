@@ -1,0 +1,152 @@
+import { useEffect, useMemo, useState } from 'react';
+import { Platform } from 'react-native';
+import {
+  addBatteryLevelListener,
+  addBatteryStateListener,
+  addLowPowerModeListener,
+  BatteryState,
+  getBatteryLevelAsync,
+  getBatteryStateAsync,
+  isLowPowerModeEnabledAsync,
+} from 'expo-battery';
+import {
+  addNetworkStateListener,
+  getIpAddressAsync,
+  getNetworkStateAsync,
+  NetworkStateType,
+} from 'expo-network';
+
+import { buildPhoneStatus } from './phone-status-logic.ts';
+import type { TvTimeFormat } from './settings-types.ts';
+import type { TvPhoneStatus } from './types.ts';
+
+function mapNetworkType(
+  type: NetworkStateType | undefined,
+  isConnected: boolean | undefined,
+): { networkType: 'wifi' | 'cellular' | 'offline'; wifiConnected: boolean } {
+  if (isConnected === false) {
+    return { networkType: 'offline', wifiConnected: false };
+  }
+  if (type === NetworkStateType.WIFI) {
+    return { networkType: 'wifi', wifiConnected: true };
+  }
+  if (type === NetworkStateType.CELLULAR) {
+    return { networkType: 'cellular', wifiConnected: false };
+  }
+  if (type === NetworkStateType.NONE || type === NetworkStateType.UNKNOWN) {
+    return { networkType: 'offline', wifiConnected: false };
+  }
+  return { networkType: isConnected ? 'wifi' : 'offline', wifiConnected: Boolean(isConnected) };
+}
+
+export type PhoneTelemetry = {
+  phoneStatus: TvPhoneStatus;
+  ipAddress: string | null;
+};
+
+export function usePhoneStatus(timeFormat: TvTimeFormat): PhoneTelemetry {
+  const [now, setNow] = useState(() => new Date());
+  const [batteryLevel, setBatteryLevel] = useState<number | null>(null);
+  const [isCharging, setIsCharging] = useState(false);
+  const [isLowPowerMode, setIsLowPowerMode] = useState(false);
+  const [networkType, setNetworkType] = useState<'wifi' | 'cellular' | 'offline'>('offline');
+  const [wifiConnected, setWifiConnected] = useState(false);
+  const [ipAddress, setIpAddress] = useState<string | null>(null);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setNow(new Date());
+    }, 15_000);
+    return () => clearInterval(interval);
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS === 'web') return;
+    let live = true;
+
+    async function loadInitial() {
+      try {
+        const [level, state, lowPower] = await Promise.all([
+          getBatteryLevelAsync().catch(() => -1),
+          getBatteryStateAsync().catch(() => BatteryState.UNKNOWN),
+          isLowPowerModeEnabledAsync().catch(() => false),
+        ]);
+        if (!live) return;
+        setBatteryLevel(level >= 0 ? level : null);
+        setIsCharging(state === BatteryState.CHARGING || state === BatteryState.FULL);
+        setIsLowPowerMode(lowPower);
+      } catch {
+        // Ignore on unsupported simulators or previews.
+      }
+      try {
+        const [net, ip] = await Promise.all([
+          getNetworkStateAsync().catch(() => null),
+          getIpAddressAsync().catch(() => null),
+        ]);
+        if (!live) return;
+        if (net) {
+          const mapped = mapNetworkType(net.type, net.isConnected);
+          setNetworkType(mapped.networkType);
+          setWifiConnected(mapped.wifiConnected);
+        }
+        setIpAddress(ip || null);
+      } catch {
+        // Ignore network query errors.
+      }
+    }
+
+    void loadInitial();
+
+    const subs = [
+      addBatteryLevelListener((ev) => {
+        if (live) setBatteryLevel(ev.batteryLevel >= 0 ? ev.batteryLevel : null);
+      }),
+      addBatteryStateListener((ev) => {
+        if (live) {
+          setIsCharging(
+            ev.batteryState === BatteryState.CHARGING || ev.batteryState === BatteryState.FULL,
+          );
+        }
+      }),
+      addLowPowerModeListener((ev) => {
+        if (live) setIsLowPowerMode(ev.lowPowerMode);
+      }),
+      addNetworkStateListener((ev) => {
+        if (!live) return;
+        const mapped = mapNetworkType(ev.type, ev.isConnected);
+        setNetworkType(mapped.networkType);
+        setWifiConnected(mapped.wifiConnected);
+        void getIpAddressAsync()
+          .then((ip) => {
+            if (live) setIpAddress(ip || null);
+          })
+          .catch(() => {
+            if (live) setIpAddress(null);
+          });
+      }),
+    ];
+
+    return () => {
+      live = false;
+      for (const sub of subs) {
+        sub.remove();
+      }
+    };
+  }, []);
+
+  const phoneStatus = useMemo(
+    () =>
+      buildPhoneStatus({
+        now,
+        timeFormat,
+        batteryLevel,
+        isCharging,
+        isLowPowerMode,
+        wifiConnected,
+        networkType,
+      }),
+    [now, timeFormat, batteryLevel, isCharging, isLowPowerMode, wifiConnected, networkType],
+  );
+
+  return { phoneStatus, ipAddress };
+}
