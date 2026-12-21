@@ -43,6 +43,7 @@ function RootShell() {
                 title: ui.appName,
                 gestureEnabled: true,
                 fullScreenGestureEnabled: false,
+                contentStyle: { backgroundColor: palette.background },
               }}
             />
           </AppFrame>

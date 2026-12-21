@@ -409,6 +409,14 @@ export function buildTvHtmlDocument(
     58%, 74% { transform: translateX(var(--marquee-shift, 0px)); }
     100% { transform: translateX(0); }
   }
+  .marquee-viewport.unseated-viewport.is-scrolling .marquee-track {
+    animation: mjlumUnseatedMarquee var(--marquee-dur, 18s) ease-in-out infinite;
+  }
+  @keyframes mjlumUnseatedMarquee {
+    0%, 10% { transform: translateX(0); }
+    50%, 60% { transform: translateX(var(--marquee-shift, 0px)); }
+    100% { transform: translateX(0); }
+  }
   .track-title { font-size: 1.75vw; font-weight: 800; line-height: 1.2; }
   .track-artist { font-size: 1.3vw; color: var(--tv-muted); font-weight: 500; line-height: 1.25; }
   .progress-wrap { display: flex; flex-direction: column; gap: 0.42vw; }
@@ -714,7 +722,7 @@ export function buildTvHtmlDocument(
   var marqueePending = { spotify: false, unseated: false };
   var marqueeRafId = null;
 
-  function measureMarquee(wrapId, trackId) {
+  function measureMarquee(wrapId, trackId, opts) {
     var wrap = document.getElementById(wrapId);
     var track = document.getElementById(trackId);
     if (!wrap || !track) return;
@@ -723,8 +731,13 @@ export function buildTvHtmlDocument(
     wrap.style.removeProperty('--marquee-dur');
     var overflowPx = Math.ceil(track.scrollWidth - wrap.clientWidth);
     if (overflowPx > 2) {
-      var pxPerSec = Math.max(28, (window.innerWidth || 1280) * 0.032);
-      var durSec = Math.max(6, Math.min(48, (overflowPx / pxPerSec) / 0.42));
+      var vwPerSec = (opts && opts.vwPerSec) || 0.032;
+      var minPxPerSec = (opts && opts.minPxPerSec) || 28;
+      var travelRatio = (opts && opts.travelRatio) || 0.42;
+      var minDurSec = (opts && opts.minDurSec) || 6;
+      var maxDurSec = (opts && opts.maxDurSec) || 48;
+      var pxPerSec = Math.max(minPxPerSec, (window.innerWidth || 1280) * vwPerSec);
+      var durSec = Math.max(minDurSec, Math.min(maxDurSec, (overflowPx / pxPerSec) / travelRatio));
       wrap.style.setProperty('--marquee-shift', '-' + overflowPx + 'px');
       wrap.style.setProperty('--marquee-dur', durSec.toFixed(2) + 's');
       wrap.classList.add('is-scrolling');
@@ -749,7 +762,13 @@ export function buildTvHtmlDocument(
         measureMarquee('spArtistWrap', 'spArtist');
       }
       if (doUnseated) {
-        measureMarquee('unseatedWrap', 'unseatedList');
+        measureMarquee('unseatedWrap', 'unseatedList', {
+          vwPerSec: 0.012,
+          minPxPerSec: 14,
+          travelRatio: 0.4,
+          minDurSec: 12,
+          maxDurSec: 90,
+        });
       }
     };
     if (typeof window.requestAnimationFrame === 'function') {

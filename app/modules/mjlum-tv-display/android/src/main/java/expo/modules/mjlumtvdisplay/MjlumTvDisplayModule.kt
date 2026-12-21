@@ -2,11 +2,14 @@ package expo.modules.mjlumtvdisplay
 
 import android.content.Context
 import android.content.Intent
+import android.content.IntentFilter
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import android.net.NetworkRequest
+import android.os.BatteryManager
 import android.os.Build
+import android.os.PowerManager
 import android.provider.Settings
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -25,7 +28,7 @@ class MjlumTvDisplayModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("MjlumTvDisplay")
 
-    Events("onDisplayStateChange", "onDisconnect", "onLanStateChange")
+    Events("onDisplayStateChange", "onDisconnect", "onLanStateChange", "onBatteryChange")
 
     OnCreate {
       val context = appContext.reactContext ?: return@OnCreate
@@ -114,6 +117,33 @@ class MjlumTvDisplayModule : Module() {
 
     Function("getWifiRssi") {
       wifiRssi
+    }
+
+    AsyncFunction("getBatteryInfo") {
+      val context = appContext.reactContext
+      val batteryIntent = context?.applicationContext?.registerReceiver(
+        null,
+        IntentFilter(Intent.ACTION_BATTERY_CHANGED)
+      )
+      val rawLevel = batteryIntent?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+      val rawScale = batteryIntent?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+      val level = if (rawLevel >= 0 && rawScale > 0) {
+        (rawLevel.toDouble() / rawScale.toDouble()).coerceIn(0.0, 1.0)
+      } else {
+        -1.0
+      }
+      val status = batteryIntent?.getIntExtra(BatteryManager.EXTRA_STATUS, BatteryManager.BATTERY_STATUS_UNKNOWN)
+        ?: BatteryManager.BATTERY_STATUS_UNKNOWN
+      val isCharging =
+        status == BatteryManager.BATTERY_STATUS_CHARGING || status == BatteryManager.BATTERY_STATUS_FULL
+      val powerManager = context?.applicationContext?.getSystemService(Context.POWER_SERVICE) as? PowerManager
+      val lowPower = powerManager?.isPowerSaveMode == true
+      mapOf(
+        "level" to level,
+        "state" to status,
+        "isCharging" to isCharging,
+        "lowPowerMode" to lowPower,
+      )
     }
 
     Function("getDisplayStatus") {

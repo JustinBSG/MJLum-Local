@@ -290,7 +290,7 @@ export const StatisticsSummary = memo(function StatisticsSummary({
   );
 });
 
-const createStyles = (palette: AppPalette) =>
+const createStyles = (palette: AppPalette, isDark: boolean) =>
   StyleSheet.create({
     stack: { gap: 16 },
     settleSplit: {
@@ -317,9 +317,11 @@ const createStyles = (palette: AppPalette) =>
     card: {
       borderRadius: 24,
       borderCurve: "continuous",
-      padding: 20,
       backgroundColor: palette.surface,
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.cardBorder,
       boxShadow: `0 2px 12px ${palette.shadow}`,
+      padding: 20,
       gap: 16,
     },
     line: {
@@ -363,6 +365,8 @@ const createStyles = (palette: AppPalette) =>
     counts: {
       flexDirection: "row",
       backgroundColor: palette.grouped,
+      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
+      borderColor: palette.cardBorder,
       borderRadius: 16,
       borderCurve: "continuous",
       paddingVertical: 16,

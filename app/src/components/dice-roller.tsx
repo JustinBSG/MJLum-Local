@@ -264,14 +264,16 @@ export function DiceRoller({
   );
 }
 
-const createStyles = (palette: AppPalette) =>
+const createStyles = (palette: AppPalette, isDark: boolean) =>
   StyleSheet.create({
     panel: {
       gap: 20,
       padding: 20,
       borderRadius: 24,
       borderCurve: "continuous",
-      backgroundColor: palette.surface,
+      backgroundColor: palette.modalCard,
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.modalCardBorder,
       boxShadow: `0 1px 4px ${palette.shadow}`,
     },
     controls: {
@@ -289,7 +291,9 @@ const createStyles = (palette: AppPalette) =>
       justifyContent: "center",
       padding: 20,
       paddingTop: 32,
-      backgroundColor: palette.grouped,
+      backgroundColor: palette.modalGrouped,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: palette.controlBorder,
       borderRadius: 18,
       borderCurve: "continuous",
       minHeight: 112,

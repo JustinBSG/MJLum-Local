@@ -50,6 +50,35 @@ export function normalizeBatteryLevel(
   return fallback;
 }
 
+export type RawBatterySnapshot = {
+  level: number | null;
+  isCharging: boolean;
+  isLowPowerMode: boolean;
+};
+
+export function mergeBatterySnapshot(
+  incoming:
+    | {
+        level?: number | null;
+        isCharging?: boolean;
+        lowPowerMode?: boolean;
+      }
+    | null
+    | undefined,
+  prev: RawBatterySnapshot,
+): RawBatterySnapshot {
+  if (!incoming) return prev;
+  return {
+    level: normalizeBatteryLevel(incoming.level, prev.level),
+    isCharging:
+      typeof incoming.isCharging === 'boolean' ? incoming.isCharging : prev.isCharging,
+    isLowPowerMode:
+      typeof incoming.lowPowerMode === 'boolean'
+        ? incoming.lowPowerMode
+        : prev.isLowPowerMode,
+  };
+}
+
 export function buildPhoneStatus(raw: {
   now: Date;
   timeFormat: TvTimeFormat;

@@ -58,6 +58,7 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
   public var onStateChange: (([String: Any]) -> Void)?
   public var onDisconnect: (([String: Any]) -> Void)?
   public var onDidBecomeActive: (() -> Void)?
+  public var onBatteryChange: (([String: Any]) -> Void)?
 
   public var isConnected: Bool {
     stateLock.lock()
@@ -120,6 +121,24 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
           name: UIApplication.didBecomeActiveNotification,
           object: nil
         )
+        NotificationCenter.default.addObserver(
+          self,
+          selector: #selector(self.handleBatteryChanged(_:)),
+          name: UIDevice.batteryLevelDidChangeNotification,
+          object: UIDevice.current
+        )
+        NotificationCenter.default.addObserver(
+          self,
+          selector: #selector(self.handleBatteryChanged(_:)),
+          name: UIDevice.batteryStateDidChangeNotification,
+          object: UIDevice.current
+        )
+        NotificationCenter.default.addObserver(
+          self,
+          selector: #selector(self.handleBatteryChanged(_:)),
+          name: Notification.Name.NSProcessInfoPowerStateDidChange,
+          object: nil
+        )
       }
 
       self.registerExternalAccessoryIfNeeded()
@@ -128,6 +147,7 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
       if self.isConnected {
         self.onStateChange?(["connected": true, "mode": "airplay"])
       }
+      self.onBatteryChange?(self.readBatteryInfoOnMain())
     }
 
     if Thread.isMainThread {
@@ -224,12 +244,37 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
     }
   }
 
+  public func readBatteryInfoOnMain() -> [String: Any] {
+    if !UIDevice.current.isBatteryMonitoringEnabled {
+      UIDevice.current.isBatteryMonitoringEnabled = true
+    }
+    let level = Double(UIDevice.current.batteryLevel)
+    let state = UIDevice.current.batteryState
+    let lowPower = ProcessInfo.processInfo.isLowPowerModeEnabled
+    return [
+      "level": level,
+      "state": state.rawValue,
+      "isCharging": state == .charging || state == .full,
+      "lowPowerMode": lowPower,
+    ]
+  }
+
+  @objc private func handleBatteryChanged(_ notification: Notification) {
+    let run = { [weak self] in
+      guard let self = self else { return }
+      self.onBatteryChange?(self.readBatteryInfoOnMain())
+    }
+    if Thread.isMainThread {
+      run()
+    } else {
+      DispatchQueue.main.async(execute: run)
+    }
+  }
+
   @objc private func handleAppDidBecomeActive(_ notification: Notification) {
     let run = { [weak self] in
       guard let self = self else { return }
-      if !UIDevice.current.isBatteryMonitoringEnabled {
-        UIDevice.current.isBatteryMonitoringEnabled = true
-      }
+      self.onBatteryChange?(self.readBatteryInfoOnMain())
       self.registerExternalAccessoryIfNeeded()
       self.scanExistingExternalDisplays()
       self.onDidBecomeActive?()
@@ -595,7 +640,7 @@ public class MjlumTvDisplayModule: Module {
   public func definition() -> ModuleDefinition {
     Name("MjlumTvDisplay")
 
-    Events("onDisplayStateChange", "onDisconnect", "onLanStateChange")
+    Events("onDisplayStateChange", "onDisconnect", "onLanStateChange", "onBatteryChange")
 
     OnCreate {
       let manager = MjlumExternalDisplayManager.shared
@@ -604,6 +649,9 @@ public class MjlumTvDisplayModule: Module {
       }
       manager.onDisconnect = { [weak self] payload in
         self?.sendEvent("onDisconnect", payload)
+      }
+      manager.onBatteryChange = { [weak self] payload in
+        self?.sendEvent("onBatteryChange", payload)
       }
       self.lanServer = MjlumLanServer(
         onLanStateChange: { [weak self] running, clientConnected, pin, port in
@@ -644,6 +692,11 @@ public class MjlumTvDisplayModule: Module {
     Function("getWifiRssi") { () -> Int? in
       return nil
     }
+
+    AsyncFunction("getBatteryInfo") { () -> [String: Any] in
+      return MjlumExternalDisplayManager.shared.readBatteryInfoOnMain()
+    }
+    .runOnQueue(.main)
 
     Function("getDisplayStatus") { () -> [String: Any] in
       let manager = MjlumExternalDisplayManager.shared

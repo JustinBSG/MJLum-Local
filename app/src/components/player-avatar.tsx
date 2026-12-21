@@ -51,11 +51,13 @@ export const PlayerLogoPicker = memo(function PlayerLogoPicker({
   disabledIds,
   onSelect,
   compact = false,
+  elevated = false,
 }: {
   selected: string;
   disabledIds?: readonly string[];
   onSelect: (logoId: PlayerLogoId) => void;
   compact?: boolean;
+  elevated?: boolean;
 }) {
   const palette = usePalette();
   const styles = useThemedStyles(createStyles);
@@ -72,7 +74,13 @@ export const PlayerLogoPicker = memo(function PlayerLogoPicker({
             isInteractive={!taken}
             elevated={false}
             tintColor={active ? palette.selected : undefined}
-            fallbackStyle={active ? undefined : styles.optionFallback}
+            fallbackStyle={
+              active
+                ? undefined
+                : elevated
+                  ? styles.optionFallbackElevated
+                  : styles.optionFallback
+            }
             style={[
               styles.optionGlass,
               compact && styles.optionCompact,
@@ -114,7 +122,7 @@ export const PlayerLogoPicker = memo(function PlayerLogoPicker({
   );
 });
 
-const createStyles = (palette: AppPalette) =>
+const createStyles = (palette: AppPalette, isDark: boolean) =>
   StyleSheet.create({
     fallbackCircle: {
       backgroundColor: palette.selected,
@@ -138,10 +146,13 @@ const createStyles = (palette: AppPalette) =>
       borderRadius: 14,
       borderCurve: "continuous",
       borderWidth: 1.5,
-      borderColor: "transparent",
+      borderColor: isDark ? palette.controlBorder : "transparent",
     },
     optionFallback: {
       backgroundColor: palette.grouped,
+    },
+    optionFallbackElevated: {
+      backgroundColor: palette.modalGrouped,
     },
     optionCompact: {
       width: 56,

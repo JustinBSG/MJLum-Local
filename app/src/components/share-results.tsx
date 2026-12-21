@@ -493,7 +493,7 @@ function toneColor(tone: "positive" | "negative", palette: AppPalette) {
   return tone === "negative" ? palette.negative : palette.positive;
 }
 
-const createStyles = (palette: AppPalette) =>
+const createStyles = (palette: AppPalette, isDark: boolean) =>
   StyleSheet.create({
     stack: { gap: 16 },
     stackTight: { gap: 10 },
@@ -509,6 +509,8 @@ const createStyles = (palette: AppPalette) =>
       backgroundColor: palette.background,
       borderRadius: 22,
       borderCurve: "continuous",
+      borderWidth: 1,
+      borderColor: palette.modalBorder,
       borderTopColor: palette.primary,
       borderTopWidth: 4,
       gap: 16,
@@ -528,6 +530,8 @@ const createStyles = (palette: AppPalette) =>
       backgroundColor: palette.surface,
       borderRadius: 16,
       borderCurve: "continuous",
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.cardBorder,
       boxShadow: `0 1px 4px ${palette.shadow}`,
       gap: 4,
       minHeight: 148,
@@ -544,6 +548,8 @@ const createStyles = (palette: AppPalette) =>
       backgroundColor: palette.surface,
       borderRadius: 16,
       borderCurve: "continuous",
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.cardBorder,
       boxShadow: `0 1px 4px ${palette.shadow}`,
       flexDirection: "row",
       gap: 8,
@@ -560,6 +566,8 @@ const createStyles = (palette: AppPalette) =>
       backgroundColor: palette.surface,
       borderRadius: 16,
       borderCurve: "continuous",
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.cardBorder,
       boxShadow: `0 1px 4px ${palette.shadow}`,
       gap: 8,
       padding: 12,
@@ -585,6 +593,8 @@ const createStyles = (palette: AppPalette) =>
       backgroundColor: palette.surface,
       borderRadius: 16,
       borderCurve: "continuous",
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.cardBorder,
       boxShadow: `0 1px 4px ${palette.shadow}`,
       flexDirection: "row",
       gap: 8,

@@ -18,7 +18,7 @@ import { Spacing, type AppPalette } from "@/constants/theme";
 import { useIPadLayout } from "@/hooks/use-ipad-layout";
 import { useTheme } from "@/hooks/use-theme";
 import { APP_LOCALE } from "@/locale";
-import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
+import { useAppTheme, useThemedStyles } from "@/theme/app-theme-context";
 import { useRuleRepository } from "@/rules/repository";
 import type { RuleSetup } from "@/rules/types";
 import {
@@ -39,7 +39,7 @@ import {
 
 export default function SeatScreen() {
   const theme = useTheme();
-  const palette = usePalette();
+  const { palette } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   const { isWideLandscape } = useIPadLayout();
   const rulesRepo = useRuleRepository();
@@ -391,7 +391,7 @@ function SeatField({
   themeSecondary: string;
   gridCard?: boolean;
 }) {
-  const palette = usePalette();
+  const { palette, isDark } = useAppTheme();
   const styles = useThemedStyles(createStyles);
   return (
     <View style={[styles.seat, gridCard && styles.seatGridCard]}>
@@ -435,6 +435,7 @@ function SeatField({
         <TextInput
           accessibilityLabel={`座位${index + 1}玩家名稱`}
           accessibilityLanguage={APP_LOCALE}
+          keyboardAppearance={isDark ? "dark" : "light"}
           onChangeText={onName}
           placeholder="玩家名稱"
           placeholderTextColor={themeSecondary}
@@ -461,7 +462,7 @@ function SeatField({
   );
 }
 
-const createStyles = (palette: AppPalette) =>
+const createStyles = (palette: AppPalette, isDark: boolean) =>
   StyleSheet.create({
     screen: { flex: 1 },
     content: {
@@ -521,6 +522,8 @@ const createStyles = (palette: AppPalette) =>
       borderRadius: 22,
       borderCurve: "continuous",
       backgroundColor: palette.surface,
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.cardBorder,
       boxShadow: `0 1px 6px ${palette.shadow}`,
     },
     seatHeader: {
@@ -548,7 +551,7 @@ const createStyles = (palette: AppPalette) =>
       borderRadius: 14,
       borderCurve: "continuous",
       borderWidth: 1.5,
-      borderColor: "transparent",
+      borderColor: isDark ? palette.controlBorder : "transparent",
     },
     avatarFallback: {
       backgroundColor: palette.grouped,
@@ -566,6 +569,8 @@ const createStyles = (palette: AppPalette) =>
       borderRadius: 12,
       borderCurve: "continuous",
       backgroundColor: palette.grouped,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: palette.inputBorder,
       color: palette.ink,
       paddingHorizontal: 14,
       fontSize: 17,

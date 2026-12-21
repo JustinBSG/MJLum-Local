@@ -697,7 +697,7 @@ function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-const createStyles = (palette: AppPalette) =>
+const createStyles = (palette: AppPalette, isDark: boolean) =>
   StyleSheet.create({
     screen: { flex: 1 },
     overlay: {
@@ -714,8 +714,12 @@ const createStyles = (palette: AppPalette) =>
       gap: 20,
       borderRadius: 28,
       borderCurve: "continuous",
-      backgroundColor: palette.surface,
-      boxShadow: "0 20px 50px rgba(0, 0, 0, 0.25)",
+      backgroundColor: palette.dialogBg,
+      borderWidth: 1,
+      borderColor: palette.modalBorder,
+      boxShadow: isDark
+        ? "0 24px 60px rgba(0, 0, 0, 0.65)"
+        : "0 20px 50px rgba(0, 0, 0, 0.25)",
     },
     content: {
       width: "100%",
@@ -766,6 +770,8 @@ const createStyles = (palette: AppPalette) =>
       borderRadius: 12,
       borderCurve: "continuous",
       backgroundColor: palette.grouped,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: palette.inputBorder,
       color: palette.ink,
       paddingHorizontal: 14,
       fontSize: 17,
@@ -775,6 +781,8 @@ const createStyles = (palette: AppPalette) =>
       borderRadius: 12,
       borderCurve: "continuous",
       backgroundColor: palette.grouped,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: palette.inputBorder,
       color: palette.ink,
       minHeight: 44,
       width: 112,
@@ -788,6 +796,8 @@ const createStyles = (palette: AppPalette) =>
       borderRadius: 22,
       borderCurve: "continuous",
       backgroundColor: palette.surface,
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.cardBorder,
       boxShadow: `0 1px 4px ${palette.shadow}`,
       paddingHorizontal: 16,
       paddingVertical: 6,

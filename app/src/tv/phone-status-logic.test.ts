@@ -6,6 +6,7 @@ import {
   canStartLanServer,
   formatTvDate,
   formatTvTime,
+  mergeBatterySnapshot,
   normalizeBatteryLevel,
   rssiToWifiStrength,
 } from './phone-status-logic.ts';
@@ -142,5 +143,28 @@ describe('phone-status-logic', () => {
     assert.equal(normalizeBatteryLevel(null, 0.3), 0.3);
     assert.equal(normalizeBatteryLevel(undefined, 0.3), 0.3);
     assert.equal(normalizeBatteryLevel(-1, null), null);
+  });
+
+  it('merges native battery snapshots while keeping prior valid level on unavailable readings', () => {
+    const initial = { level: 0.3, isCharging: false, isLowPowerMode: false };
+    assert.deepEqual(mergeBatterySnapshot(null, initial), initial);
+    assert.deepEqual(
+      mergeBatterySnapshot({ level: 0.25, isCharging: true, lowPowerMode: true }, initial),
+      { level: 0.25, isCharging: true, isLowPowerMode: true },
+    );
+    assert.deepEqual(
+      mergeBatterySnapshot({ level: -1, isCharging: true, lowPowerMode: false }, initial),
+      { level: 0.3, isCharging: true, isLowPowerMode: false },
+    );
+    assert.deepEqual(mergeBatterySnapshot({ level: 0 }, initial), {
+      level: 0,
+      isCharging: false,
+      isLowPowerMode: false,
+    });
+    assert.deepEqual(mergeBatterySnapshot({ level: 1.05 }, initial), {
+      level: 1,
+      isCharging: false,
+      isLowPowerMode: false,
+    });
   });
 });
