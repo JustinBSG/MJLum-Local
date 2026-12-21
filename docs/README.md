@@ -23,6 +23,7 @@ MJLum (麻雀諗) is a scorekeeper for in-person Hong Kong Mahjong. The third ch
 | [../app/README.md](../app/README.md) | Environment setup, Expo Go, validation, and asset-generation commands |
 | [../design-system/mjlum/MASTER.md](../design-system/mjlum/MASTER.md) | Adopted design system |
 | [../design-system/mjlum/IMPLEMENTATION.md](../design-system/mjlum/IMPLEMENTATION.md) | Screen mapping and shared components |
+| [../design-system/mjlum/pages/tv-display.md](../design-system/mjlum/pages/tv-display.md) | Confirmed 16:9 Layout A TV display design spec (Version 1 · Release 2) |
 | [ui-ux-pro-max-skill.md](ui-ux-pro-max-skill.md) | Design-skill installation and usage background |
 
 ## Documentation language

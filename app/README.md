@@ -19,9 +19,19 @@ Connect the phone and computer to the same Wi-Fi network, then scan the terminal
 npx expo start --go --lan --clear
 ```
 
-## Standalone installation
+## Standalone installation and development builds
 
 Follow the [standalone installation guide](../docs/deployment.md) for Android APKs, free iPhone installation with Xcode Personal Team and seven-day signing renewal, EAS/TestFlight distribution, offline checks, and Xcode/Developer Mode troubleshooting. A standalone installation runs without Expo Go, Metro, or a computer on the same Wi-Fi network.
+
+Native wireless TV display (`modules/mjlum-tv-display/`) cannot run in Expo Go. Build a development client after prebuild:
+
+```powershell
+npx expo prebuild
+eas build --profile development --platform android
+eas build --profile development --platform ios
+```
+
+For optional Spotify now-playing metadata, set `EXPO_PUBLIC_SPOTIFY_CLIENT_ID` (or enter it in the in-app `電視投放` popup). Redirect URI: `mjlum://spotify-callback`.
 
 ## Validation
 
@@ -35,8 +45,11 @@ npm test
 
 - `src/app/`: Expo Router screens. The table, scoring, history, settlement, and statistics share internal panels under `/session`.
 - `src/session/`, `src/score/`, `src/rules/`: session state, exact-score arithmetic, and scoring rules.
-- `src/storage/`: local SQLite storage on iOS and Android.
-- `src/components/`: Apple Liquid Glass controls (`glass-surface.tsx`), grouped-card session popups (`session-popups.tsx`), animal avatars and unique logo picker (`player-avatar.tsx`), drag-to-swap `SessionTabBar` (`session-tab-bar.tsx`), share result cards (`share-results.tsx`), tables (`ledger-table.tsx`), numeric keypad (`number-field.tsx`), dual-handle slider (`fan-range.tsx`), dice animation (`dice-roller.tsx`), loading screen (`loading-screen.tsx`), and uniform full-label buttons (`table-ui.tsx`).
+- `src/storage/`: local SQLite storage on iOS and Android (schema v5 including `app_settings`).
+- `src/tv/`: Version 1 · Release 2 wireless TV display logic, LAN PIN/session state machine, Spotify PKCE OAuth and display-only client, phone status-bar telemetry, self-contained 16:9 HTML renderer (`render-tv-html.ts`), notifications, and `TvDisplayProvider`.
+- `modules/mjlum-tv-display/`: local Expo native module for iOS AirPlay (`AVRoutePickerView` + `WKWebView` external scene), Android Miracast `Presentation`, and Android-only embedded Local LAN HTTP/WebSocket server + foreground service.
+- `plugins/with-tv-display.js`: Expo config plugin registering iOS external display scene manifest, `spotify` query scheme, LAN usage text, and Android foreground service permissions.
+- `src/components/`: Apple Liquid Glass controls (`glass-surface.tsx`), grouped-card session popups (`session-popups.tsx`), animal avatars and unique logo picker (`player-avatar.tsx`), drag-to-swap `SessionTabBar` (`session-tab-bar.tsx`), share result cards (`share-results.tsx`), TV preview and share popup (`tv-scene.tsx`, `tv-share-popup.tsx`), tables (`ledger-table.tsx`), numeric keypad (`number-field.tsx`), dual-handle slider (`fan-range.tsx`), dice animation (`dice-roller.tsx`), loading screen (`loading-screen.tsx`), and uniform full-label buttons (`table-ui.tsx`).
 - `src/constants/`: `theme.ts` system palette and layout tokens, `brand.ts` mascot SVG source, and `player-logos.ts` 18 built-in animal SVG avatars.
 - The web version uses an in-memory database for previews. Refreshing it clears that preview's data.
 

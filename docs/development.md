@@ -297,3 +297,22 @@ Do not invent product answers for these gaps. Items 1–2 are general / earlier 
 ### Chosen Android wireless path (21 December 2026)
 
 **Hybrid (Miracast-class `Presentation` + Embedded Local LAN Web Server)** is the decided Android wireless path for Version 1 · Release 2. It stays free ($0) and local-network only (zero internet required on the TV), provides native one-tap wireless presentation where Miracast is supported, and covers Pixel phones and Google TV / Android TV browsers via the embedded Local LAN Web Server. Google Cast and wired HDMI / USB-C are not the chosen fulfilment.
+
+## Implementation status on `uat` (21 December 2026)
+
+Implemented on `features/share/tv-display`, `features/share/spotify`, `features/share/phone-status`, and `ui`, then merged into `uat`:
+
+- **Packages installed (SDK 58 compatible via `npx expo install`):** `expo-dev-client`, `expo-battery`, `expo-network`, `expo-notifications`, `expo-secure-store`, `expo-auth-session`, `expo-web-browser`, `expo-crypto`. `app/eas.json` now includes a `"development"` build profile (`developmentClient: true`).
+- **Local Expo module (`app/modules/mjlum-tv-display/`):**
+  - **iOS (`ios/MjlumTvDisplayModule.swift`, `MjlumTvDisplay.podspec`):** `MjlumAirPlayPickerView` (`AVRoutePickerView`), `MjlumExternalDisplaySceneDelegate`, noninteractive `WKWebView` external scene manager with iOS 27 `UISceneAccessory` availability guard, and `showErrorFallback` black screen no-mirror safeguard.
+  - **Android (`android/src/main/java/expo/modules/mjlumtvdisplay/`):** `MjlumPresentationController` (`DisplayManager` + `android.app.Presentation`), dependency-free `MjlumLanServer` (embedded HTTP + RFC 6455 WebSocket server, fresh 4-digit PIN, 1-TV `409` rejection, `< 30 min` token reconnect vs `>= 30 min` PIN re-entry, `/api/state` polling fallback, `/api/artwork` LAN proxy), and `MjlumTvForegroundService` (`dataSync` foreground service + `WifiLock`).
+  - **JS bridge (`app/modules/mjlum-tv-display/index.ts`):** uses `requireOptionalNativeModule` + guarded `requireNativeView` so Expo Go and Web degrade safely without crashing.
+- **Config plugin (`app/plugins/with-tv-display.js`):** registered in `app/app.json` alongside `expo-notifications`, `expo-secure-store`, and `expo-web-browser`. Configures iOS `UIApplicationSceneManifest` (`UIWindowSceneSessionRoleExternalDisplayNonInteractive`), `LSApplicationQueriesSchemes` (`spotify`), `NSLocalNetworkUsageDescription`, and Android foreground-service / LAN / `POST_NOTIFICATIONS` permissions and `<service>` entry.
+- **Local settings store:** `app/src/storage/local-store.ts` bumped to `LOCAL_STORE_VERSION = 5` adding the `app_settings` table for persisted TV preferences (`timeFormat`, `tvTheme`, `spotifyClientId`), with web fallback in `settings-repository.web.ts`.
+- **Spotify Client ID configuration:** reads `settings.spotifyClientId`, falling back to `EXPO_PUBLIC_SPOTIFY_CLIENT_ID` or `expo.extra.spotifyClientId`. Redirect URI: `mjlum://spotify-callback` (PKCE OAuth 2.0, tokens persisted via `expo-secure-store` and deleted on `中斷連接 Spotify`).
+- **Automated verification (completed on `uat`):** `npm test` (138/138 tests passing across 45 suites, including `lan-session.test.ts`, `snapshot.test.ts`, `spotify-logic.test.ts`, `phone-status-logic.test.ts`, and `render-tv-html.test.ts`), `npx tsc --noEmit` (0 errors), `npm run lint` (0 errors), and `npx expo config --json` (exit 0).
+- **Still requiring physical-device / external verification:**
+  - Compiling and testing a real Development Build (`npx expo prebuild` / `eas build --profile development`). Expo Go cannot load `MjlumTvDisplay`.
+  - Real-device verification of phone sleep/lock behavior on iOS AirPlay (`UISceneAccessory.externalNonInteractive`) and Android Miracast (`Presentation`) to confirm last-frame retention vs. OS blanking.
+  - Real-device verification of iOS/Android Spotify App Remote offline playback (requires Spotify app installed and physical device) and external Spotify Developer Policy review.
+  - End-to-end Android Local LAN test against real smart TV browsers (Samsung Tizen, LG webOS, Google TV browser) and router client-isolation behavior.
