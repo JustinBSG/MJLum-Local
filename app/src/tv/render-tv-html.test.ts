@@ -278,4 +278,26 @@ describe('render-tv-html', () => {
     assert.ok(html.includes('grid-template-rows: repeat(3, minmax(0, 1fr));'));
     assert.ok(html.includes('aspect-ratio: 19 / 26;'));
   });
+
+  it('auto-slides overflowing unseated players strip using the marquee viewport and signature guard', () => {
+    const payload = buildTvDisplayPayload({
+      session: null,
+      isOnActiveTable: false,
+      latestHand: null,
+      dice: null,
+      spotify: { status: 'disconnected', isPlaying: false, updatedAtMs: 0 },
+      phoneStatus: phone,
+      theme: 'light',
+      error: null,
+      nowMs: 1000,
+    });
+
+    const html = buildTvHtmlDocument(payload, { lanMode: false });
+    assert.ok(html.includes('class="marquee-viewport unseated-viewport" id="unseatedWrap"'));
+    assert.ok(html.includes('class="marquee-track unseated-list" id="unseatedList"'));
+    assert.ok(html.includes('.marquee-track.unseated-list'));
+    assert.ok(html.includes("measureMarquee('unseatedWrap', 'unseatedList')"));
+    assert.ok(html.includes('lastUnseatedSig'));
+    assert.ok(html.includes("scheduleMarqueeRefresh('unseated')"));
+  });
 });

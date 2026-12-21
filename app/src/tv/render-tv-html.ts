@@ -320,12 +320,21 @@ export function buildTvHtmlDocument(
   .unseated-strip {
     background: var(--tv-surface); border: 1px solid var(--tv-border); border-radius: 1.2vw;
     padding: 0.78vw 1.3vw; display: flex; align-items: center; gap: 1.1vw; flex-shrink: 0;
+    min-width: 0; overflow: hidden;
   }
-  .unseated-label { font-size: 1.2vw; font-weight: 700; color: var(--tv-muted); white-space: nowrap; padding-right: 0.85vw; border-right: 1px solid var(--tv-border); }
-  .unseated-list { display: flex; align-items: center; gap: 0.9vw; flex-wrap: nowrap; overflow: hidden; flex: 1; }
+  .unseated-label { font-size: 1.2vw; font-weight: 700; color: var(--tv-muted); white-space: nowrap; padding-right: 0.85vw; border-right: 1px solid var(--tv-border); flex-shrink: 0; }
+  .marquee-viewport.unseated-viewport { flex: 1; width: auto; min-width: 0; }
+  .marquee-viewport.unseated-viewport.is-scrolling {
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 1.5%, #000 97%, transparent 100%);
+    mask-image: linear-gradient(to right, transparent 0%, #000 1.5%, #000 97%, transparent 100%);
+  }
+  .marquee-track.unseated-list {
+    display: inline-flex; align-items: center; gap: 0.9vw; flex-wrap: nowrap;
+    width: max-content; padding: 0 0.4vw;
+  }
   .unseated-pill {
     display: inline-flex; align-items: center; gap: 0.55vw; padding: 0.35vw 0.9vw 0.35vw 0.5vw;
-    border-radius: 999px; background: var(--tv-surface-2); border: 1px solid var(--tv-border); white-space: nowrap;
+    border-radius: 999px; background: var(--tv-surface-2); border: 1px solid var(--tv-border); white-space: nowrap; flex-shrink: 0;
   }
   .mini-avatar { width: 2.0vw; height: 2.0vw; border-radius: 50%; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; font-size: 0.95vw; font-weight: 800; background: var(--tv-pill-bg); flex-shrink: 0; }
   .mini-avatar svg { width: 100%; height: 100%; }
@@ -569,7 +578,9 @@ export function buildTvHtmlDocument(
         </div>
         <div class="unseated-strip hidden" id="unseated-strip">
           <span class="unseated-label" id="unseatedLabel">未入座玩家</span>
-          <div class="unseated-list" id="unseatedList"></div>
+          <div class="marquee-viewport unseated-viewport" id="unseatedWrap">
+            <div class="marquee-track unseated-list" id="unseatedList"></div>
+          </div>
         </div>
       </div>
 
@@ -698,6 +709,9 @@ export function buildTvHtmlDocument(
   var lastMarqueeTitle = null;
   var lastMarqueeArtist = null;
   var spTrackWasVisible = false;
+  var lastUnseatedSig = null;
+  var unseatedWasVisible = false;
+  var marqueePending = { spotify: false, unseated: false };
   var marqueeRafId = null;
 
   function measureMarquee(wrapId, trackId) {
@@ -710,21 +724,33 @@ export function buildTvHtmlDocument(
     var overflowPx = Math.ceil(track.scrollWidth - wrap.clientWidth);
     if (overflowPx > 2) {
       var pxPerSec = Math.max(28, (window.innerWidth || 1280) * 0.032);
-      var durSec = Math.max(6, Math.min(36, (overflowPx / pxPerSec) / 0.42));
+      var durSec = Math.max(6, Math.min(48, (overflowPx / pxPerSec) / 0.42));
       wrap.style.setProperty('--marquee-shift', '-' + overflowPx + 'px');
       wrap.style.setProperty('--marquee-dur', durSec.toFixed(2) + 's');
       wrap.classList.add('is-scrolling');
     }
   }
 
-  function scheduleMarqueeRefresh() {
+  function scheduleMarqueeRefresh(scope) {
+    var target = typeof scope === 'string' ? scope : 'all';
+    if (target === 'all' || target === 'spotify') marqueePending.spotify = true;
+    if (target === 'all' || target === 'unseated') marqueePending.unseated = true;
     if (marqueeRafId !== null && typeof window.cancelAnimationFrame === 'function') {
       window.cancelAnimationFrame(marqueeRafId);
     }
     var run = function() {
       marqueeRafId = null;
-      measureMarquee('spTitleWrap', 'spTitle');
-      measureMarquee('spArtistWrap', 'spArtist');
+      var doSpotify = marqueePending.spotify;
+      var doUnseated = marqueePending.unseated;
+      marqueePending.spotify = false;
+      marqueePending.unseated = false;
+      if (doSpotify) {
+        measureMarquee('spTitleWrap', 'spTitle');
+        measureMarquee('spArtistWrap', 'spArtist');
+      }
+      if (doUnseated) {
+        measureMarquee('unseatedWrap', 'unseatedList');
+      }
     };
     if (typeof window.requestAnimationFrame === 'function') {
       marqueeRafId = window.requestAnimationFrame(run);
@@ -1042,6 +1068,7 @@ export function buildTvHtmlDocument(
       spAnchorPlaying = false;
       spTrackKey = '';
       spTrackWasVisible = false;
+      unseatedWasVisible = false;
       stopSpotifyLoop();
       resetWaveformToRest();
       hideConnToast();
@@ -1072,6 +1099,7 @@ export function buildTvHtmlDocument(
     if (isIdle) {
       chipRules.classList.add('hidden');
       chipHands.classList.add('hidden');
+      unseatedWasVisible = false;
     } else {
       var s = payload.session;
       chipRules.textContent = s.rulesName + ' · ' + s.paymentLabel;
@@ -1115,14 +1143,32 @@ export function buildTvHtmlDocument(
       if (unseated.length > 0) {
         strip.classList.remove('hidden');
         document.getElementById('unseatedLabel').textContent = '未入座玩家 (' + unseated.length + ')';
-        document.getElementById('unseatedList').innerHTML = unseated.map(function(p) {
-          var av = p.avatarSvg ? p.avatarSvg : esc((p.avatar || '?').slice(0, 1));
-          return '<div class="unseated-pill"><span class="mini-avatar">' + av + '</span>' +
-            '<span class="unseated-name">' + esc(p.name) + '</span>' +
-            '<span class="unseated-score ' + scoreClass(p.balanceSign) + '">' + esc(p.balanceText) + '</span></div>';
-        }).join('');
+        var unseatedSig = unseated.map(function(p) {
+          return (p.playerId || '') + '\\u0000' + (p.name || '') + '\\u0000' + (p.avatar || '') + '\\u0000' + (p.balanceText || '') + '\\u0000' + (p.balanceSign || '');
+        }).join('\\u0001');
+        var unseatedChanged = unseatedSig !== lastUnseatedSig;
+        if (unseatedChanged) {
+          lastUnseatedSig = unseatedSig;
+          document.getElementById('unseatedList').innerHTML = unseated.map(function(p) {
+            var av = p.avatarSvg ? p.avatarSvg : esc((p.avatar || '?').slice(0, 1));
+            return '<div class="unseated-pill"><span class="mini-avatar">' + av + '</span>' +
+              '<span class="unseated-name">' + esc(p.name) + '</span>' +
+              '<span class="unseated-score ' + scoreClass(p.balanceSign) + '">' + esc(p.balanceText) + '</span></div>';
+          }).join('');
+        }
+        if (unseatedChanged || !unseatedWasVisible) {
+          scheduleMarqueeRefresh('unseated');
+        }
+        unseatedWasVisible = true;
       } else {
         strip.classList.add('hidden');
+        if (lastUnseatedSig !== '') {
+          lastUnseatedSig = '';
+          document.getElementById('unseatedList').innerHTML = '';
+        }
+        var uWrap = document.getElementById('unseatedWrap');
+        if (uWrap) uWrap.classList.remove('is-scrolling');
+        unseatedWasVisible = false;
       }
     }
 
@@ -1156,7 +1202,7 @@ export function buildTvHtmlDocument(
         document.getElementById('spArtist').textContent = nextArtist;
       }
       if (titleChanged || artistChanged || !spTrackWasVisible) {
-        scheduleMarqueeRefresh();
+        scheduleMarqueeRefresh('spotify');
       }
       spTrackWasVisible = true;
       var artImg = document.getElementById('spArtImg');
@@ -1248,7 +1294,7 @@ export function buildTvHtmlDocument(
 
   window.__mjlumUpdate = render;
   render(currentPayload);
-  window.addEventListener('resize', scheduleMarqueeRefresh);
+  window.addEventListener('resize', function() { scheduleMarqueeRefresh('all'); });
 
   if (LAN_MODE) {
     var pinOverlay = document.getElementById('pin-overlay');

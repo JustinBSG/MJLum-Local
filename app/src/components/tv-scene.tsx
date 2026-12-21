@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   Animated,
@@ -10,6 +10,7 @@ import {
   View,
   type StyleProp,
   type TextStyle,
+  type ViewStyle,
 } from "react-native";
 import Svg, { Circle, Path, Rect } from "react-native-svg";
 
@@ -282,6 +283,82 @@ function MarqueeText({
         >
           {text}
         </Animated.Text>
+      </ScrollView>
+    </View>
+  );
+}
+
+function MarqueeStrip({
+  contentKey,
+  style,
+  contentStyle,
+  children,
+}: {
+  contentKey: string;
+  style?: StyleProp<ViewStyle>;
+  contentStyle?: StyleProp<ViewStyle>;
+  children: ReactNode;
+}) {
+  const [containerWidth, setContainerWidth] = useState(0);
+  const [contentWidth, setContentWidth] = useState(0);
+  const [translateX] = useState(() => new Animated.Value(0));
+
+  useEffect(() => {
+    translateX.stopAnimation();
+    translateX.setValue(0);
+    const overflow = Math.ceil(contentWidth - containerWidth);
+    if (containerWidth <= 0 || contentWidth <= 0 || overflow <= 1) {
+      return;
+    }
+    const travelMs = Math.max(2400, Math.min(18000, overflow * 36));
+    const loop = Animated.loop(
+      Animated.sequence([
+        Animated.delay(1800),
+        Animated.timing(translateX, {
+          toValue: -overflow,
+          duration: travelMs,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+        Animated.delay(1600),
+        Animated.timing(translateX, {
+          toValue: 0,
+          duration: travelMs,
+          easing: Easing.inOut(Easing.ease),
+          useNativeDriver: true,
+        }),
+      ]),
+    );
+    loop.start();
+    return () => {
+      loop.stop();
+      translateX.setValue(0);
+    };
+  }, [contentKey, containerWidth, contentWidth, translateX]);
+
+  return (
+    <View
+      style={[styles.marqueeStripWrap, style]}
+      onLayout={(ev) => {
+        const w = ev.nativeEvent.layout.width;
+        if (w > 0) setContainerWidth((prev) => (Math.abs(w - prev) >= 1 ? w : prev));
+      }}
+    >
+      <ScrollView
+        horizontal
+        scrollEnabled={false}
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.marqueeContent}
+      >
+        <Animated.View
+          onLayout={(ev) => {
+            const w = ev.nativeEvent.layout.width;
+            if (w > 0) setContentWidth((prev) => (Math.abs(w - prev) >= 1 ? w : prev));
+          }}
+          style={[contentStyle, { transform: [{ translateX }] }]}
+        >
+          {children}
+        </Animated.View>
       </ScrollView>
     </View>
   );
@@ -1057,8 +1134,14 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                   >
                     {`未入座 (${payload.session.unseated.length})`}
                   </Text>
-                  <View style={[styles.unseatedList, { gap: 0.7 * vw }]}>
-                    {payload.session.unseated.slice(0, 4).map((p) => (
+                  <MarqueeStrip
+                    contentKey={payload.session.unseated
+                      .map((p) => `${p.playerId}:${p.name}:${p.avatar}:${p.balanceText}`)
+                      .join("|")}
+                    style={styles.unseatedViewport}
+                    contentStyle={[styles.unseatedTrack, { gap: 0.7 * vw }]}
+                  >
+                    {payload.session.unseated.map((p) => (
                       <View
                         key={p.playerId}
                         style={[
@@ -1104,7 +1187,7 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                         </Text>
                       </View>
                     ))}
-                  </View>
+                  </MarqueeStrip>
                 </View>
               ) : null}
             </>
@@ -1550,9 +1633,12 @@ const styles = StyleSheet.create({
     paddingVertical: 3,
     borderRadius: 6,
     borderWidth: StyleSheet.hairlineWidth,
+    minWidth: 0,
+    overflow: "hidden",
   },
-  unseatedLabel: { fontSize: 6.5, fontWeight: "700", borderRightWidth: StyleSheet.hairlineWidth },
-  unseatedList: { flexDirection: "row", alignItems: "center", gap: 4, flex: 1, overflow: "hidden" },
+  unseatedLabel: { fontSize: 6.5, fontWeight: "700", borderRightWidth: StyleSheet.hairlineWidth, flexShrink: 0 },
+  unseatedViewport: { flex: 1, minWidth: 0, overflow: "hidden" },
+  unseatedTrack: { flexDirection: "row", alignItems: "center" },
   unseatedPill: {
     flexDirection: "row",
     alignItems: "center",
@@ -1591,6 +1677,7 @@ const styles = StyleSheet.create({
   },
   spTrack: { flex: 1, minWidth: 0, minHeight: 0, justifyContent: "space-between", gap: 3 },
   marqueeWrap: { width: "100%", overflow: "hidden" },
+  marqueeStripWrap: { overflow: "hidden" },
   marqueeContent: { flexGrow: 0, alignItems: "center" },
   spHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   spBrand: { flexDirection: "row", alignItems: "center", gap: 3 },
