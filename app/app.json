@@ -57,7 +57,11 @@
             "zh-Hant-HK"
           ]
         }
-      ]
+      ],
+      "expo-secure-store",
+      "expo-web-browser",
+      "expo-notifications",
+      "./plugins/with-tv-display"
     ],
     "experiments": {
       "typedRoutes": true,
