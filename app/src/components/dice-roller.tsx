@@ -9,9 +9,11 @@ import {
   rollDice,
   type DiceRoll,
 } from "@/session/dice";
+import { type AppPalette } from "@/constants/theme";
 import type { TvDiceOverlay } from "@/tv/types";
+import { useThemedStyles } from "@/theme/app-theme-context";
 import { useReduceMotion } from "./glass-surface";
-import { Action, palette } from "./table-ui";
+import { Action } from "./table-ui";
 import { ThemedText } from "./themed-text";
 
 const PIPS = [
@@ -56,6 +58,7 @@ export function DiceRoller({
   onClose: () => void;
   onRollEvent?: (event: TvDiceOverlay | null) => void;
 }) {
+  const styles = useThemedStyles(createStyles);
   const [count, setCount] = useState(MIN_DICE);
   const [faces, setFaces] = useState<number[]>([1]);
   const [result, setResult] = useState<DiceRoll | null>(null);
@@ -207,8 +210,8 @@ export function DiceRoller({
                 width={46}
                 height={46}
                 rx={10}
-                fill={palette.surface}
-                stroke={palette.fillStrong}
+                fill="#FFFFFF"
+                stroke="#CBD5E1"
                 strokeWidth={2}
               />
               {PIPS[face].map(([cx, cy], p) => (
@@ -219,7 +222,7 @@ export function DiceRoller({
                   r={3.5}
                   fill={
                     face === 1 || face === 4
-                      ? palette.destructive
+                      ? "#DC2626"
                       : "#1C1C1E"
                   }
                 />
@@ -261,47 +264,48 @@ export function DiceRoller({
   );
 }
 
-const styles = StyleSheet.create({
-  panel: {
-    gap: 20,
-    padding: 20,
-    borderRadius: 24,
-    borderCurve: "continuous",
-    backgroundColor: palette.surface,
-    boxShadow: "0 1px 4px rgba(0, 0, 0, 0.04)",
-  },
-  controls: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  count: { fontSize: 16, fontWeight: "700", fontVariant: ["tabular-nums"] },
-  tray: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 16,
-    justifyContent: "center",
-    padding: 20,
-    paddingTop: 32,
-    backgroundColor: palette.grouped,
-    borderRadius: 18,
-    borderCurve: "continuous",
-    minHeight: 112,
-  },
-  result: {
-    alignItems: "center",
-    justifyContent: "center",
-    minHeight: 114,
-    gap: 4,
-  },
-  total: {
-    fontSize: 44,
-    lineHeight: 52,
-    fontWeight: "700",
-    color: palette.primary,
-    fontVariant: ["tabular-nums"],
-  },
-  seat: { fontSize: 16, fontWeight: "600" },
-});
+const createStyles = (palette: AppPalette) =>
+  StyleSheet.create({
+    panel: {
+      gap: 20,
+      padding: 20,
+      borderRadius: 24,
+      borderCurve: "continuous",
+      backgroundColor: palette.surface,
+      boxShadow: `0 1px 4px ${palette.shadow}`,
+    },
+    controls: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 12,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    count: { fontSize: 16, fontWeight: "700", fontVariant: ["tabular-nums"] },
+    tray: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 16,
+      justifyContent: "center",
+      padding: 20,
+      paddingTop: 32,
+      backgroundColor: palette.grouped,
+      borderRadius: 18,
+      borderCurve: "continuous",
+      minHeight: 112,
+    },
+    result: {
+      alignItems: "center",
+      justifyContent: "center",
+      minHeight: 114,
+      gap: 4,
+    },
+    total: {
+      fontSize: 44,
+      lineHeight: 52,
+      fontWeight: "700",
+      color: palette.primary,
+      fontVariant: ["tabular-nums"],
+    },
+    seat: { fontSize: 16, fontWeight: "600" },
+  });

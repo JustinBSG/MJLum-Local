@@ -8,14 +8,18 @@ import {
   View,
 } from "react-native";
 
+import { type AppPalette } from "@/constants/theme";
 import { APP_LOCALE } from "@/locale";
+import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
 import { useTvDisplay } from "@/tv/tv-display-context";
 import { Clock, Link2, Monitor, Music, Smartphone, Tv, Unlink, Wifi } from "./icons";
-import { Action, palette } from "./table-ui";
+import { Action } from "./table-ui";
 import { ThemedText } from "./themed-text";
 import { TvScenePreview } from "./tv-scene";
 
 export function TvSharePopup({ onClose }: { onClose: () => void }) {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   const tv = useTvDisplay();
   const [clientIdInput, setClientIdInput] = useState(tv.settings.spotifyClientId);
   const [previewOpen, setPreviewOpen] = useState(true);
@@ -397,99 +401,100 @@ export function TvSharePopup({ onClose }: { onClose: () => void }) {
   );
 }
 
-const styles = StyleSheet.create({
-  scroll: { maxHeight: 620 },
-  container: { gap: 14, paddingBottom: 4 },
-  header: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
-  },
-  headerTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
-  card: {
-    backgroundColor: palette.grouped,
-    borderRadius: 18,
-    borderCurve: "continuous",
-    padding: 14,
-    gap: 10,
-  },
-  sectionTitleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
-  cardTitle: { fontSize: 15, fontWeight: "700", color: palette.ink },
-  sectionBody: { gap: 10 },
-  row: { flexDirection: "row", alignItems: "stretch", gap: 10 },
-  half: { flex: 1 },
-  stepsBox: {
-    gap: 6,
-    padding: 12,
-    borderRadius: 14,
-    backgroundColor: palette.surface,
-  },
-  stepTitle: {
-    fontSize: 14,
-    fontWeight: "700",
-    color: palette.ink,
-    marginBottom: 2,
-  },
-  hintBox: {
-    padding: 12,
-    borderRadius: 12,
-    backgroundColor: palette.surface,
-  },
-  errorBox: {
-    padding: 10,
-    borderRadius: 12,
-    backgroundColor: palette.negativeTint,
-  },
-  lanInfoBox: {
-    gap: 8,
-    padding: 12,
-    borderRadius: 14,
-    backgroundColor: palette.surface,
-  },
-  lanUrl: {
-    fontSize: 18,
-    lineHeight: 24,
-    fontWeight: "700",
-    color: palette.primary,
-    fontVariant: ["tabular-nums"],
-  },
-  pinBox: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    minHeight: 56,
-    backgroundColor: palette.selected,
-    paddingHorizontal: 14,
-    paddingVertical: 12,
-    borderRadius: 12,
-  },
-  pinDigits: {
-    fontSize: 28,
-    lineHeight: 36,
-    includeFontPadding: false,
-    fontWeight: "800",
-    letterSpacing: 6,
-    color: palette.primary,
-    fontVariant: ["tabular-nums"],
-  },
-  input: {
-    backgroundColor: palette.surface,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    color: palette.ink,
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.line,
-  },
-  previewHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  previewToggle: { minHeight: 36, paddingHorizontal: 10 },
-});
+const createStyles = (palette: AppPalette) =>
+  StyleSheet.create({
+    scroll: { maxHeight: 620 },
+    container: { gap: 14, paddingBottom: 4 },
+    header: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 10,
+    },
+    headerTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+    statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+    card: {
+      backgroundColor: palette.grouped,
+      borderRadius: 18,
+      borderCurve: "continuous",
+      padding: 14,
+      gap: 10,
+    },
+    sectionTitleRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+    cardTitle: { fontSize: 15, fontWeight: "700", color: palette.ink },
+    sectionBody: { gap: 10 },
+    row: { flexDirection: "row", alignItems: "stretch", gap: 10 },
+    half: { flex: 1 },
+    stepsBox: {
+      gap: 6,
+      padding: 12,
+      borderRadius: 14,
+      backgroundColor: palette.surface,
+    },
+    stepTitle: {
+      fontSize: 14,
+      fontWeight: "700",
+      color: palette.ink,
+      marginBottom: 2,
+    },
+    hintBox: {
+      padding: 12,
+      borderRadius: 12,
+      backgroundColor: palette.surface,
+    },
+    errorBox: {
+      padding: 10,
+      borderRadius: 12,
+      backgroundColor: palette.negativeTint,
+    },
+    lanInfoBox: {
+      gap: 8,
+      padding: 12,
+      borderRadius: 14,
+      backgroundColor: palette.surface,
+    },
+    lanUrl: {
+      fontSize: 18,
+      lineHeight: 24,
+      fontWeight: "700",
+      color: palette.primary,
+      fontVariant: ["tabular-nums"],
+    },
+    pinBox: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 12,
+      minHeight: 56,
+      backgroundColor: palette.selected,
+      paddingHorizontal: 14,
+      paddingVertical: 12,
+      borderRadius: 12,
+    },
+    pinDigits: {
+      fontSize: 28,
+      lineHeight: 36,
+      includeFontPadding: false,
+      fontWeight: "800",
+      letterSpacing: 6,
+      color: palette.primary,
+      fontVariant: ["tabular-nums"],
+    },
+    input: {
+      backgroundColor: palette.surface,
+      borderRadius: 12,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      fontSize: 14,
+      color: palette.ink,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: palette.line,
+    },
+    previewHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+    },
+    previewToggle: { minHeight: 36, paddingHorizontal: 10 },
+  });

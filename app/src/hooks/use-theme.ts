@@ -1,4 +1,5 @@
-import { Colors } from "@/constants/theme";
+import { useAppTheme } from "@/theme/app-theme-context";
+
 export function useTheme() {
-  return Colors.light;
+  return useAppTheme().colors;
 }

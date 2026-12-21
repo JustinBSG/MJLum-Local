@@ -15,7 +15,8 @@ import {
 } from "expo-glass-effect";
 import { ChevronLeft, type LucideIcon } from "./icons";
 
-import { palette } from "@/constants/theme";
+import { type AppPalette } from "@/constants/theme";
+import { useAppTheme, useThemedStyles } from "@/theme/app-theme-context";
 import { ThemedText } from "./themed-text";
 
 function createAccessibilityStore(
@@ -80,12 +81,14 @@ export const GlassSurface = memo(function GlassSurface({
   tintColor?: ColorValue;
 }) {
   const { canUseGlass, reduceTransparency } = useGlassAvailability();
+  const { colorScheme } = useAppTheme();
+  const styles = useThemedStyles(createStyles);
 
   if (canUseGlass) {
     return (
       <GlassView
         glassEffectStyle="regular"
-        colorScheme="light"
+        colorScheme={colorScheme}
         isInteractive={isInteractive}
         tintColor={tintColor}
         style={[{ borderCurve: "continuous" }, style]}
@@ -127,6 +130,8 @@ export const GlassPillButton = memo(function GlassPillButton({
   primary?: boolean;
 }) {
   const [focused, setFocused] = useState(false);
+  const { palette } = useAppTheme();
+  const styles = useThemedStyles(createStyles);
   const iconColor = primary ? "#FFFFFF" : palette.primary;
 
   return (
@@ -182,47 +187,48 @@ export const GlassBackButton = memo(function GlassBackButton({
   );
 });
 
-const styles = StyleSheet.create({
-  fallback: {
-    backgroundColor: "rgba(255, 255, 255, 0.88)",
-    borderCurve: "continuous",
-  },
-  fallbackElevated: {
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: "rgba(0, 0, 0, 0.06)",
-    boxShadow: "0 4px 16px rgba(0, 0, 0, 0.08)",
-  },
-  fallbackSolid: {
-    backgroundColor: "#FFFFFF",
-  },
-  pillSurface: {
-    borderRadius: 999,
-  },
-  pillPrimary: {
-    backgroundColor: "#007AFF",
-  },
-  pillPressable: {
-    minHeight: 44,
-    minWidth: 44,
-    paddingHorizontal: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 4,
-    borderRadius: 999,
-  },
-  pillIconOnly: {
-    paddingHorizontal: 10,
-  },
-  pillLabel: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: "600",
-    color: "#000000",
-  },
-  pillFocus: {
-    outlineWidth: 3,
-    outlineColor: "#007AFF",
-    outlineOffset: 2,
-  },
-});
+const createStyles = (palette: AppPalette) =>
+  StyleSheet.create({
+    fallback: {
+      backgroundColor: palette.glassFallback,
+      borderCurve: "continuous",
+    },
+    fallbackElevated: {
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: palette.glassBorder,
+      boxShadow: `0 4px 16px ${palette.shadow}`,
+    },
+    fallbackSolid: {
+      backgroundColor: palette.surface,
+    },
+    pillSurface: {
+      borderRadius: 999,
+    },
+    pillPrimary: {
+      backgroundColor: palette.primary,
+    },
+    pillPressable: {
+      minHeight: 44,
+      minWidth: 44,
+      paddingHorizontal: 14,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 4,
+      borderRadius: 999,
+    },
+    pillIconOnly: {
+      paddingHorizontal: 10,
+    },
+    pillLabel: {
+      fontSize: 15,
+      lineHeight: 20,
+      fontWeight: "600",
+      color: palette.ink,
+    },
+    pillFocus: {
+      outlineWidth: 3,
+      outlineColor: palette.primary,
+      outlineOffset: 2,
+    },
+  });

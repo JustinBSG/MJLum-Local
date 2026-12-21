@@ -7,12 +7,14 @@ import { ChevronRight, History, Play, Trash2, X } from "@/components/icons";
 import { GlassBackButton } from "@/components/glass-surface";
 import { LedgerControls, LedgerTable } from "@/components/ledger-table";
 import { balanceColor, scoreSign } from "@/components/session-popups";
-import { Action, palette } from "@/components/table-ui";
+import { Action } from "@/components/table-ui";
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
+import { type AppPalette } from "@/constants/theme";
 import { useIPadLayout } from "@/hooks/use-ipad-layout";
 import { APP_LOCALE } from "@/locale";
 import { useSessionRepository } from "@/session/repository";
+import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
 import {
   formatBalance,
   resumeSession,
@@ -35,7 +37,10 @@ function heading(session: Session): string {
   return session.title ? `${session.title} · ${when}` : when;
 }
 
-function statusTone(status: Session["status"]): { bg: string; fg: string } {
+function statusTone(
+  status: Session["status"],
+  palette: AppPalette,
+): { bg: string; fg: string } {
   if (status === "paused") {
     return { bg: palette.orangeTint, fg: palette.orangeText };
   }
@@ -49,6 +54,8 @@ function statusTone(status: Session["status"]): { bg: string; fg: string } {
 }
 
 export default function HistoryScreen() {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   const insets = useSafeAreaInsets();
   const repo = useSessionRepository();
   const { isWideLandscape } = useIPadLayout();
@@ -191,7 +198,7 @@ export default function HistoryScreen() {
   );
 
   const detailShell = selected ? (() => {
-    const tone = statusTone(selected.status);
+    const tone = statusTone(selected.status, palette);
     const when = sessionDate(selected);
     return (
       <View style={styles.detailShell}>
@@ -359,7 +366,9 @@ const SessionHistoryCard = memo(function SessionHistoryCard({
   active: boolean;
   onSelect: (id: string) => void;
 }) {
-  const tone = statusTone(session.status);
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
+  const tone = statusTone(session.status, palette);
   const when = sessionDate(session);
   return (
     <Pressable
@@ -425,7 +434,7 @@ const SessionHistoryCard = memo(function SessionHistoryCard({
             <ThemedText
               style={[
                 styles.playerBalance,
-                { color: balanceColor(scoreSign(player.balance)) },
+                { color: balanceColor(scoreSign(player.balance), palette.muted, palette) },
               ]}
             >
               {formatBalance(player.balance)}
@@ -437,217 +446,218 @@ const SessionHistoryCard = memo(function SessionHistoryCard({
   );
 });
 
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: {
-    width: "100%",
-    maxWidth: 720,
-    alignSelf: "center",
-    padding: 20,
-    gap: 14,
-  },
-  splitShell: {
-    flex: 1,
-    width: "100%",
-    maxWidth: 1120,
-    alignSelf: "center",
-    paddingHorizontal: 24,
-  },
-  splitHeader: {
-    paddingTop: 12,
-    paddingBottom: 14,
-    gap: 10,
-  },
-  splitColumns: {
-    flex: 1,
-    flexDirection: "row",
-    gap: 20,
-  },
-  masterPane: {
-    width: 390,
-    flexGrow: 0,
-  },
-  detailPane: {
-    flex: 1,
-  },
-  paneContent: {
-    gap: 12,
-    paddingBottom: 24,
-  },
-  phoneDetailShell: {
-    flex: 1,
-    width: "100%",
-    maxWidth: 720,
-    alignSelf: "center",
-    paddingHorizontal: 20,
-    gap: 12,
-  },
-  detailShell: {
-    flex: 1,
-    gap: 12,
-  },
-  detailHeaderCard: {
-    backgroundColor: palette.surface,
-    borderRadius: 22,
-    borderCurve: "continuous",
-    padding: 16,
-    gap: 12,
-    boxShadow: "0 2px 10px rgba(0, 0, 0, 0.04)",
-  },
-  detailActions: {
-    flexDirection: "row",
-    alignItems: "stretch",
-    gap: 10,
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-  },
-  listHeaderWrap: {
-    gap: 10,
-  },
-  countPill: {
-    backgroundColor: palette.selected,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  noticeBanner: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    backgroundColor: palette.negativeTint,
-    borderRadius: 14,
-    borderCurve: "continuous",
-    paddingHorizontal: 14,
-    paddingVertical: 10,
-  },
-  noticeText: {
-    flex: 1,
-    color: palette.negative,
-    fontSize: 14,
-    lineHeight: 20,
-    fontWeight: "600",
-  },
-  sessionCard: {
-    gap: 10,
-    padding: 16,
-    borderRadius: 22,
-    borderCurve: "continuous",
-    backgroundColor: palette.surface,
-    borderWidth: 2,
-    borderColor: "transparent",
-    boxShadow: "0 2px 12px rgba(0, 0, 0, 0.04)",
-  },
-  sessionCardSelected: {
-    borderColor: palette.primary,
-    backgroundColor: "#FAFBFD",
-  },
-  cardTopRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 10,
-  },
-  cardTopRight: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-  },
-  cardTitle: {
-    fontSize: 17,
-    lineHeight: 22,
-    fontWeight: "700",
-    color: palette.ink,
-  },
-  statusPill: {
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: 999,
-  },
-  statusPillText: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: "700",
-  },
-  cardMetaRow: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 6,
-  },
-  rulePill: {
-    backgroundColor: palette.selected,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: 999,
-  },
-  rulePillText: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: "700",
-    color: palette.primary,
-  },
-  metaPill: {
-    backgroundColor: palette.grouped,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: 999,
-  },
-  metaPillText: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: "600",
-    color: palette.muted,
-    fontVariant: ["tabular-nums"],
-  },
-  playerGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  playerPill: {
-    flexBasis: "47%",
-    flexGrow: 1,
-    flexDirection: "row",
-    alignItems: "baseline",
-    justifyContent: "space-between",
-    gap: 6,
-    backgroundColor: palette.grouped,
-    borderRadius: 12,
-    borderCurve: "continuous",
-    paddingHorizontal: 10,
-    paddingVertical: 7,
-  },
-  playerName: {
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: "600",
-    color: palette.ink,
-    flexShrink: 1,
-  },
-  playerBalance: {
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: "700",
-    fontVariant: ["tabular-nums"],
-  },
-  emptyWrap: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingBottom: 48,
-  },
-  emptyCard: {
-    width: "100%",
-    maxWidth: 420,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 36,
-    gap: 10,
-    borderRadius: 24,
-    borderCurve: "continuous",
-    backgroundColor: palette.surface,
-    boxShadow: "0 2px 12px rgba(0, 0, 0, 0.04)",
-  },
-});
+const createStyles = (palette: AppPalette) =>
+  StyleSheet.create({
+    screen: { flex: 1 },
+    content: {
+      width: "100%",
+      maxWidth: 720,
+      alignSelf: "center",
+      padding: 20,
+      gap: 14,
+    },
+    splitShell: {
+      flex: 1,
+      width: "100%",
+      maxWidth: 1120,
+      alignSelf: "center",
+      paddingHorizontal: 24,
+    },
+    splitHeader: {
+      paddingTop: 12,
+      paddingBottom: 14,
+      gap: 10,
+    },
+    splitColumns: {
+      flex: 1,
+      flexDirection: "row",
+      gap: 20,
+    },
+    masterPane: {
+      width: 390,
+      flexGrow: 0,
+    },
+    detailPane: {
+      flex: 1,
+    },
+    paneContent: {
+      gap: 12,
+      paddingBottom: 24,
+    },
+    phoneDetailShell: {
+      flex: 1,
+      width: "100%",
+      maxWidth: 720,
+      alignSelf: "center",
+      paddingHorizontal: 20,
+      gap: 12,
+    },
+    detailShell: {
+      flex: 1,
+      gap: 12,
+    },
+    detailHeaderCard: {
+      backgroundColor: palette.surface,
+      borderRadius: 22,
+      borderCurve: "continuous",
+      padding: 16,
+      gap: 12,
+      boxShadow: `0 2px 10px ${palette.shadow}`,
+    },
+    detailActions: {
+      flexDirection: "row",
+      alignItems: "stretch",
+      gap: 10,
+    },
+    headerRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+    },
+    listHeaderWrap: {
+      gap: 10,
+    },
+    countPill: {
+      backgroundColor: palette.selected,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 999,
+    },
+    noticeBanner: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      backgroundColor: palette.negativeTint,
+      borderRadius: 14,
+      borderCurve: "continuous",
+      paddingHorizontal: 14,
+      paddingVertical: 10,
+    },
+    noticeText: {
+      flex: 1,
+      color: palette.negative,
+      fontSize: 14,
+      lineHeight: 20,
+      fontWeight: "600",
+    },
+    sessionCard: {
+      gap: 10,
+      padding: 16,
+      borderRadius: 22,
+      borderCurve: "continuous",
+      backgroundColor: palette.surface,
+      borderWidth: 2,
+      borderColor: "transparent",
+      boxShadow: `0 2px 12px ${palette.shadow}`,
+    },
+    sessionCardSelected: {
+      borderColor: palette.primary,
+      backgroundColor: palette.selectedCard,
+    },
+    cardTopRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 10,
+    },
+    cardTopRight: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+    },
+    cardTitle: {
+      fontSize: 17,
+      lineHeight: 22,
+      fontWeight: "700",
+      color: palette.ink,
+    },
+    statusPill: {
+      paddingHorizontal: 9,
+      paddingVertical: 3,
+      borderRadius: 999,
+    },
+    statusPillText: {
+      fontSize: 12,
+      lineHeight: 16,
+      fontWeight: "700",
+    },
+    cardMetaRow: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 6,
+    },
+    rulePill: {
+      backgroundColor: palette.selected,
+      paddingHorizontal: 9,
+      paddingVertical: 3,
+      borderRadius: 999,
+    },
+    rulePillText: {
+      fontSize: 12,
+      lineHeight: 16,
+      fontWeight: "700",
+      color: palette.primary,
+    },
+    metaPill: {
+      backgroundColor: palette.grouped,
+      paddingHorizontal: 9,
+      paddingVertical: 3,
+      borderRadius: 999,
+    },
+    metaPillText: {
+      fontSize: 12,
+      lineHeight: 16,
+      fontWeight: "600",
+      color: palette.muted,
+      fontVariant: ["tabular-nums"],
+    },
+    playerGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
+    },
+    playerPill: {
+      flexBasis: "47%",
+      flexGrow: 1,
+      flexDirection: "row",
+      alignItems: "baseline",
+      justifyContent: "space-between",
+      gap: 6,
+      backgroundColor: palette.grouped,
+      borderRadius: 12,
+      borderCurve: "continuous",
+      paddingHorizontal: 10,
+      paddingVertical: 7,
+    },
+    playerName: {
+      fontSize: 14,
+      lineHeight: 18,
+      fontWeight: "600",
+      color: palette.ink,
+      flexShrink: 1,
+    },
+    playerBalance: {
+      fontSize: 14,
+      lineHeight: 18,
+      fontWeight: "700",
+      fontVariant: ["tabular-nums"],
+    },
+    emptyWrap: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingBottom: 48,
+    },
+    emptyCard: {
+      width: "100%",
+      maxWidth: 420,
+      alignItems: "center",
+      justifyContent: "center",
+      padding: 36,
+      gap: 10,
+      borderRadius: 24,
+      borderCurve: "continuous",
+      backgroundColor: palette.surface,
+      boxShadow: `0 2px 12px ${palette.shadow}`,
+    },
+  });

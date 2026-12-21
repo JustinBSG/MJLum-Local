@@ -1,4 +1,4 @@
-import { Action, palette } from "@/components/table-ui";
+import { Action } from "@/components/table-ui";
 import { router, Stack, useFocusEffect, type Href } from "expo-router";
 import { Settings2 } from "@/components/icons";
 import { useCallback, useState } from "react";
@@ -14,10 +14,11 @@ import {
   nextUnusedPlayerLogo,
   type PlayerLogoId,
 } from "@/constants/player-logos";
-import { Spacing } from "@/constants/theme";
+import { Spacing, type AppPalette } from "@/constants/theme";
 import { useIPadLayout } from "@/hooks/use-ipad-layout";
 import { useTheme } from "@/hooks/use-theme";
 import { APP_LOCALE } from "@/locale";
+import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
 import { useRuleRepository } from "@/rules/repository";
 import type { RuleSetup } from "@/rules/types";
 import {
@@ -38,6 +39,8 @@ import {
 
 export default function SeatScreen() {
   const theme = useTheme();
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   const { isWideLandscape } = useIPadLayout();
   const rulesRepo = useRuleRepository();
   const sessions = useSessionRepository();
@@ -388,6 +391,8 @@ function SeatField({
   themeSecondary: string;
   gridCard?: boolean;
 }) {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={[styles.seat, gridCard && styles.seatGridCard]}>
       <View style={styles.seatHeader}>
@@ -456,111 +461,113 @@ function SeatField({
   );
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  content: {
-    width: "100%",
-    maxWidth: 720,
-    alignSelf: "center",
-    padding: 20,
-    gap: 14,
-    paddingBottom: Spacing.six,
-  },
-  contentLandscape: {
-    maxWidth: 1040,
-  },
-  seatStack: {
-    gap: 14,
-  },
-  seatGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 14,
-  },
-  seatGridCard: {
-    width: "48.8%",
-  },
-  ctaLandscape: {
-    width: "100%",
-    maxWidth: 420,
-    alignSelf: "center",
-    marginTop: 4,
-  },
-  ruleRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    flexWrap: "wrap",
-    gap: 10,
-  },
-  ruleInfo: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    flexShrink: 1,
-  },
-  ruleBadge: {
-    alignSelf: "flex-start",
-    backgroundColor: palette.selected,
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 999,
-  },
-  ruleBadgeText: {
-    color: palette.primary,
-  },
-  seat: {
-    gap: 12,
-    padding: 16,
-    borderRadius: 22,
-    borderCurve: "continuous",
-    backgroundColor: palette.surface,
-    boxShadow: "0 1px 6px rgba(0, 0, 0, 0.04)",
-  },
-  seatHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  pickerHint: {
-    color: palette.primary,
-    fontWeight: "600",
-  },
-  rosterSeatRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  inputRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  avatarButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    borderCurve: "continuous",
-    borderWidth: 1.5,
-    borderColor: "transparent",
-  },
-  avatarFallback: {
-    backgroundColor: palette.grouped,
-  },
-  avatarButtonActive: {
-    borderColor: palette.primary,
-  },
-  avatarPressable: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  input: {
-    minHeight: 48,
-    borderRadius: 12,
-    borderCurve: "continuous",
-    backgroundColor: palette.grouped,
-    paddingHorizontal: 14,
-    fontSize: 17,
-  },
-});
+const createStyles = (palette: AppPalette) =>
+  StyleSheet.create({
+    screen: { flex: 1 },
+    content: {
+      width: "100%",
+      maxWidth: 720,
+      alignSelf: "center",
+      padding: 20,
+      gap: 14,
+      paddingBottom: Spacing.six,
+    },
+    contentLandscape: {
+      maxWidth: 1040,
+    },
+    seatStack: {
+      gap: 14,
+    },
+    seatGrid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 14,
+    },
+    seatGridCard: {
+      width: "48.8%",
+    },
+    ctaLandscape: {
+      width: "100%",
+      maxWidth: 420,
+      alignSelf: "center",
+      marginTop: 4,
+    },
+    ruleRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      flexWrap: "wrap",
+      gap: 10,
+    },
+    ruleInfo: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+      flexShrink: 1,
+    },
+    ruleBadge: {
+      alignSelf: "flex-start",
+      backgroundColor: palette.selected,
+      paddingHorizontal: 12,
+      paddingVertical: 4,
+      borderRadius: 999,
+    },
+    ruleBadgeText: {
+      color: palette.primary,
+    },
+    seat: {
+      gap: 12,
+      padding: 16,
+      borderRadius: 22,
+      borderCurve: "continuous",
+      backgroundColor: palette.surface,
+      boxShadow: `0 1px 6px ${palette.shadow}`,
+    },
+    seatHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    pickerHint: {
+      color: palette.primary,
+      fontWeight: "600",
+    },
+    rosterSeatRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+    inputRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+    avatarButton: {
+      width: 48,
+      height: 48,
+      borderRadius: 14,
+      borderCurve: "continuous",
+      borderWidth: 1.5,
+      borderColor: "transparent",
+    },
+    avatarFallback: {
+      backgroundColor: palette.grouped,
+    },
+    avatarButtonActive: {
+      borderColor: palette.primary,
+    },
+    avatarPressable: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    input: {
+      minHeight: 48,
+      borderRadius: 12,
+      borderCurve: "continuous",
+      backgroundColor: palette.grouped,
+      color: palette.ink,
+      paddingHorizontal: 14,
+      fontSize: 17,
+    },
+  });

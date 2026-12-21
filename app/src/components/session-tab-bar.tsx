@@ -10,8 +10,9 @@ import {
 } from "react-native";
 import type { LucideIcon } from "./icons";
 
+import { type AppPalette } from "@/constants/theme";
+import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
 import { GlassSurface, useReduceMotion } from "./glass-surface";
-import { palette } from "./table-ui";
 import { ThemedText } from "./themed-text";
 
 type TabRect = { x: number; width: number };
@@ -68,6 +69,8 @@ export const SessionTabBar = memo(function SessionTabBar<T extends string | null
   variant: "top" | "bottom";
   onSelect: (key: T) => void;
 }) {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   const activeIndex = Math.max(
     0,
     tabs.findIndex((tab) => tab.key === activeKey),
@@ -352,36 +355,37 @@ export const SessionTabBar = memo(function SessionTabBar<T extends string | null
   onSelect: (key: T) => void;
 }) => ReactElement;
 
-const styles = StyleSheet.create({
-  topGlass: { borderRadius: 999, padding: 4 },
-  bottomGlass: { width: "100%", maxWidth: 460, borderRadius: 999, padding: 4 },
-  track: { flexDirection: "row", alignItems: "center", gap: 4, position: "relative" },
-  bottomTrack: { width: "100%" },
-  pill: {
-    position: "absolute",
-    top: 0,
-    bottom: 0,
-    left: 0,
-    borderRadius: 999,
-    backgroundColor: palette.selected,
-  },
-  topTabItem: {
-    minHeight: 40,
-    paddingHorizontal: 14,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-    borderRadius: 999,
-  },
-  bottomTabItem: {
-    flex: 1,
-    minHeight: 48,
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 2,
-    borderRadius: 999,
-  },
-  topLabel: { fontSize: 14, lineHeight: 18 },
-  bottomLabel: { fontSize: 12, lineHeight: 16 },
-});
+const createStyles = (palette: AppPalette) =>
+  StyleSheet.create({
+    topGlass: { borderRadius: 999, padding: 4 },
+    bottomGlass: { width: "100%", maxWidth: 460, borderRadius: 999, padding: 4 },
+    track: { flexDirection: "row", alignItems: "center", gap: 4, position: "relative" },
+    bottomTrack: { width: "100%" },
+    pill: {
+      position: "absolute",
+      top: 0,
+      bottom: 0,
+      left: 0,
+      borderRadius: 999,
+      backgroundColor: palette.selected,
+    },
+    topTabItem: {
+      minHeight: 40,
+      paddingHorizontal: 14,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+      borderRadius: 999,
+    },
+    bottomTabItem: {
+      flex: 1,
+      minHeight: 48,
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 2,
+      borderRadius: 999,
+    },
+    topLabel: { fontSize: 14, lineHeight: 18 },
+    bottomLabel: { fontSize: 12, lineHeight: 16 },
+  });

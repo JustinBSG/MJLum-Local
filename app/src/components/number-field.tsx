@@ -11,12 +11,16 @@ import {
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Delete } from "./icons";
+import { type AppPalette } from "@/constants/theme";
 import { MODAL_SUPPORTED_ORIENTATIONS, useIPadLayout } from "@/hooks/use-ipad-layout";
+import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
 import { GlassSurface } from "./glass-surface";
-import { Action, palette } from "./table-ui";
+import { Action } from "./table-ui";
 import { ThemedText } from "./themed-text";
 
 export function NumberField(props: TextInputProps) {
+  const palette = usePalette();
+  const s = useThemedStyles(createStyles);
   const numeric =
     props.keyboardType === "number-pad" ||
     props.keyboardType === "decimal-pad" ||
@@ -28,7 +32,15 @@ export function NumberField(props: TextInputProps) {
   const { height: windowHeight } = useIPadLayout();
   const compact = windowHeight < 800;
   const trigger = useRef<ComponentRef<typeof View>>(null);
-  if (!numeric) return <TextInput {...props} />;
+  if (!numeric) {
+    return (
+      <TextInput
+        placeholderTextColor={palette.muted}
+        {...props}
+        style={[{ color: palette.ink }, props.style]}
+      />
+    );
+  }
   const value = props.value ?? stored;
   const integer = props.keyboardType === "number-pad";
   function key(k: string) {
@@ -163,64 +175,65 @@ export function NumberField(props: TextInputProps) {
     </>
   );
 }
-const s = StyleSheet.create({
-  field: {
-    minHeight: 48,
-    justifyContent: "center",
-    borderRadius: 12,
-    borderCurve: "continuous",
-    paddingHorizontal: 14,
-    backgroundColor: palette.grouped,
-  },
-  scrim: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.4)",
-    justifyContent: "flex-end",
-  },
-  sheet: {
-    width: "100%",
-    maxWidth: 600,
-    alignSelf: "center",
-    paddingHorizontal: 20,
-    paddingTop: 12,
-    paddingBottom: 24,
-    gap: 16,
-    borderTopLeftRadius: 30,
-    borderTopRightRadius: 30,
-    borderCurve: "continuous",
-    backgroundColor: palette.background,
-  },
-  grabber: {
-    alignSelf: "center",
-    width: 36,
-    height: 5,
-    borderRadius: 999,
-    backgroundColor: "#C7C7CC",
-  },
-  display: {
-    fontSize: 36,
-    fontVariant: ["tabular-nums"],
-    color: palette.ink,
-    minHeight: 64,
-    borderBottomWidth: 2,
-    borderColor: palette.primary,
-    textAlign: "right",
-  },
-  keys: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  keyGlass: {
-    width: "31%",
-    flexGrow: 1,
-    minHeight: 54,
-    borderRadius: 14,
-    borderCurve: "continuous",
-  },
-  keyFallback: {
-    backgroundColor: palette.surface,
-    boxShadow: "0 1px 0 rgba(0, 0, 0, 0.16)",
-  },
-  keyInner: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});
+const createStyles = (palette: AppPalette) =>
+  StyleSheet.create({
+    field: {
+      minHeight: 48,
+      justifyContent: "center",
+      borderRadius: 12,
+      borderCurve: "continuous",
+      paddingHorizontal: 14,
+      backgroundColor: palette.grouped,
+    },
+    scrim: {
+      flex: 1,
+      backgroundColor: palette.scrim,
+      justifyContent: "flex-end",
+    },
+    sheet: {
+      width: "100%",
+      maxWidth: 600,
+      alignSelf: "center",
+      paddingHorizontal: 20,
+      paddingTop: 12,
+      paddingBottom: 24,
+      gap: 16,
+      borderTopLeftRadius: 30,
+      borderTopRightRadius: 30,
+      borderCurve: "continuous",
+      backgroundColor: palette.background,
+    },
+    grabber: {
+      alignSelf: "center",
+      width: 36,
+      height: 5,
+      borderRadius: 999,
+      backgroundColor: palette.grabber,
+    },
+    display: {
+      fontSize: 36,
+      fontVariant: ["tabular-nums"],
+      color: palette.ink,
+      minHeight: 64,
+      borderBottomWidth: 2,
+      borderColor: palette.primary,
+      textAlign: "right",
+    },
+    keys: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+    keyGlass: {
+      width: "31%",
+      flexGrow: 1,
+      minHeight: 54,
+      borderRadius: 14,
+      borderCurve: "continuous",
+    },
+    keyFallback: {
+      backgroundColor: palette.surface,
+      boxShadow: "0 1px 0 rgba(0, 0, 0, 0.16)",
+    },
+    keyInner: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+  });

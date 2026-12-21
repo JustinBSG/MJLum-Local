@@ -1,7 +1,8 @@
 import { memo, useCallback, useMemo, useState } from "react";
 import { ChevronDown, ChevronUp, History } from "./icons";
-import { FlatList, Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { FlatList, Pressable, ScrollView, StyleSheet, View, type ViewStyle } from "react-native";
 
+import { type AppPalette } from "@/constants/theme";
 import {
   buildLedgerView,
   type LedgerCell,
@@ -13,9 +14,9 @@ import {
 } from "@/session/ledger-view";
 import type { LedgerEmphasis } from "@/session/session";
 import type { Session } from "@/session/types";
+import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
 import { GlassSurface } from "./glass-surface";
 import { PlayerAvatar } from "./player-avatar";
-import { palette } from "./table-ui";
 import { ThemedText } from "./themed-text";
 
 const RAIL_WIDTH = 54;
@@ -43,6 +44,7 @@ export const LedgerControls = memo(function LedgerControls({
   onMode: (next: LedgerEmphasis) => void;
   onReverse: (next: boolean) => void;
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.controlsRow}>
       <GlassSurface
@@ -86,6 +88,7 @@ const SegmentButton = memo(function SegmentButton({
   active: boolean;
   onPress: () => void;
 }) {
+  const styles = useThemedStyles(createStyles);
   const [focused, setFocused] = useState(false);
   return (
     <Pressable
@@ -123,6 +126,8 @@ export const LedgerTable = memo(function LedgerTable({
   reverse?: boolean;
   fillViewport?: boolean;
 }) {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   const [cardInnerWidth, setCardInnerWidth] = useState(0);
   const { columns, items } = useMemo(
     () => buildLedgerView(session, reverse),
@@ -269,9 +274,11 @@ const LedgerRowItem = memo(function LedgerRowItem({
   isLast: boolean;
   mode: LedgerEmphasis;
   reverse: boolean;
-  colStyle: typeof styles.colFlex | typeof styles.colFixed;
+  colStyle: ViewStyle;
   withRail?: boolean;
 }) {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   if (item.kind === "round") {
     return (
       <View style={styles.roundRow}>
@@ -302,7 +309,7 @@ const LedgerRowItem = memo(function LedgerRowItem({
               <View key={cell.playerId} style={[colStyle, styles.cell]}>
                 <ThemedText
                   numberOfLines={1}
-                  style={[styles.delta, { color: toneColor(cell.deltaTone) }]}
+                  style={[styles.delta, { color: toneColor(cell.deltaTone, palette) }]}
                 >
                   {cell.delta}
                 </ThemedText>
@@ -347,8 +354,10 @@ const HeaderCell = memo(function HeaderCell({
   style,
 }: {
   column: LedgerColumn;
-  style: typeof styles.colFlex | typeof styles.colFixed;
+  style: ViewStyle;
 }) {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={[style, styles.headerCell]}>
       <PlayerAvatar avatar={column.avatar} size={32} />
@@ -359,7 +368,7 @@ const HeaderCell = memo(function HeaderCell({
         numberOfLines={1}
         adjustsFontSizeToFit
         minimumFontScale={0.65}
-        style={[styles.totalBalance, { color: toneColor(column.tone) }]}
+        style={[styles.totalBalance, { color: toneColor(column.tone, palette) }]}
       >
         {column.balance}
       </ThemedText>
@@ -381,8 +390,10 @@ const HandCell = memo(function HandCell({
 }: {
   cell: LedgerCell;
   mode: LedgerEmphasis;
-  style: typeof styles.colFlex | typeof styles.colFixed;
+  style: ViewStyle;
 }) {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   const showScores = mode !== "events";
   const showEvents = mode !== "scores";
   const hasEventContent = cell.pills.length > 0 || Boolean(cell.dealerBadge);
@@ -390,7 +401,7 @@ const HandCell = memo(function HandCell({
   return (
     <View style={[style, styles.cell]}>
       {showScores ? (
-        <ThemedText numberOfLines={1} style={[styles.delta, { color: toneColor(cell.deltaTone) }]}>
+        <ThemedText numberOfLines={1} style={[styles.delta, { color: toneColor(cell.deltaTone, palette) }]}>
           {cell.delta}
         </ThemedText>
       ) : null}
@@ -398,7 +409,7 @@ const HandCell = memo(function HandCell({
         hasEventContent ? (
           <>
             {cell.pills.map((pill, idx) => {
-              const look = pillLook(pill.tone);
+              const look = pillLook(pill.tone, palette);
               return (
                 <View
                   key={`${pill.label}-${idx}`}
@@ -443,6 +454,8 @@ const TimelineNode = memo(function TimelineNode({
   marker: TimelineMarker;
   reverse: boolean;
 }) {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   const Chevron = reverse ? ChevronUp : ChevronDown;
   if (marker.kind === "number") {
     return (
@@ -467,13 +480,16 @@ const TimelineNode = memo(function TimelineNode({
   );
 });
 
-function toneColor(tone: LedgerTone): string {
+function toneColor(tone: LedgerTone, palette: AppPalette): string {
   if (tone === "positive") return palette.positive;
   if (tone === "negative") return palette.negative;
   return palette.muted;
 }
 
-function pillLook(tone: LedgerPillTone): {
+function pillLook(
+  tone: LedgerPillTone,
+  palette: AppPalette,
+): {
   box: { backgroundColor: string; borderWidth?: number; borderColor?: string };
   fg: string;
 } {
@@ -491,308 +507,309 @@ function pillLook(tone: LedgerPillTone): {
   }
 }
 
-const styles = StyleSheet.create({
-  controlsRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  segmentTrack: {
-    flexDirection: "row",
-    alignItems: "center",
-    borderRadius: 999,
-    padding: 3,
-    minHeight: 44,
-    gap: 2,
-  },
-  segmentTrackFallback: {
-    backgroundColor: palette.fill,
-  },
-  segmentItem: {
-    flex: 1,
-    minHeight: 38,
-    paddingHorizontal: 6,
-    borderRadius: 999,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  segmentItemActive: {
-    backgroundColor: palette.surface,
-    boxShadow: "0 1px 4px rgba(0, 0, 0, 0.12)",
-  },
-  segmentFocus: {
-    outlineWidth: 3,
-    outlineColor: palette.primary,
-    outlineOffset: 2,
-  },
-  segmentText: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: "500",
-    color: palette.muted,
-  },
-  segmentTextActive: {
-    color: palette.ink,
-    fontWeight: "700",
-  },
-  card: {
-    backgroundColor: palette.surface,
-    borderRadius: 24,
-    borderCurve: "continuous",
-    boxShadow: "0 2px 12px rgba(0, 0, 0, 0.04)",
-    paddingVertical: 14,
-    paddingHorizontal: 8,
-  },
-  cardFill: {
-    flex: 1,
-    overflow: "hidden",
-  },
-  fillFlex: {
-    flex: 1,
-  },
-  horizontalGrow: {
-    flexGrow: 1,
-  },
-  verticalBody: {
-    flex: 1,
-  },
-  verticalBodyContent: {
-    flexGrow: 1,
-    paddingBottom: 8,
-  },
-  grid: {
-    width: "100%",
-  },
-  columnsWrap: {
-    position: "relative",
-    width: "100%",
-  },
-  stripesLayer: {
-    position: "absolute",
-    top: 0,
-    right: 0,
-    bottom: 0,
-    left: 0,
-    flexDirection: "row",
-    pointerEvents: "none",
-  },
-  railSpacer: {
-    width: RAIL_WIDTH,
-  },
-  colFlex: {
-    flex: 1,
-    minWidth: 0,
-  },
-  colFixed: {
-    width: SCROLL_COL_WIDTH,
-  },
-  stripeColumn: {
-    backgroundColor: "rgba(120, 120, 128, 0.05)",
-    borderRadius: 14,
-    borderCurve: "continuous",
-  },
-  headerRow: {
-    flexDirection: "row",
-    alignItems: "stretch",
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: palette.line,
-    marginBottom: 4,
-  },
-  row: {
-    flexDirection: "row",
-    alignItems: "stretch",
-  },
-  cellsRow: {
-    flex: 1,
-    flexDirection: "row",
-    alignItems: "stretch",
-  },
-  rowDivider: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderBottomColor: palette.line,
-  },
-  railHeaderSpacer: {
-    width: RAIL_WIDTH,
-    alignItems: "center",
-    justifyContent: "flex-end",
-  },
-  railTopCap: {
-    width: 10,
-    height: 5,
-    borderTopLeftRadius: 5,
-    borderTopRightRadius: 5,
-    borderWidth: 1,
-    borderBottomWidth: 0,
-    borderColor: palette.fillStrong,
-    backgroundColor: palette.surface,
-  },
-  headerCell: {
-    alignItems: "center",
-    paddingTop: 10,
-    paddingBottom: 12,
-    paddingHorizontal: 4,
-    gap: 4,
-  },
-  playerName: {
-    fontSize: 14,
-    lineHeight: 18,
-    fontWeight: "700",
-    color: palette.ink,
-  },
-  totalBalance: {
-    fontSize: 20,
-    lineHeight: 24,
-    fontWeight: "700",
-    fontVariant: ["tabular-nums"],
-  },
-  emptyWrap: {
-    alignItems: "center",
-    paddingVertical: 28,
-    paddingHorizontal: 16,
-    gap: 10,
-  },
-  emptyText: {
-    textAlign: "center",
-  },
-  timelineBody: {
-    position: "relative",
-    paddingVertical: 4,
-  },
-  railLine: {
-    position: "absolute",
-    left: 26,
-    top: 0,
-    bottom: 0,
-    width: 2,
-    backgroundColor: palette.fillStrong,
-    pointerEvents: "none",
-  },
-  railRowLine: {
-    position: "absolute",
-    left: 26,
-    top: 0,
-    bottom: 0,
-    width: 2,
-    backgroundColor: palette.fillStrong,
-  },
-  railCell: {
-    position: "relative",
-    width: RAIL_WIDTH,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 6,
-  },
-  roundRow: {
-    flexDirection: "row",
-    alignItems: "stretch",
-    minHeight: 38,
-  },
-  roundSpan: {
-    flex: 1,
-  },
-  roundPill: {
-    backgroundColor: palette.primary,
-    borderRadius: 999,
-    paddingHorizontal: 7,
-    paddingVertical: 3,
-  },
-  roundText: {
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: "700",
-    color: "#FFFFFF",
-  },
-  nodeCapsule: {
-    minWidth: 28,
-    alignItems: "center",
-    justifyContent: "center",
-    backgroundColor: palette.surface,
-    boxShadow: "0 1px 4px rgba(0, 0, 0, 0.09)",
-    borderRadius: 999,
-    paddingHorizontal: 6,
-    paddingVertical: 4,
-    gap: 2,
-  },
-  nodeWind: {
-    fontSize: 12,
-    lineHeight: 15,
-    fontWeight: "700",
-    color: palette.ink,
-  },
-  nodeDot: {
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: palette.primary,
-    marginVertical: 2,
-  },
-  nodeNumber: {
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: "700",
-    color: palette.ink,
-  },
-  cell: {
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 10,
-    paddingHorizontal: 3,
-    gap: 4,
-  },
-  delta: {
-    fontSize: 15,
-    lineHeight: 19,
-    fontWeight: "700",
-    fontVariant: ["tabular-nums"],
-  },
-  pill: {
-    minWidth: 44,
-    maxWidth: "100%",
-    borderRadius: 999,
-    paddingHorizontal: 6,
-    paddingVertical: 3,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  pillText: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: "700",
-  },
-  dealerPill: {
-    backgroundColor: palette.orangeTint,
-  },
-  dealerPillText: {
-    color: palette.orangeText,
-  },
-  dash: {
-    fontSize: 14,
-    lineHeight: 18,
-    color: palette.muted,
-    fontWeight: "600",
-  },
-  eventSpan: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 8,
-    paddingHorizontal: 6,
-  },
-  eventPill: {
-    backgroundColor: palette.selected,
-    borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  eventText: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: "600",
-    color: palette.primary,
-  },
-  eventSubLabel: {
-    fontSize: 11,
-    lineHeight: 14,
-    color: palette.muted,
-  },
-});
+const createStyles = (palette: AppPalette) =>
+  StyleSheet.create({
+    controlsRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    segmentTrack: {
+      flexDirection: "row",
+      alignItems: "center",
+      borderRadius: 999,
+      padding: 3,
+      minHeight: 44,
+      gap: 2,
+    },
+    segmentTrackFallback: {
+      backgroundColor: palette.fill,
+    },
+    segmentItem: {
+      flex: 1,
+      minHeight: 38,
+      paddingHorizontal: 6,
+      borderRadius: 999,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    segmentItemActive: {
+      backgroundColor: palette.surface,
+      boxShadow: "0 1px 4px rgba(0, 0, 0, 0.12)",
+    },
+    segmentFocus: {
+      outlineWidth: 3,
+      outlineColor: palette.primary,
+      outlineOffset: 2,
+    },
+    segmentText: {
+      fontSize: 15,
+      lineHeight: 20,
+      fontWeight: "500",
+      color: palette.muted,
+    },
+    segmentTextActive: {
+      color: palette.ink,
+      fontWeight: "700",
+    },
+    card: {
+      backgroundColor: palette.surface,
+      borderRadius: 24,
+      borderCurve: "continuous",
+      boxShadow: `0 2px 12px ${palette.shadow}`,
+      paddingVertical: 14,
+      paddingHorizontal: 8,
+    },
+    cardFill: {
+      flex: 1,
+      overflow: "hidden",
+    },
+    fillFlex: {
+      flex: 1,
+    },
+    horizontalGrow: {
+      flexGrow: 1,
+    },
+    verticalBody: {
+      flex: 1,
+    },
+    verticalBodyContent: {
+      flexGrow: 1,
+      paddingBottom: 8,
+    },
+    grid: {
+      width: "100%",
+    },
+    columnsWrap: {
+      position: "relative",
+      width: "100%",
+    },
+    stripesLayer: {
+      position: "absolute",
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      flexDirection: "row",
+      pointerEvents: "none",
+    },
+    railSpacer: {
+      width: RAIL_WIDTH,
+    },
+    colFlex: {
+      flex: 1,
+      minWidth: 0,
+    },
+    colFixed: {
+      width: SCROLL_COL_WIDTH,
+    },
+    stripeColumn: {
+      backgroundColor: palette.stripe,
+      borderRadius: 14,
+      borderCurve: "continuous",
+    },
+    headerRow: {
+      flexDirection: "row",
+      alignItems: "stretch",
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: palette.line,
+      marginBottom: 4,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "stretch",
+    },
+    cellsRow: {
+      flex: 1,
+      flexDirection: "row",
+      alignItems: "stretch",
+    },
+    rowDivider: {
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: palette.line,
+    },
+    railHeaderSpacer: {
+      width: RAIL_WIDTH,
+      alignItems: "center",
+      justifyContent: "flex-end",
+    },
+    railTopCap: {
+      width: 10,
+      height: 5,
+      borderTopLeftRadius: 5,
+      borderTopRightRadius: 5,
+      borderWidth: 1,
+      borderBottomWidth: 0,
+      borderColor: palette.fillStrong,
+      backgroundColor: palette.surface,
+    },
+    headerCell: {
+      alignItems: "center",
+      paddingTop: 10,
+      paddingBottom: 12,
+      paddingHorizontal: 4,
+      gap: 4,
+    },
+    playerName: {
+      fontSize: 14,
+      lineHeight: 18,
+      fontWeight: "700",
+      color: palette.ink,
+    },
+    totalBalance: {
+      fontSize: 20,
+      lineHeight: 24,
+      fontWeight: "700",
+      fontVariant: ["tabular-nums"],
+    },
+    emptyWrap: {
+      alignItems: "center",
+      paddingVertical: 28,
+      paddingHorizontal: 16,
+      gap: 10,
+    },
+    emptyText: {
+      textAlign: "center",
+    },
+    timelineBody: {
+      position: "relative",
+      paddingVertical: 4,
+    },
+    railLine: {
+      position: "absolute",
+      left: 26,
+      top: 0,
+      bottom: 0,
+      width: 2,
+      backgroundColor: palette.fillStrong,
+      pointerEvents: "none",
+    },
+    railRowLine: {
+      position: "absolute",
+      left: 26,
+      top: 0,
+      bottom: 0,
+      width: 2,
+      backgroundColor: palette.fillStrong,
+    },
+    railCell: {
+      position: "relative",
+      width: RAIL_WIDTH,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingVertical: 6,
+    },
+    roundRow: {
+      flexDirection: "row",
+      alignItems: "stretch",
+      minHeight: 38,
+    },
+    roundSpan: {
+      flex: 1,
+    },
+    roundPill: {
+      backgroundColor: palette.primary,
+      borderRadius: 999,
+      paddingHorizontal: 7,
+      paddingVertical: 3,
+    },
+    roundText: {
+      fontSize: 11,
+      lineHeight: 14,
+      fontWeight: "700",
+      color: "#FFFFFF",
+    },
+    nodeCapsule: {
+      minWidth: 28,
+      alignItems: "center",
+      justifyContent: "center",
+      backgroundColor: palette.surface,
+      boxShadow: "0 1px 4px rgba(0, 0, 0, 0.09)",
+      borderRadius: 999,
+      paddingHorizontal: 6,
+      paddingVertical: 4,
+      gap: 2,
+    },
+    nodeWind: {
+      fontSize: 12,
+      lineHeight: 15,
+      fontWeight: "700",
+      color: palette.ink,
+    },
+    nodeDot: {
+      width: 6,
+      height: 6,
+      borderRadius: 3,
+      backgroundColor: palette.primary,
+      marginVertical: 2,
+    },
+    nodeNumber: {
+      fontSize: 11,
+      lineHeight: 14,
+      fontWeight: "700",
+      color: palette.ink,
+    },
+    cell: {
+      alignItems: "center",
+      justifyContent: "center",
+      paddingVertical: 10,
+      paddingHorizontal: 3,
+      gap: 4,
+    },
+    delta: {
+      fontSize: 15,
+      lineHeight: 19,
+      fontWeight: "700",
+      fontVariant: ["tabular-nums"],
+    },
+    pill: {
+      minWidth: 44,
+      maxWidth: "100%",
+      borderRadius: 999,
+      paddingHorizontal: 6,
+      paddingVertical: 3,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    pillText: {
+      fontSize: 12,
+      lineHeight: 16,
+      fontWeight: "700",
+    },
+    dealerPill: {
+      backgroundColor: palette.orangeTint,
+    },
+    dealerPillText: {
+      color: palette.orangeText,
+    },
+    dash: {
+      fontSize: 14,
+      lineHeight: 18,
+      color: palette.muted,
+      fontWeight: "600",
+    },
+    eventSpan: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingVertical: 8,
+      paddingHorizontal: 6,
+    },
+    eventPill: {
+      backgroundColor: palette.selected,
+      borderRadius: 999,
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+    },
+    eventText: {
+      fontSize: 12,
+      lineHeight: 16,
+      fontWeight: "600",
+      color: palette.primary,
+    },
+    eventSubLabel: {
+      fontSize: 11,
+      lineHeight: 14,
+      color: palette.muted,
+    },
+  });

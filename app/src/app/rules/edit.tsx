@@ -2,7 +2,7 @@ import { FanRange } from "@/components/fan-range";
 
 import { NumberField as TextInput } from "@/components/number-field";
 import { GlassBackButton } from "@/components/glass-surface";
-import { GroupedCard, Action, palette, SectionHeader } from "@/components/table-ui";
+import { GroupedCard, Action, SectionHeader } from "@/components/table-ui";
 import { router, Stack, useLocalSearchParams, useNavigation } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -17,9 +17,10 @@ import {
 
 import { ThemedText } from "@/components/themed-text";
 import { ThemedView } from "@/components/themed-view";
-import { Spacing } from "@/constants/theme";
+import { Spacing, type AppPalette } from "@/constants/theme";
 import { MODAL_SUPPORTED_ORIENTATIONS, useIPadLayout } from "@/hooks/use-ipad-layout";
 import { useTheme } from "@/hooks/use-theme";
+import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
 import { useRuleRepository } from "@/rules/repository";
 import { useSessionRepository } from "@/session/repository";
 import { seatCount, stageRules } from "@/session/session";
@@ -50,6 +51,8 @@ type Prompt = "save" | "abandon" | "delete" | "duplicate" | null;
 
 export default function EditRuleSetupScreen() {
   const theme = useTheme();
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   const navigation = useNavigation();
   const { isWideLandscape } = useIPadLayout();
   const params = useLocalSearchParams<{
@@ -646,6 +649,7 @@ function PromptBar({
     destructive?: boolean;
   }[];
 }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <Modal
       transparent
@@ -693,137 +697,140 @@ function first(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-const styles = StyleSheet.create({
-  screen: { flex: 1 },
-  overlay: {
-    flex: 1,
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 20,
-    backgroundColor: "rgba(0, 0, 0, 0.4)",
-  },
-  dialog: {
-    width: "100%",
-    maxWidth: 480,
-    padding: 20,
-    gap: 20,
-    borderRadius: 28,
-    borderCurve: "continuous",
-    backgroundColor: palette.surface,
-    boxShadow: "0 20px 50px rgba(0, 0, 0, 0.18)",
-  },
-  content: {
-    width: "100%",
-    maxWidth: 720,
-    alignSelf: "center",
-    padding: 20,
-    gap: 14,
-    paddingBottom: 64,
-  },
-  contentLandscape: {
-    maxWidth: 1080,
-  },
-  splitColumns: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 20,
-  },
-  columnStack: {
-    gap: 14,
-  },
-  promptInnerLandscape: {
-    width: "100%",
-    maxWidth: 1080,
-    alignSelf: "center",
-  },
-  intro: { gap: 4, paddingHorizontal: 4 },
-  groupBody: {
-    padding: 16,
-    gap: 12,
-  },
-  fieldBlock: {
-    gap: 6,
-  },
-  labelRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-  },
-  multiplierBadge: {
-    backgroundColor: palette.selected,
-    paddingHorizontal: 10,
-    paddingVertical: 2,
-    borderRadius: 999,
-  },
-  missing: { padding: Spacing.three },
-  input: {
-    minHeight: 48,
-    borderRadius: 12,
-    borderCurve: "continuous",
-    backgroundColor: palette.grouped,
-    paddingHorizontal: 14,
-    fontSize: 17,
-  },
-  cell: {
-    alignItems: "center",
-    borderRadius: 12,
-    borderCurve: "continuous",
-    backgroundColor: palette.grouped,
-    minHeight: 44,
-    width: 112,
-    paddingHorizontal: Spacing.two,
-    fontSize: 16,
-    textAlign: "center",
-  },
-  choices: { flexDirection: "row", alignItems: "stretch", gap: 10 },
-  decision: { flexDirection: "row", alignItems: "stretch", gap: 8 },
-  tableCard: {
-    borderRadius: 22,
-    borderCurve: "continuous",
-    backgroundColor: palette.surface,
-    boxShadow: "0 1px 4px rgba(0, 0, 0, 0.04)",
-    paddingHorizontal: 16,
-    paddingVertical: 6,
-  },
-  tableHead: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingVertical: 10,
-    backgroundColor: palette.surface,
-  },
-  tableHeadDivider: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.line,
-  },
-  tableHeadText: {
-    fontSize: 13,
-    fontWeight: "600",
-  },
-  tableRow: {
-    paddingVertical: 8,
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: palette.surface,
-  },
-  tableRowDivider: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.line,
-  },
-  fanCol: { flex: 1, alignItems: "flex-start", justifyContent: "center" },
-  scoreCol: { flex: 1, alignItems: "center", justifyContent: "center" },
-  drawCol: { flex: 1, alignItems: "flex-end", justifyContent: "center" },
-  headerButton: {
-    minHeight: 44,
-    justifyContent: "center",
-    paddingHorizontal: Spacing.two,
-  },
-  prompt: {
-    paddingHorizontal: 20,
-    paddingTop: 14,
-    paddingBottom: 28,
-    gap: 16,
-    backgroundColor: palette.background,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.line,
-  },
-});
+const createStyles = (palette: AppPalette) =>
+  StyleSheet.create({
+    screen: { flex: 1 },
+    overlay: {
+      flex: 1,
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 20,
+      backgroundColor: palette.scrim,
+    },
+    dialog: {
+      width: "100%",
+      maxWidth: 480,
+      padding: 20,
+      gap: 20,
+      borderRadius: 28,
+      borderCurve: "continuous",
+      backgroundColor: palette.surface,
+      boxShadow: "0 20px 50px rgba(0, 0, 0, 0.25)",
+    },
+    content: {
+      width: "100%",
+      maxWidth: 720,
+      alignSelf: "center",
+      padding: 20,
+      gap: 14,
+      paddingBottom: 64,
+    },
+    contentLandscape: {
+      maxWidth: 1080,
+    },
+    splitColumns: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 20,
+    },
+    columnStack: {
+      gap: 14,
+    },
+    promptInnerLandscape: {
+      width: "100%",
+      maxWidth: 1080,
+      alignSelf: "center",
+    },
+    intro: { gap: 4, paddingHorizontal: 4 },
+    groupBody: {
+      padding: 16,
+      gap: 12,
+    },
+    fieldBlock: {
+      gap: 6,
+    },
+    labelRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+    },
+    multiplierBadge: {
+      backgroundColor: palette.selected,
+      paddingHorizontal: 10,
+      paddingVertical: 2,
+      borderRadius: 999,
+    },
+    missing: { padding: Spacing.three },
+    input: {
+      minHeight: 48,
+      borderRadius: 12,
+      borderCurve: "continuous",
+      backgroundColor: palette.grouped,
+      color: palette.ink,
+      paddingHorizontal: 14,
+      fontSize: 17,
+    },
+    cell: {
+      alignItems: "center",
+      borderRadius: 12,
+      borderCurve: "continuous",
+      backgroundColor: palette.grouped,
+      color: palette.ink,
+      minHeight: 44,
+      width: 112,
+      paddingHorizontal: Spacing.two,
+      fontSize: 16,
+      textAlign: "center",
+    },
+    choices: { flexDirection: "row", alignItems: "stretch", gap: 10 },
+    decision: { flexDirection: "row", alignItems: "stretch", gap: 8 },
+    tableCard: {
+      borderRadius: 22,
+      borderCurve: "continuous",
+      backgroundColor: palette.surface,
+      boxShadow: `0 1px 4px ${palette.shadow}`,
+      paddingHorizontal: 16,
+      paddingVertical: 6,
+    },
+    tableHead: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingVertical: 10,
+      backgroundColor: palette.surface,
+    },
+    tableHeadDivider: {
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderColor: palette.line,
+    },
+    tableHeadText: {
+      fontSize: 13,
+      fontWeight: "600",
+    },
+    tableRow: {
+      paddingVertical: 8,
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: palette.surface,
+    },
+    tableRowDivider: {
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderColor: palette.line,
+    },
+    fanCol: { flex: 1, alignItems: "flex-start", justifyContent: "center" },
+    scoreCol: { flex: 1, alignItems: "center", justifyContent: "center" },
+    drawCol: { flex: 1, alignItems: "flex-end", justifyContent: "center" },
+    headerButton: {
+      minHeight: 44,
+      justifyContent: "center",
+      paddingHorizontal: Spacing.two,
+    },
+    prompt: {
+      paddingHorizontal: 20,
+      paddingTop: 14,
+      paddingBottom: 28,
+      gap: 16,
+      backgroundColor: palette.background,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderColor: palette.line,
+    },
+  });

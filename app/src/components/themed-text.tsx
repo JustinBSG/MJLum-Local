@@ -1,7 +1,8 @@
 import { Platform, StyleSheet, Text, type TextProps } from "react-native";
 
-import { Fonts, ThemeColor } from "@/constants/theme";
+import { Fonts, type ThemeColor } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
+import { usePalette } from "@/theme/app-theme-context";
 
 export type ThemedTextProps = TextProps & {
   type?:
@@ -23,6 +24,7 @@ export function ThemedText({
   ...rest
 }: ThemedTextProps) {
   const theme = useTheme();
+  const palette = usePalette();
 
   return (
     <Text
@@ -31,6 +33,7 @@ export function ThemedText({
         { fontFamily: Fonts.sans },
         { color: theme[themeColor ?? "text"] },
         styles[type],
+        type === "linkPrimary" && { color: palette.primary },
         style,
       ]}
       {...rest}
@@ -74,7 +77,6 @@ const styles = StyleSheet.create({
   linkPrimary: {
     lineHeight: 30,
     fontSize: 14,
-    color: "#007AFF",
   },
   code: {
     fontFamily: Fonts.mono,
