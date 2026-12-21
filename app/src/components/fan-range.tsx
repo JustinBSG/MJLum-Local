@@ -1,8 +1,9 @@
 import { useRef, useState, useEffect, useMemo } from "react";
 import { PanResponder, Pressable, View, StyleSheet } from "react-native";
+import { type AppPalette } from "@/constants/theme";
+import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
 import { GlassSurface } from "./glass-surface";
 import { ThemedText } from "./themed-text";
-import { palette } from "./table-ui";
 export function FanRange({
   min,
   max,
@@ -14,6 +15,8 @@ export function FanRange({
   onChange: (min: number, max: number) => void;
   onDragChange?: (dragging: boolean) => void;
 }) {
+  const palette = usePalette();
+  const s = useThemedStyles(createStyles);
   const [width, setWidth] = useState(1);
   const [extent, setExtent] = useState(13);
   const limit = Math.max(extent, max);
@@ -114,6 +117,7 @@ function Handle({
   onValue: (v: number) => void;
   onDragChange?: (dragging: boolean) => void;
 }) {
+  const s = useThemedStyles(createStyles);
   const latest = useRef({ value, limit, usable, onValue, onDragChange });
   useEffect(() => {
     latest.current = { value, limit, usable, onValue, onDragChange };
@@ -169,54 +173,55 @@ function Handle({
     </View>
   );
 }
-const s = StyleSheet.create({
-  box: {
-    gap: 8,
-    padding: 16,
-    borderRadius: 22,
-    borderCurve: "continuous",
-    backgroundColor: palette.surface,
-    boxShadow: "0 1px 6px rgba(0, 0, 0, 0.04)",
-  },
-  labels: { flexDirection: "row", justifyContent: "space-between" },
-  label: { fontWeight: "700", color: palette.primary },
-  track: {
-    position: "absolute",
-    top: 29,
-    height: 6,
-    backgroundColor: palette.fillStrong,
-    borderRadius: 999,
-  },
-  fill: {
-    position: "absolute",
-    top: 29,
-    height: 6,
-    backgroundColor: palette.primary,
-    borderRadius: 999,
-  },
-  handle: {
-    position: "absolute",
-    top: 8,
-    width: 48,
-    height: 48,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  dot: {
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    backgroundColor: palette.surface,
-    boxShadow: "0 2px 8px rgba(0, 0, 0, 0.20)",
-  },
-  moreButtonGlass: {
-    alignSelf: "flex-start",
-    borderRadius: 999,
-  },
-  moreButton: {
-    minHeight: 44,
-    justifyContent: "center",
-    paddingHorizontal: 14,
-    borderRadius: 999,
-  },
-});
+const createStyles = (palette: AppPalette) =>
+  StyleSheet.create({
+    box: {
+      gap: 8,
+      padding: 16,
+      borderRadius: 22,
+      borderCurve: "continuous",
+      backgroundColor: palette.surface,
+      boxShadow: `0 1px 6px ${palette.shadow}`,
+    },
+    labels: { flexDirection: "row", justifyContent: "space-between" },
+    label: { fontWeight: "700", color: palette.primary },
+    track: {
+      position: "absolute",
+      top: 29,
+      height: 6,
+      backgroundColor: palette.fillStrong,
+      borderRadius: 999,
+    },
+    fill: {
+      position: "absolute",
+      top: 29,
+      height: 6,
+      backgroundColor: palette.primary,
+      borderRadius: 999,
+    },
+    handle: {
+      position: "absolute",
+      top: 8,
+      width: 48,
+      height: 48,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    dot: {
+      width: 28,
+      height: 28,
+      borderRadius: 14,
+      backgroundColor: "#FFFFFF",
+      boxShadow: "0 2px 8px rgba(0, 0, 0, 0.20)",
+    },
+    moreButtonGlass: {
+      alignSelf: "flex-start",
+      borderRadius: 999,
+    },
+    moreButton: {
+      minHeight: 44,
+      justifyContent: "center",
+      paddingHorizontal: 14,
+      borderRadius: 999,
+    },
+  });

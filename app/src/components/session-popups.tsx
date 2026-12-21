@@ -40,6 +40,7 @@ import {
 } from "./icons";
 
 import { nextUnusedPlayerLogo, type PlayerLogoId } from "@/constants/player-logos";
+import { lightPalette, type AppPalette } from "@/constants/theme";
 import { MODAL_SUPPORTED_ORIENTATIONS, useIPadLayout } from "@/hooks/use-ipad-layout";
 import { useTheme } from "@/hooks/use-theme";
 import { APP_LOCALE } from "@/locale";
@@ -79,10 +80,12 @@ import {
   voidSession,
 } from "@/session/session";
 import type { Player, Session } from "@/session/types";
+import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
+import { AppearancePicker } from "./appearance-picker";
 import { GlassSurface } from "./glass-surface";
 import { NumberField as TextInput } from "./number-field";
 import { PlayerAvatar, PlayerLogoPicker } from "./player-avatar";
-import { Action, palette } from "./table-ui";
+import { Action } from "./table-ui";
 import { ThemedText } from "./themed-text";
 
 type Payer = "self-draw" | string | null;
@@ -95,9 +98,10 @@ export function scoreSign(value: string): -1 | 0 | 1 {
 
 export function balanceColor(
   sign: -1 | 0 | 1,
-  zeroColor: string = palette.muted,
+  zeroColor?: string,
+  colors: Pick<AppPalette, "positive" | "negative" | "muted"> = lightPalette,
 ): string {
-  return sign > 0 ? palette.positive : sign < 0 ? palette.negative : zeroColor;
+  return sign > 0 ? colors.positive : sign < 0 ? colors.negative : (zeroColor ?? colors.muted);
 }
 
 export function readFan(text: string): number | null {
@@ -120,6 +124,7 @@ export function Popup({
   onClose: () => void;
   children: ReactNode;
 }) {
+  const s = useThemedStyles(createStyles);
   const { width: windowWidth, height: windowHeight, isWideLandscape } = useIPadLayout();
   const maxWidth = isWideLandscape
     ? wide
@@ -238,6 +243,8 @@ function StatusPill({
   label: string;
   active?: boolean;
 }) {
+  const palette = usePalette();
+  const s = useThemedStyles(createStyles);
   return (
     <View style={active ? s.badge : s.badgeMuted}>
       <ThemedText
@@ -261,6 +268,7 @@ function SectionCard({
   liveRegion?: "none" | "polite" | "assertive";
   children: ReactNode;
 }) {
+  const s = useThemedStyles(createStyles);
   return (
     <View
       accessibilityLiveRegion={liveRegion}
@@ -298,6 +306,8 @@ function PopupShell({
   stack?: ReactNode;
   footer: ReactNode;
 }) {
+  const palette = usePalette();
+  const s = useThemedStyles(createStyles);
   return (
     <View style={s.root}>
       <View style={s.header}>
@@ -345,6 +355,7 @@ function PopupFooter({
   primaryDisabled?: boolean;
   onPrimary: () => void;
 }) {
+  const s = useThemedStyles(createStyles);
   return (
     <>
       <Action label="取消" onPress={onCancel} style={s.half} />
@@ -396,6 +407,8 @@ function AvatarInputRow({
   pickerDisabledIds: readonly string[];
   onSelectLogo: (id: PlayerLogoId) => void;
 }) {
+  const palette = usePalette();
+  const s = useThemedStyles(createStyles);
   return (
     <>
       <View style={s.addRow}>
@@ -468,6 +481,8 @@ function GlassChip({
   innerStyle?: StyleProp<ViewStyle>;
   children: ReactNode;
 }) {
+  const palette = usePalette();
+  const s = useThemedStyles(createStyles);
   return (
     <GlassSurface
       isInteractive
@@ -517,6 +532,8 @@ function PlayerChip({
   onPress: () => void;
   accessibilityLabel: string;
 }) {
+  const palette = usePalette();
+  const s = useThemedStyles(createStyles);
   const sign = balance !== undefined ? scoreSign(balance) : 0;
   return (
     <GlassSurface
@@ -575,7 +592,7 @@ function PlayerChip({
             </ThemedText>
           </View>
           {balance !== undefined ? (
-            <ThemedText style={[s.balanceText, { color: balanceColor(sign) }]}>
+            <ThemedText style={[s.balanceText, { color: balanceColor(sign, palette.muted, palette) }]}>
               {formatBalance(balance)}
             </ThemedText>
           ) : null}
@@ -608,6 +625,8 @@ function TransferPreview({
   ready: boolean;
   icon?: LucideIcon;
 }) {
+  const palette = usePalette();
+  const s = useThemedStyles(createStyles);
   const placeholder = (filled: boolean, color?: string) =>
     filled || color ? (color ? { color } : undefined) : s.slotPlaceholder;
   return (
@@ -658,6 +677,8 @@ function FanChipGrid({
   onSelect: (fan: number) => void;
   accessibilityLabel?: string;
 }) {
+  const palette = usePalette();
+  const s = useThemedStyles(createStyles);
   return (
     <View accessibilityLabel={accessibilityLabel} style={s.row}>
       {rows
@@ -710,6 +731,8 @@ export function WinPopup({
   onCommit: (next: Session, savedNotice?: string) => Promise<void>;
   onClose: () => void;
 }) {
+  const palette = usePalette();
+  const s = useThemedStyles(createStyles);
   const [winnerId, setWinnerId] = useState<string | null>(null);
   const [fanText, setFanText] = useState("");
   const [payer, setPayer] = useState<Payer>(null);
@@ -1144,7 +1167,7 @@ export function WinPopup({
                   {session.players.find((p) => p.id === delta.playerId)?.name}
                 </ThemedText>
                 <ThemedText
-                  style={[s.deltaAmount, { color: balanceColor(scoreSign(delta.delta)) }]}
+                  style={[s.deltaAmount, { color: balanceColor(scoreSign(delta.delta), palette.muted, palette) }]}
                 >
                   {formatBalance(delta.delta)}
                 </ThemedText>
@@ -1271,6 +1294,8 @@ export function RulesPopup({
   onChangeNextRules: () => void;
   onClose: () => void;
 }) {
+  const palette = usePalette();
+  const s = useThemedStyles(createStyles);
   const paymentLabel = session.rules.paymentMode === "full-discard" ? "全銃" : "半銃";
   const overviewItems = [
     { label: "人數", value: `${session.seats.length} 人麻雀` },
@@ -1424,6 +1449,8 @@ export function AdjustPopup({
   onClose: () => void;
 }) {
   const theme = useTheme();
+  const palette = usePalette();
+  const s = useThemedStyles(createStyles);
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [note, setNote] = useState("");
@@ -1543,11 +1570,11 @@ export function AdjustPopup({
         leftLabel={`調整前${selectedPlayer ? ` · ${selectedPlayer.name}` : ""}`}
         leftValue={selectedPlayer ? formatBalance(selectedPlayer.balance) : "未選擇"}
         leftFilled={selectedPlayer !== null}
-        leftColor={selectedPlayer ? balanceColor(beforeSign, palette.ink) : undefined}
+        leftColor={selectedPlayer ? balanceColor(beforeSign, palette.ink, palette) : undefined}
         rightLabel={`調整後${parsedDelta ? ` (${formatBalance(parsedDelta.toExact())})` : ""}`}
         rightValue={afterBalance !== null ? formatBalance(afterBalance) : "—"}
         rightFilled={afterBalance !== null}
-        rightColor={afterBalance !== null ? balanceColor(afterSign, palette.ink) : undefined}
+        rightColor={afterBalance !== null ? balanceColor(afterSign, palette.ink, palette) : undefined}
         ready={adjustReady}
       />
       <View style={s.divider} />
@@ -1595,6 +1622,8 @@ export function SwapPopup({
   onClose: () => void;
 }) {
   const theme = useTheme();
+  const palette = usePalette();
+  const s = useThemedStyles(createStyles);
   const [seatIndex, setSeatIndex] = useState<number | null>(null);
   const [incomingId, setIncomingId] = useState<string | null>(null);
   const [reserveName, setReserveName] = useState("");
@@ -1685,7 +1714,7 @@ export function SwapPopup({
                     {player.name}
                   </ThemedText>
                 </View>
-                <ThemedText style={[s.balanceText, { color: balanceColor(scoreSign(player.balance)) }]}>
+                <ThemedText style={[s.balanceText, { color: balanceColor(scoreSign(player.balance), palette.muted, palette) }]}>
                   {formatBalance(player.balance)}
                 </ThemedText>
               </GlassChip>
@@ -1824,6 +1853,8 @@ export function RosterPopup({
   onClose: () => void;
 }) {
   const theme = useTheme();
+  const palette = usePalette();
+  const s = useThemedStyles(createStyles);
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [avatarPickerOpen, setAvatarPickerOpen] = useState(false);
@@ -2077,6 +2108,8 @@ export function RevisePopup({
   onClose: () => void;
 }) {
   const theme = useTheme();
+  const palette = usePalette();
+  const s = useThemedStyles(createStyles);
   const initialWin = [...session.ledger]
     .reverse()
     .find((entry) => entry.action?.type === "win");
@@ -2358,6 +2391,7 @@ export function SplitPoolPopup({
   onPersist: (next: Session) => Promise<void>;
   onClose: () => void;
 }) {
+  const s = useThemedStyles(createStyles);
   const [splitIds, setSplitIds] = useState<string[]>([]);
   const eligible = eligibleJackpotIds(session);
 
@@ -2408,6 +2442,7 @@ export function DealerPopup({
   onPersist: (next: Session) => Promise<void>;
   onClose: () => void;
 }) {
+  const s = useThemedStyles(createStyles);
   const [dealerId, setDealerId] = useState<string | null>(
     session.dealerId ?? session.seats.find((seat) => seat.playerId)?.playerId ?? null,
   );
@@ -2560,6 +2595,8 @@ export function ToolsPopup({
   onTvShare?: () => void;
   onClose: () => void;
 }) {
+  const palette = usePalette();
+  const s = useThemedStyles(createStyles);
   const manageCard = (
     <SectionCard title="牌局與玩家">
       <View style={s.row}>
@@ -2649,6 +2686,12 @@ export function ToolsPopup({
     </SectionCard>
   );
 
+  const appearanceCard = (
+    <SectionCard title="外觀主題">
+      <AppearancePicker compact />
+    </SectionCard>
+  );
+
   return (
     <PopupShell
       title="牌桌工具"
@@ -2658,7 +2701,7 @@ export function ToolsPopup({
       leftStyle={s.col}
       rightStyle={s.col}
       left={manageCard}
-      right={utilityCard}
+      right={<>{utilityCard}{appearanceCard}</>}
       footer={<Action label="關閉" onPress={onClose} style={{ flex: 1 }} />}
     />
   );
@@ -2679,6 +2722,7 @@ function ToolTile({
   disabled?: boolean;
   onPress: () => void;
 }) {
+  const s = useThemedStyles(createStyles);
   return (
     <GlassSurface
       isInteractive={!disabled}
@@ -2727,6 +2771,8 @@ export function LifePopup({
   onClose: () => void;
 }) {
   const theme = useTheme();
+  const palette = usePalette();
+  const s = useThemedStyles(createStyles);
   const [title, setTitle] = useState(session.title ?? "");
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -2921,6 +2967,7 @@ export function FreshPopup({
   onOpenSplit: () => void;
   onClose: () => void;
 }) {
+  const s = useThemedStyles(createStyles);
   const [reusePlayers, setReusePlayers] = useState(false);
   const [reuseRules, setReuseRules] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -2973,505 +3020,507 @@ export function FreshPopup({
   );
 }
 
-const s = StyleSheet.create({
-  popupOverlay: {
-    flex: 1,
-    justifyContent: "center",
-    backgroundColor: "rgba(0, 0, 0, 0.4)",
-  },
-  popupCard: {
-    alignSelf: "center",
-    flexGrow: 0,
-    backgroundColor: palette.background,
-    borderRadius: 30,
-    borderCurve: "continuous",
-    boxShadow: "0 20px 50px rgba(0, 0, 0, 0.22)",
-    overflow: "hidden",
-  },
-  popupBody: { paddingHorizontal: 20, paddingBottom: 24, paddingTop: 12, gap: 16 },
-  popupGrabberZone: {
-    alignItems: "center",
-    paddingVertical: 6,
-    marginBottom: -8,
-  },
-  popupGrabber: {
-    width: 36,
-    height: 5,
-    borderRadius: 999,
-    backgroundColor: "#C7C7CC",
-  },
-  root: { gap: 14 },
-  header: { flexDirection: "row", alignItems: "center", gap: 12 },
-  columns: { flexDirection: "row", alignItems: "flex-start", gap: 14 },
-  leftCol: { flex: 1.2, gap: 12 },
-  col: { flex: 1, gap: 12 },
-  rulesRightCol: { flex: 1.15, gap: 12 },
-  stack: { gap: 12 },
-  card: {
-    backgroundColor: palette.surface,
-    borderRadius: 20,
-    borderCurve: "continuous",
-    padding: 14,
-    gap: 10,
-    boxShadow: "0 1px 6px rgba(0, 0, 0, 0.04)",
-  },
-  panel: {
-    gap: 14,
-    padding: 18,
-    borderRadius: 22,
-    borderCurve: "continuous",
-    backgroundColor: palette.surface,
-    boxShadow: "0 1px 4px rgba(0, 0, 0, 0.04)",
-  },
-  sectionHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  sectionTitle: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: "700",
-    color: palette.muted,
-    letterSpacing: 0.3,
-  },
-  badge: {
-    backgroundColor: palette.selected,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 999,
-  },
-  badgeMuted: {
-    backgroundColor: palette.grouped,
-    paddingHorizontal: 10,
-    paddingVertical: 3,
-    borderRadius: 999,
-  },
-  badgeText: { fontSize: 12, lineHeight: 16, fontWeight: "700" },
-  infoRow: {
-    backgroundColor: palette.selected,
-    borderRadius: 12,
-    borderCurve: "continuous",
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  emptyBox: {
-    padding: 12,
-    borderRadius: 14,
-    borderCurve: "continuous",
-    backgroundColor: palette.grouped,
-  },
-  row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  decision: { flexDirection: "row", alignItems: "stretch", gap: 12 },
-  half: { flex: 1 },
-  chipGlass: {
-    minHeight: 46,
-    borderRadius: 14,
-    borderCurve: "continuous",
-    borderWidth: 1,
-    borderColor: "transparent",
-  },
-  chipInner: {
-    flex: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-  },
-  glassChipFallback: {
-    backgroundColor: palette.grouped,
-  },
-  chipHalf: { flexBasis: "47%", flexGrow: 1 },
-  chipQuarter: { flexBasis: "22%", flexGrow: 1 },
-  chipSelected: { borderColor: palette.primary },
-  chipEditing: { borderWidth: 2 },
-  chipText: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: "600",
-    color: palette.ink,
-    flexShrink: 1,
-  },
-  chipTextSelected: { color: palette.primary, fontWeight: "700" },
-  miniBadge: {
-    backgroundColor: "rgba(0, 122, 255, 0.14)",
-    borderRadius: 999,
-    paddingHorizontal: 7,
-    paddingVertical: 2,
-  },
-  miniBadgeActive: { backgroundColor: palette.primary },
-  miniBadgeText: {
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: "700",
-    color: palette.primary,
-  },
-  fanChipGlass: {
-    minWidth: 64,
-    minHeight: 42,
-    flexBasis: "17%",
-    flexGrow: 1,
-    borderRadius: 12,
-    borderCurve: "continuous",
-    borderWidth: 1,
-    borderColor: "transparent",
-  },
-  fanChipInner: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingHorizontal: 8,
-  },
-  fanText: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: "600",
-    fontVariant: ["tabular-nums"],
-    color: palette.ink,
-  },
-  divider: { height: StyleSheet.hairlineWidth, backgroundColor: palette.line },
-  previewHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-  },
-  totalWrap: { flexDirection: "row", alignItems: "baseline", gap: 6 },
-  totalValue: {
-    fontSize: 22,
-    lineHeight: 26,
-    fontWeight: "700",
-    fontVariant: ["tabular-nums"],
-    color: palette.ink,
-  },
-  previewLines: { gap: 4 },
-  deltaList: { gap: 6 },
-  deltaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  deltaAmount: {
-    fontSize: 16,
-    lineHeight: 20,
-    fontWeight: "700",
-    fontVariant: ["tabular-nums"],
-  },
-  warningBox: {
-    backgroundColor: palette.orangeTint,
-    borderRadius: 14,
-    borderCurve: "continuous",
-    padding: 12,
-    gap: 4,
-  },
-  specialHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 8,
-    minHeight: 28,
-  },
-  specialTitleRow: {
-    flex: 1,
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    gap: 6,
-  },
-  specialBody: { gap: 6 },
-  footer: { flexDirection: "row", alignItems: "stretch", gap: 10 },
-  seatChipGlass: {
-    flexBasis: "47%",
-    flexGrow: 1,
-    minHeight: 62,
-    borderRadius: 14,
-    borderCurve: "continuous",
-    borderWidth: 1,
-    borderColor: "transparent",
-  },
-  seatChipInner: {
-    flex: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    gap: 4,
-    justifyContent: "center",
-  },
-  seatMeta: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 6,
-  },
-  seatMetaText: { fontSize: 12, lineHeight: 16, fontWeight: "600", color: palette.muted },
-  seatMain: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 6,
-  },
-  seatIdentity: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 6,
-    flex: 1,
-    minWidth: 0,
-  },
-  dealerTag: {
-    backgroundColor: palette.orangeTint,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 999,
-  },
-  dealerTagText: {
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: "700",
-    color: palette.orangeText,
-  },
-  removableTag: {
-    backgroundColor: palette.negativeTint,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 999,
-  },
-  removableTagText: {
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: "700",
-    color: palette.negative,
-  },
-  balanceText: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: "700",
-    fontVariant: ["tabular-nums"],
-  },
-  fieldGroup: { gap: 6 },
-  fieldLabel: { fontSize: 13, lineHeight: 18, fontWeight: "600", color: palette.muted },
-  input: {
-    minHeight: 48,
-    borderRadius: 12,
-    borderCurve: "continuous",
-    backgroundColor: palette.grouped,
-    paddingHorizontal: 14,
-    fontSize: 17,
-  },
-  addWrap: { gap: 8 },
-  addRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  avatarButton: {
-    width: 46,
-    height: 46,
-    borderRadius: 12,
-    borderCurve: "continuous",
-    borderWidth: 1.5,
-    borderColor: "transparent",
-  },
-  avatarButtonActive: {
-    borderColor: palette.primary,
-  },
-  avatarInner: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  addInput: { flex: 1, minHeight: 46, fontSize: 16 },
-  addButton: { minHeight: 46, paddingHorizontal: 14 },
-  transferRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-  slotBox: {
-    flex: 1,
-    minWidth: 0,
-    backgroundColor: palette.grouped,
-    borderRadius: 14,
-    borderCurve: "continuous",
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    gap: 4,
-    borderWidth: 1,
-    borderColor: "transparent",
-  },
-  slotFilled: {
-    backgroundColor: palette.selected,
-    borderColor: "rgba(0, 122, 255, 0.25)",
-  },
-  slotLabel: { fontSize: 12, lineHeight: 16, fontWeight: "600", color: palette.muted },
-  slotName: { fontSize: 16, lineHeight: 22, fontWeight: "700", color: palette.ink },
-  slotPlaceholder: { color: palette.muted, fontWeight: "500" },
-  tabular: { fontVariant: ["tabular-nums"] },
-  arrowCircle: {
-    width: 30,
-    height: 30,
-    borderRadius: 999,
-    backgroundColor: palette.grouped,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  arrowCircleReady: { backgroundColor: palette.primary },
-  metricBox: {
-    flexBasis: "47%",
-    flexGrow: 1,
-    backgroundColor: palette.grouped,
-    borderRadius: 14,
-    borderCurve: "continuous",
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    gap: 3,
-  },
-  metricLabel: { fontSize: 12, lineHeight: 16, fontWeight: "600", color: palette.muted },
-  metricValue: {
-    fontSize: 16,
-    lineHeight: 22,
-    fontWeight: "700",
-    color: palette.ink,
-    fontVariant: ["tabular-nums"],
-  },
-  optionList: { gap: 8 },
-  optionRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    gap: 12,
-    minHeight: 28,
-  },
-  optionLabel: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: "500",
-    color: palette.ink,
-    flex: 1,
-  },
-  optionValue: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: "700",
-    fontVariant: ["tabular-nums"],
-    color: palette.ink,
-  },
-  rulesTable: {
-    borderRadius: 14,
-    borderCurve: "continuous",
-    overflow: "hidden",
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.line,
-    backgroundColor: palette.surface,
-  },
-  rulesTableHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: palette.grouped,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.line,
-  },
-  rulesTableHeaderText: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: "700",
-    color: palette.muted,
-  },
-  rulesTableRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    minHeight: 36,
-  },
-  rulesTableRowDivider: {
-    borderTopWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.line,
-  },
-  rulesTableRowMuted: { opacity: 0.45 },
-  rulesFanCol: { flex: 0.9, flexDirection: "row", alignItems: "center", gap: 6 },
-  rulesFanCellText: {
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: "600",
-    fontVariant: ["tabular-nums"],
-    color: palette.ink,
-  },
-  rulesBoundTag: {
-    backgroundColor: palette.selected,
-    paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 999,
-  },
-  rulesBoundTagText: {
-    fontSize: 11,
-    lineHeight: 14,
-    fontWeight: "700",
-    color: palette.primary,
-  },
-  rulesScoreCell: {
-    flex: 1.1,
-    textAlign: "right",
-    fontSize: 15,
-    lineHeight: 20,
-    fontWeight: "600",
-    fontVariant: ["tabular-nums"],
-    color: palette.ink,
-  },
-  rulesSelfDrawCell: { color: palette.primary, fontWeight: "700" },
-  reviseListScroll: { maxHeight: 240 },
-  reviseListScrollLandscape: { maxHeight: 400 },
-  reviseListContent: { gap: 8 },
-  reviseRowGlass: {
-    minHeight: 48,
-    borderRadius: 14,
-    borderCurve: "continuous",
-    borderWidth: 1,
-    borderColor: "transparent",
-  },
-  reviseRowInner: {
-    flex: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-  },
-  reviseRowDisabled: { opacity: 0.48 },
-  reviseIndexText: {
-    fontSize: 12,
-    lineHeight: 16,
-    fontWeight: "700",
-    fontVariant: ["tabular-nums"],
-    color: palette.muted,
-    minWidth: 26,
-  },
-  reviseErrorBox: {
-    backgroundColor: palette.negativeTint,
-    borderRadius: 12,
-    borderCurve: "continuous",
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-  },
-  reviseDiffRight: { flexDirection: "row", alignItems: "baseline", gap: 6 },
-  lifeActionGroup: { gap: 6 },
-  toolTileGlass: {
-    flexBasis: "47%",
-    flexGrow: 1,
-    minHeight: 72,
-    borderRadius: 16,
-    borderCurve: "continuous",
-  },
-  toolTileInner: {
-    flex: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-  },
-  toolTileDisabled: { opacity: 0.45 },
-  toolIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: 10,
-    borderCurve: "continuous",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  toolBody: { flex: 1, minWidth: 0, gap: 2 },
-  toolLabel: { fontSize: 15, lineHeight: 20, fontWeight: "700", color: palette.ink },
-  toolSub: { fontSize: 12, lineHeight: 16, color: palette.muted },
-});
+const createStyles = (palette: AppPalette) =>
+  StyleSheet.create({
+    popupOverlay: {
+      flex: 1,
+      justifyContent: "center",
+      backgroundColor: palette.scrim,
+    },
+    popupCard: {
+      alignSelf: "center",
+      flexGrow: 0,
+      backgroundColor: palette.background,
+      borderRadius: 30,
+      borderCurve: "continuous",
+      boxShadow: "0 20px 50px rgba(0, 0, 0, 0.25)",
+      overflow: "hidden",
+    },
+    popupBody: { paddingHorizontal: 20, paddingBottom: 24, paddingTop: 12, gap: 16 },
+    popupGrabberZone: {
+      alignItems: "center",
+      paddingVertical: 6,
+      marginBottom: -8,
+    },
+    popupGrabber: {
+      width: 36,
+      height: 5,
+      borderRadius: 999,
+      backgroundColor: palette.grabber,
+    },
+    root: { gap: 14 },
+    header: { flexDirection: "row", alignItems: "center", gap: 12 },
+    columns: { flexDirection: "row", alignItems: "flex-start", gap: 14 },
+    leftCol: { flex: 1.2, gap: 12 },
+    col: { flex: 1, gap: 12 },
+    rulesRightCol: { flex: 1.15, gap: 12 },
+    stack: { gap: 12 },
+    card: {
+      backgroundColor: palette.surface,
+      borderRadius: 20,
+      borderCurve: "continuous",
+      padding: 14,
+      gap: 10,
+      boxShadow: `0 1px 6px ${palette.shadow}`,
+    },
+    panel: {
+      gap: 14,
+      padding: 18,
+      borderRadius: 22,
+      borderCurve: "continuous",
+      backgroundColor: palette.surface,
+      boxShadow: `0 1px 4px ${palette.shadow}`,
+    },
+    sectionHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+    },
+    sectionTitle: {
+      fontSize: 13,
+      lineHeight: 18,
+      fontWeight: "700",
+      color: palette.muted,
+      letterSpacing: 0.3,
+    },
+    badge: {
+      backgroundColor: palette.selected,
+      paddingHorizontal: 10,
+      paddingVertical: 3,
+      borderRadius: 999,
+    },
+    badgeMuted: {
+      backgroundColor: palette.grouped,
+      paddingHorizontal: 10,
+      paddingVertical: 3,
+      borderRadius: 999,
+    },
+    badgeText: { fontSize: 12, lineHeight: 16, fontWeight: "700" },
+    infoRow: {
+      backgroundColor: palette.selected,
+      borderRadius: 12,
+      borderCurve: "continuous",
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+    },
+    emptyBox: {
+      padding: 12,
+      borderRadius: 14,
+      borderCurve: "continuous",
+      backgroundColor: palette.grouped,
+    },
+    row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+    decision: { flexDirection: "row", alignItems: "stretch", gap: 12 },
+    half: { flex: 1 },
+    chipGlass: {
+      minHeight: 46,
+      borderRadius: 14,
+      borderCurve: "continuous",
+      borderWidth: 1,
+      borderColor: "transparent",
+    },
+    chipInner: {
+      flex: 1,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+    },
+    glassChipFallback: {
+      backgroundColor: palette.grouped,
+    },
+    chipHalf: { flexBasis: "47%", flexGrow: 1 },
+    chipQuarter: { flexBasis: "22%", flexGrow: 1 },
+    chipSelected: { borderColor: palette.primary },
+    chipEditing: { borderWidth: 2 },
+    chipText: {
+      fontSize: 15,
+      lineHeight: 20,
+      fontWeight: "600",
+      color: palette.ink,
+      flexShrink: 1,
+    },
+    chipTextSelected: { color: palette.primary, fontWeight: "700" },
+    miniBadge: {
+      backgroundColor: palette.selected,
+      borderRadius: 999,
+      paddingHorizontal: 7,
+      paddingVertical: 2,
+    },
+    miniBadgeActive: { backgroundColor: palette.primary },
+    miniBadgeText: {
+      fontSize: 11,
+      lineHeight: 14,
+      fontWeight: "700",
+      color: palette.primary,
+    },
+    fanChipGlass: {
+      minWidth: 64,
+      minHeight: 42,
+      flexBasis: "17%",
+      flexGrow: 1,
+      borderRadius: 12,
+      borderCurve: "continuous",
+      borderWidth: 1,
+      borderColor: "transparent",
+    },
+    fanChipInner: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingHorizontal: 8,
+    },
+    fanText: {
+      fontSize: 15,
+      lineHeight: 20,
+      fontWeight: "600",
+      fontVariant: ["tabular-nums"],
+      color: palette.ink,
+    },
+    divider: { height: StyleSheet.hairlineWidth, backgroundColor: palette.line },
+    previewHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+    },
+    totalWrap: { flexDirection: "row", alignItems: "baseline", gap: 6 },
+    totalValue: {
+      fontSize: 22,
+      lineHeight: 26,
+      fontWeight: "700",
+      fontVariant: ["tabular-nums"],
+      color: palette.ink,
+    },
+    previewLines: { gap: 4 },
+    deltaList: { gap: 6 },
+    deltaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
+    deltaAmount: {
+      fontSize: 16,
+      lineHeight: 20,
+      fontWeight: "700",
+      fontVariant: ["tabular-nums"],
+    },
+    warningBox: {
+      backgroundColor: palette.orangeTint,
+      borderRadius: 14,
+      borderCurve: "continuous",
+      padding: 12,
+      gap: 4,
+    },
+    specialHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+      minHeight: 28,
+    },
+    specialTitleRow: {
+      flex: 1,
+      flexDirection: "row",
+      flexWrap: "wrap",
+      alignItems: "center",
+      gap: 6,
+    },
+    specialBody: { gap: 6 },
+    footer: { flexDirection: "row", alignItems: "stretch", gap: 10 },
+    seatChipGlass: {
+      flexBasis: "47%",
+      flexGrow: 1,
+      minHeight: 62,
+      borderRadius: 14,
+      borderCurve: "continuous",
+      borderWidth: 1,
+      borderColor: "transparent",
+    },
+    seatChipInner: {
+      flex: 1,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      gap: 4,
+      justifyContent: "center",
+    },
+    seatMeta: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 6,
+    },
+    seatMetaText: { fontSize: 12, lineHeight: 16, fontWeight: "600", color: palette.muted },
+    seatMain: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 6,
+    },
+    seatIdentity: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 6,
+      flex: 1,
+      minWidth: 0,
+    },
+    dealerTag: {
+      backgroundColor: palette.orangeTint,
+      paddingHorizontal: 6,
+      paddingVertical: 1,
+      borderRadius: 999,
+    },
+    dealerTagText: {
+      fontSize: 11,
+      lineHeight: 14,
+      fontWeight: "700",
+      color: palette.orangeText,
+    },
+    removableTag: {
+      backgroundColor: palette.negativeTint,
+      paddingHorizontal: 6,
+      paddingVertical: 1,
+      borderRadius: 999,
+    },
+    removableTagText: {
+      fontSize: 11,
+      lineHeight: 14,
+      fontWeight: "700",
+      color: palette.negative,
+    },
+    balanceText: {
+      fontSize: 13,
+      lineHeight: 18,
+      fontWeight: "700",
+      fontVariant: ["tabular-nums"],
+    },
+    fieldGroup: { gap: 6 },
+    fieldLabel: { fontSize: 13, lineHeight: 18, fontWeight: "600", color: palette.muted },
+    input: {
+      minHeight: 48,
+      borderRadius: 12,
+      borderCurve: "continuous",
+      backgroundColor: palette.grouped,
+      color: palette.ink,
+      paddingHorizontal: 14,
+      fontSize: 17,
+    },
+    addWrap: { gap: 8 },
+    addRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+    avatarButton: {
+      width: 46,
+      height: 46,
+      borderRadius: 12,
+      borderCurve: "continuous",
+      borderWidth: 1.5,
+      borderColor: "transparent",
+    },
+    avatarButtonActive: {
+      borderColor: palette.primary,
+    },
+    avatarInner: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    addInput: { flex: 1, minHeight: 46, fontSize: 16 },
+    addButton: { minHeight: 46, paddingHorizontal: 14 },
+    transferRow: { flexDirection: "row", alignItems: "center", gap: 8 },
+    slotBox: {
+      flex: 1,
+      minWidth: 0,
+      backgroundColor: palette.grouped,
+      borderRadius: 14,
+      borderCurve: "continuous",
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      gap: 4,
+      borderWidth: 1,
+      borderColor: "transparent",
+    },
+    slotFilled: {
+      backgroundColor: palette.selected,
+      borderColor: palette.primary,
+    },
+    slotLabel: { fontSize: 12, lineHeight: 16, fontWeight: "600", color: palette.muted },
+    slotName: { fontSize: 16, lineHeight: 22, fontWeight: "700", color: palette.ink },
+    slotPlaceholder: { color: palette.muted, fontWeight: "500" },
+    tabular: { fontVariant: ["tabular-nums"] },
+    arrowCircle: {
+      width: 30,
+      height: 30,
+      borderRadius: 999,
+      backgroundColor: palette.grouped,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    arrowCircleReady: { backgroundColor: palette.primary },
+    metricBox: {
+      flexBasis: "47%",
+      flexGrow: 1,
+      backgroundColor: palette.grouped,
+      borderRadius: 14,
+      borderCurve: "continuous",
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      gap: 3,
+    },
+    metricLabel: { fontSize: 12, lineHeight: 16, fontWeight: "600", color: palette.muted },
+    metricValue: {
+      fontSize: 16,
+      lineHeight: 22,
+      fontWeight: "700",
+      color: palette.ink,
+      fontVariant: ["tabular-nums"],
+    },
+    optionList: { gap: 8 },
+    optionRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 12,
+      minHeight: 28,
+    },
+    optionLabel: {
+      fontSize: 15,
+      lineHeight: 20,
+      fontWeight: "500",
+      color: palette.ink,
+      flex: 1,
+    },
+    optionValue: {
+      fontSize: 15,
+      lineHeight: 20,
+      fontWeight: "700",
+      fontVariant: ["tabular-nums"],
+      color: palette.ink,
+    },
+    rulesTable: {
+      borderRadius: 14,
+      borderCurve: "continuous",
+      overflow: "hidden",
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: palette.line,
+      backgroundColor: palette.surface,
+    },
+    rulesTableHeader: {
+      flexDirection: "row",
+      alignItems: "center",
+      backgroundColor: palette.grouped,
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderColor: palette.line,
+    },
+    rulesTableHeaderText: {
+      fontSize: 12,
+      lineHeight: 16,
+      fontWeight: "700",
+      color: palette.muted,
+    },
+    rulesTableRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      paddingHorizontal: 12,
+      paddingVertical: 8,
+      minHeight: 36,
+    },
+    rulesTableRowDivider: {
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderColor: palette.line,
+    },
+    rulesTableRowMuted: { opacity: 0.45 },
+    rulesFanCol: { flex: 0.9, flexDirection: "row", alignItems: "center", gap: 6 },
+    rulesFanCellText: {
+      fontSize: 15,
+      lineHeight: 20,
+      fontWeight: "600",
+      fontVariant: ["tabular-nums"],
+      color: palette.ink,
+    },
+    rulesBoundTag: {
+      backgroundColor: palette.selected,
+      paddingHorizontal: 6,
+      paddingVertical: 1,
+      borderRadius: 999,
+    },
+    rulesBoundTagText: {
+      fontSize: 11,
+      lineHeight: 14,
+      fontWeight: "700",
+      color: palette.primary,
+    },
+    rulesScoreCell: {
+      flex: 1.1,
+      textAlign: "right",
+      fontSize: 15,
+      lineHeight: 20,
+      fontWeight: "600",
+      fontVariant: ["tabular-nums"],
+      color: palette.ink,
+    },
+    rulesSelfDrawCell: { color: palette.primary, fontWeight: "700" },
+    reviseListScroll: { maxHeight: 240 },
+    reviseListScrollLandscape: { maxHeight: 400 },
+    reviseListContent: { gap: 8 },
+    reviseRowGlass: {
+      minHeight: 48,
+      borderRadius: 14,
+      borderCurve: "continuous",
+      borderWidth: 1,
+      borderColor: "transparent",
+    },
+    reviseRowInner: {
+      flex: 1,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 8,
+    },
+    reviseRowDisabled: { opacity: 0.48 },
+    reviseIndexText: {
+      fontSize: 12,
+      lineHeight: 16,
+      fontWeight: "700",
+      fontVariant: ["tabular-nums"],
+      color: palette.muted,
+      minWidth: 26,
+    },
+    reviseErrorBox: {
+      backgroundColor: palette.negativeTint,
+      borderRadius: 12,
+      borderCurve: "continuous",
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+    },
+    reviseDiffRight: { flexDirection: "row", alignItems: "baseline", gap: 6 },
+    lifeActionGroup: { gap: 6 },
+    toolTileGlass: {
+      flexBasis: "47%",
+      flexGrow: 1,
+      minHeight: 72,
+      borderRadius: 16,
+      borderCurve: "continuous",
+    },
+    toolTileInner: {
+      flex: 1,
+      paddingHorizontal: 12,
+      paddingVertical: 10,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+    },
+    toolTileDisabled: { opacity: 0.45 },
+    toolIcon: {
+      width: 34,
+      height: 34,
+      borderRadius: 10,
+      borderCurve: "continuous",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    toolBody: { flex: 1, minWidth: 0, gap: 2 },
+    toolLabel: { fontSize: 15, lineHeight: 20, fontWeight: "700", color: palette.ink },
+    toolSub: { fontSize: 12, lineHeight: 16, color: palette.muted },
+  });
 

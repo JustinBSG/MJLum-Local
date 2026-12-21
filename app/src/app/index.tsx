@@ -10,21 +10,27 @@ import {
   Settings2,
   ArrowRight,
   ShieldCheck,
+  SunMoon,
   Tv,
 } from "@/components/icons";
-
-import { Action, GroupedCard, MenuRow, palette } from "@/components/table-ui";
+import { AppearancePicker } from "@/components/appearance-picker";
+import { Action, GroupedCard, MenuRow } from "@/components/table-ui";
 
 import { ThemedText } from "@/components/themed-text";
 import { TvSharePopup } from "@/components/tv-share-popup";
+import { type AppPalette } from "@/constants/theme";
 import { MODAL_SUPPORTED_ORIENTATIONS, useIPadLayout } from "@/hooks/use-ipad-layout";
 
 import { ui } from "@/locale";
 import { useRuleRepository } from "@/rules/repository";
 import { useSessionRepository } from "@/session/repository";
+import { useAppTheme, useThemedStyles } from "@/theme/app-theme-context";
+import { formatAppThemeLabel } from "@/theme/appearance-types";
 import { useTvDisplay } from "@/tv/tv-display-context";
 
 export default function HomeScreen() {
+  const { palette, preference, colorScheme } = useAppTheme();
+  const styles = useThemedStyles(createStyles);
   const rules = useRuleRepository();
   const sessions = useSessionRepository();
   const { setSessionContext: setTvSessionContext } = useTvDisplay();
@@ -32,6 +38,7 @@ export default function HomeScreen() {
   const { isWideLandscape } = useIPadLayout();
   const [clearPrompt, setClearPrompt] = useState(false);
   const [tvOpen, setTvOpen] = useState(false);
+  const [themeOpen, setThemeOpen] = useState(false);
   const [ready, setReady] = useState(false);
   const [hasSession, setHasSession] = useState(false);
   const [hasRules, setHasRules] = useState(false);
@@ -121,11 +128,20 @@ export default function HomeScreen() {
       />
       <MenuRow
         grouped
+        showDivider
         title="電視投放"
         description="無線顯示現時賽果、Spotify 與狀態列"
         icon={Tv}
         iconBg={palette.positive}
         onPress={() => setTvOpen(true)}
+      />
+      <MenuRow
+        grouped
+        title="外觀主題"
+        description={formatAppThemeLabel(preference, colorScheme)}
+        icon={SunMoon}
+        iconBg={palette.orange}
+        onPress={() => setThemeOpen(true)}
       />
     </GroupedCard>
   );
@@ -263,105 +279,130 @@ export default function HomeScreen() {
           </View>
         </View>
       </Modal>
+      <Modal
+        visible={themeOpen}
+        transparent
+        animationType="fade"
+        supportedOrientations={MODAL_SUPPORTED_ORIENTATIONS}
+        onRequestClose={() => setThemeOpen(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="關閉"
+            style={StyleSheet.absoluteFill}
+            onPress={() => setThemeOpen(false)}
+          />
+          <View accessibilityViewIsModal style={styles.modalDialog}>
+            <ThemedText type="subtitle">外觀主題</ThemedText>
+            <ThemedText themeColor="textSecondary">
+              選擇此裝置顯示淺色、深色或跟隨系統外觀。
+            </ThemedText>
+            <AppearancePicker />
+            <Action label="關閉" onPress={() => setThemeOpen(false)} />
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
-  safe: { flex: 1, backgroundColor: palette.background },
-  container: {
-    flex: 1,
-    justifyContent: "center",
-    width: "100%",
-    maxWidth: 600,
-    alignSelf: "center",
-    paddingHorizontal: 20,
-    paddingTop: 8,
-    gap: 14,
-  },
-  containerLandscape: {
-    maxWidth: 1020,
-    paddingHorizontal: 32,
-  },
-  splitRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 36,
-    width: "100%",
-  },
-  leftHeroCol: {
-    flex: 5,
-    alignItems: "flex-start",
-    gap: 14,
-  },
-  rightActionCol: {
-    flex: 6,
-    gap: 16,
-  },
-  header: {
-    flexDirection: "row",
-    gap: 10,
-    alignItems: "center",
-    justifyContent: "center",
-    paddingVertical: 4,
-  },
-  headerLeft: {
-    flexDirection: "row",
-    gap: 14,
-    alignItems: "center",
-    marginBottom: 4,
-  },
-  brand: { flexDirection: "row", gap: 12, alignItems: "center" },
-  cardIconTile: {
-    width: 34,
-    height: 34,
-    borderRadius: 9,
-    borderCurve: "continuous",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  name: { fontWeight: "700", fontSize: 20, letterSpacing: -0.2 },
-  nameLarge: { fontWeight: "700", fontSize: 28, lineHeight: 34, letterSpacing: -0.4 },
-  titleLarge: { fontSize: 38, lineHeight: 46, fontWeight: "700", letterSpacing: -0.6 },
-  eyebrow: {
-    fontSize: 14,
-    lineHeight: 19,
-    fontWeight: "600",
-    color: palette.primary,
-  },
-  hero: { gap: 8, paddingHorizontal: 4 },
-  card: {
-    backgroundColor: palette.surface,
-    borderRadius: 26,
-    borderCurve: "continuous",
-    boxShadow: "0 2px 12px rgba(0, 0, 0, 0.04)",
-    padding: 18,
-    gap: 14,
-  },
-  footer: { alignItems: "center", gap: 4, marginTop: 4 },
-  footerLeft: { marginTop: 8, gap: 4 },
-  note: { flexDirection: "row", alignItems: "center", gap: 6 },
-  versionText: {
-    fontSize: 12,
-    lineHeight: 16,
-    color: palette.muted,
-    fontVariant: ["tabular-nums"],
-  },
-  modalOverlay: {
-    flex: 1,
-    backgroundColor: "rgba(0, 0, 0, 0.4)",
-    justifyContent: "center",
-    alignItems: "center",
-    padding: 24,
-  },
-  modalDialog: {
-    width: "100%",
-    maxWidth: 480,
-    padding: 24,
-    gap: 18,
-    borderRadius: 28,
-    borderCurve: "continuous",
-    backgroundColor: palette.surface,
-    boxShadow: "0 20px 50px rgba(0, 0, 0, 0.18)",
-  },
-});
+const createStyles = (palette: AppPalette) =>
+  StyleSheet.create({
+    safe: { flex: 1, backgroundColor: palette.background },
+    container: {
+      flex: 1,
+      justifyContent: "center",
+      width: "100%",
+      maxWidth: 600,
+      alignSelf: "center",
+      paddingHorizontal: 20,
+      paddingTop: 8,
+      gap: 14,
+    },
+    containerLandscape: {
+      maxWidth: 1020,
+      paddingHorizontal: 32,
+    },
+    splitRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 36,
+      width: "100%",
+    },
+    leftHeroCol: {
+      flex: 5,
+      alignItems: "flex-start",
+      gap: 14,
+    },
+    rightActionCol: {
+      flex: 6,
+      gap: 16,
+    },
+    header: {
+      flexDirection: "row",
+      gap: 10,
+      alignItems: "center",
+      justifyContent: "center",
+      paddingVertical: 4,
+    },
+    headerLeft: {
+      flexDirection: "row",
+      gap: 14,
+      alignItems: "center",
+      marginBottom: 4,
+    },
+    brand: { flexDirection: "row", gap: 12, alignItems: "center" },
+    cardIconTile: {
+      width: 34,
+      height: 34,
+      borderRadius: 9,
+      borderCurve: "continuous",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    name: { fontWeight: "700", fontSize: 20, letterSpacing: -0.2 },
+    nameLarge: { fontWeight: "700", fontSize: 28, lineHeight: 34, letterSpacing: -0.4 },
+    titleLarge: { fontSize: 38, lineHeight: 46, fontWeight: "700", letterSpacing: -0.6 },
+    eyebrow: {
+      fontSize: 14,
+      lineHeight: 19,
+      fontWeight: "600",
+      color: palette.primary,
+    },
+    hero: { gap: 8, paddingHorizontal: 4 },
+    card: {
+      backgroundColor: palette.surface,
+      borderRadius: 26,
+      borderCurve: "continuous",
+      boxShadow: `0 2px 12px ${palette.shadow}`,
+      padding: 18,
+      gap: 14,
+    },
+    footer: { alignItems: "center", gap: 4, marginTop: 4 },
+    footerLeft: { marginTop: 8, gap: 4 },
+    note: { flexDirection: "row", alignItems: "center", gap: 6 },
+    versionText: {
+      fontSize: 12,
+      lineHeight: 16,
+      color: palette.muted,
+      fontVariant: ["tabular-nums"],
+    },
+    modalOverlay: {
+      flex: 1,
+      backgroundColor: palette.scrim,
+      justifyContent: "center",
+      alignItems: "center",
+      padding: 24,
+    },
+    modalDialog: {
+      width: "100%",
+      maxWidth: 480,
+      padding: 24,
+      gap: 18,
+      borderRadius: 28,
+      borderCurve: "continuous",
+      backgroundColor: palette.surface,
+      boxShadow: "0 20px 50px rgba(0, 0, 0, 0.25)",
+    },
+  });

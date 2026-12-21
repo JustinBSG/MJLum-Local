@@ -3,14 +3,17 @@ import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, usePathname } from "expo-router";
 import { RotateCw } from "./icons";
+import { type AppPalette } from "@/constants/theme";
 import { useIPadLayout } from "@/hooks/use-ipad-layout";
+import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
 import { GlassBackButton } from "./glass-surface";
-import { palette } from "./table-ui";
 import { ThemedText } from "./themed-text";
 
 export function AppFrame({ children }: { children: ReactNode }) {
   const path = usePathname();
   const { isWideLandscape, requiresRotate } = useIPadLayout();
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   const titles: Record<string, string> = {
     "/rules": "玩法設定",
     "/rules/hong-kong": "香港玩法",
@@ -74,31 +77,32 @@ export function AppFrame({ children }: { children: ReactNode }) {
   );
 }
 
-const styles = StyleSheet.create({
-  rotateWrap: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 24,
-  },
-  rotateCard: {
-    width: "100%",
-    maxWidth: 420,
-    alignItems: "center",
-    gap: 12,
-    padding: 28,
-    borderRadius: 26,
-    borderCurve: "continuous",
-    backgroundColor: palette.surface,
-    boxShadow: "0 4px 20px rgba(0, 0, 0, 0.06)",
-  },
-  rotateIconTile: {
-    width: 48,
-    height: 48,
-    borderRadius: 12,
-    borderCurve: "continuous",
-    backgroundColor: palette.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-});
+const createStyles = (palette: AppPalette) =>
+  StyleSheet.create({
+    rotateWrap: {
+      flex: 1,
+      alignItems: "center",
+      justifyContent: "center",
+      padding: 24,
+    },
+    rotateCard: {
+      width: "100%",
+      maxWidth: 420,
+      alignItems: "center",
+      gap: 12,
+      padding: 28,
+      borderRadius: 26,
+      borderCurve: "continuous",
+      backgroundColor: palette.surface,
+      boxShadow: `0 4px 20px ${palette.shadow}`,
+    },
+    rotateIconTile: {
+      width: 48,
+      height: 48,
+      borderRadius: 12,
+      borderCurve: "continuous",
+      backgroundColor: palette.primary,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+  });

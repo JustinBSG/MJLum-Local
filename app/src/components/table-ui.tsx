@@ -9,7 +9,8 @@ import {
 } from "react-native";
 import { Check, ChevronRight, type LucideIcon } from "./icons";
 
-import { palette } from "@/constants/theme";
+import { type AppPalette } from "@/constants/theme";
+import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
 import { GlassSurface } from "./glass-surface";
 import { ThemedText } from "./themed-text";
 
@@ -75,6 +76,8 @@ export function Action({
   style?: StyleProp<ViewStyle>;
 }) {
   const [focus, setFocus] = useState(false);
+  const palette = usePalette();
+  const s = useThemedStyles(createStyles);
   const toggle = / (開|關|啟用|關閉)$/.test(label);
   const title = label
     .replace(/ (開|關|啟用|關閉)$/, "")
@@ -89,9 +92,9 @@ export function Action({
           value={selected}
           onValueChange={onPress}
           thumbColor="#FFFFFF"
-          ios_backgroundColor="#E9E9EA"
+          ios_backgroundColor={palette.switchOff}
           hitSlop={8}
-          trackColor={{ false: "#E9E9EA", true: palette.switchOn }}
+          trackColor={{ false: palette.switchOff, true: palette.switchOn }}
         />
       </View>
     );
@@ -181,6 +184,7 @@ export function GroupedCard({
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
 }) {
+  const s = useThemedStyles(createStyles);
   return <View style={[s.groupedCard, style]}>{children}</View>;
 }
 
@@ -191,6 +195,7 @@ export function SectionHeader({
   title: string;
   style?: StyleProp<ViewStyle>;
 }) {
+  const s = useThemedStyles(createStyles);
   return (
     <View style={[s.sectionHeaderWrap, style]}>
       <ThemedText style={s.sectionHeader}>{title}</ThemedText>
@@ -203,7 +208,7 @@ export function MenuRow({
   description,
   onPress,
   icon: Icon,
-  iconBg = palette.primary,
+  iconBg,
   grouped = false,
   showDivider = false,
 }: {
@@ -215,6 +220,9 @@ export function MenuRow({
   grouped?: boolean;
   showDivider?: boolean;
 }) {
+  const palette = usePalette();
+  const s = useThemedStyles(createStyles);
+  const resolvedIconBg = iconBg ?? palette.primary;
   return (
     <View style={grouped ? undefined : s.menuWrap}>
       <Pressable
@@ -226,7 +234,7 @@ export function MenuRow({
           pressed && s.menuPressed,
         ]}
       >
-        <View style={[s.menuIconTile, { backgroundColor: iconBg }]}>
+        <View style={[s.menuIconTile, { backgroundColor: resolvedIconBg }]}>
           <Icon color="#FFFFFF" size={18} aria-hidden />
         </View>
         <View style={{ flex: 1, gap: 2 }}>
@@ -244,88 +252,89 @@ export function MenuRow({
   );
 }
 
-const s = StyleSheet.create({
-  glassBase: {
-    borderRadius: 999,
-    minWidth: 0,
-  },
-  secondaryFallback: {
-    backgroundColor: palette.fill,
-  },
-  primaryFallback: {
-    boxShadow: "0 2px 8px rgba(0, 122, 255, 0.22)",
-  },
-  action: {
-    minHeight: 50,
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-    borderRadius: 999,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 6,
-  },
-  focus: { outlineWidth: 3, outlineColor: palette.primary, outlineOffset: 3 },
-  toggle: {
-    minHeight: 52,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 16,
-    paddingVertical: 8,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.line,
-    width: "100%",
-  },
-  groupedCard: {
-    backgroundColor: palette.surface,
-    borderRadius: 22,
-    borderCurve: "continuous",
-    overflow: "hidden",
-    boxShadow: "0 1px 4px rgba(0, 0, 0, 0.04)",
-  },
-  sectionHeaderWrap: {
-    paddingHorizontal: 16,
-    marginBottom: -4,
-  },
-  sectionHeader: {
-    fontSize: 13,
-    lineHeight: 18,
-    fontWeight: "600",
-    color: palette.muted,
-  },
-  menuWrap: {
-    backgroundColor: palette.surface,
-    borderRadius: 22,
-    borderCurve: "continuous",
-    overflow: "hidden",
-    boxShadow: "0 1px 4px rgba(0, 0, 0, 0.04)",
-  },
-  menu: {
-    minHeight: 64,
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: palette.surface,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-  },
-  menuGrouped: {
-    borderRadius: 0,
-  },
-  menuPressed: {
-    backgroundColor: "rgba(0, 0, 0, 0.05)",
-  },
-  menuIconTile: {
-    width: 34,
-    height: 34,
-    borderRadius: 9,
-    borderCurve: "continuous",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  menuDivider: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: palette.line,
-    marginLeft: 64,
-  },
-});
+const createStyles = (palette: AppPalette) =>
+  StyleSheet.create({
+    glassBase: {
+      borderRadius: 999,
+      minWidth: 0,
+    },
+    secondaryFallback: {
+      backgroundColor: palette.fill,
+    },
+    primaryFallback: {
+      boxShadow: "0 2px 8px rgba(0, 122, 255, 0.22)",
+    },
+    action: {
+      minHeight: 50,
+      paddingHorizontal: 10,
+      paddingVertical: 10,
+      borderRadius: 999,
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "center",
+      gap: 6,
+    },
+    focus: { outlineWidth: 3, outlineColor: palette.primary, outlineOffset: 3 },
+    toggle: {
+      minHeight: 52,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 16,
+      paddingVertical: 8,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderColor: palette.line,
+      width: "100%",
+    },
+    groupedCard: {
+      backgroundColor: palette.surface,
+      borderRadius: 22,
+      borderCurve: "continuous",
+      overflow: "hidden",
+      boxShadow: `0 1px 4px ${palette.shadow}`,
+    },
+    sectionHeaderWrap: {
+      paddingHorizontal: 16,
+      marginBottom: -4,
+    },
+    sectionHeader: {
+      fontSize: 13,
+      lineHeight: 18,
+      fontWeight: "600",
+      color: palette.muted,
+    },
+    menuWrap: {
+      backgroundColor: palette.surface,
+      borderRadius: 22,
+      borderCurve: "continuous",
+      overflow: "hidden",
+      boxShadow: `0 1px 4px ${palette.shadow}`,
+    },
+    menu: {
+      minHeight: 64,
+      paddingHorizontal: 16,
+      paddingVertical: 12,
+      backgroundColor: palette.surface,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 14,
+    },
+    menuGrouped: {
+      borderRadius: 0,
+    },
+    menuPressed: {
+      backgroundColor: palette.pressed,
+    },
+    menuIconTile: {
+      width: 34,
+      height: 34,
+      borderRadius: 9,
+      borderCurve: "continuous",
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    menuDivider: {
+      height: StyleSheet.hairlineWidth,
+      backgroundColor: palette.line,
+      marginLeft: 64,
+    },
+  });

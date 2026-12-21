@@ -1,11 +1,14 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
+import { type AppPalette } from "@/constants/theme";
+import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
 import { BrandMark } from "./brand-mark";
 import { ThemedText } from "./themed-text";
-import { palette } from "./table-ui";
 
 export function LoadingScreen() {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   return (
     <View
       style={styles.screen}
@@ -48,26 +51,27 @@ export function StartupCover() {
   ) : null;
 }
 
-const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: palette.background,
-    alignItems: "center",
-    justifyContent: "center",
-    padding: 32,
-  },
-  brand: { alignItems: "center", gap: 16 },
-  name: {
-    fontSize: 34,
-    lineHeight: 42,
-    fontWeight: "700",
-    letterSpacing: -0.4,
-    color: palette.ink,
-  },
-  status: {
-    marginTop: 56,
-    flexDirection: "row",
-    gap: 12,
-    alignItems: "center",
-  },
-});
+const createStyles = (palette: AppPalette) =>
+  StyleSheet.create({
+    screen: {
+      flex: 1,
+      backgroundColor: palette.background,
+      alignItems: "center",
+      justifyContent: "center",
+      padding: 32,
+    },
+    brand: { alignItems: "center", gap: 16 },
+    name: {
+      fontSize: 34,
+      lineHeight: 42,
+      fontWeight: "700",
+      letterSpacing: -0.4,
+      color: palette.ink,
+    },
+    status: {
+      marginTop: 56,
+      flexDirection: "row",
+      gap: 12,
+      alignItems: "center",
+    },
+  });

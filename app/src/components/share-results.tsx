@@ -12,9 +12,11 @@ import {
 import { Directory, File, Paths } from "expo-file-system";
 import { captureRef, releaseCapture } from "react-native-view-shot";
 
+import { type AppPalette } from "@/constants/theme";
 import { useReduceMotion } from "./glass-surface";
 
 import { ui } from "@/locale";
+import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
 import {
   shareCards,
   shareFileName,
@@ -27,7 +29,7 @@ import {
 import type { Session, Wind } from "@/session/types";
 import { BrandMark } from "./brand-mark";
 import { PlayerAvatar } from "./player-avatar";
-import { Action, palette } from "./table-ui";
+import { Action } from "./table-ui";
 import { ThemedText } from "./themed-text";
 
 type CardNode = Parameters<typeof captureRef>[0];
@@ -39,6 +41,8 @@ export function ShareResults({
   session: Session;
   onClose: () => void;
 }) {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   const cards = useMemo(() => shareCards(session), [session]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -153,6 +157,7 @@ function PhotoStrip({
   onPage: (page: number) => void;
   onCard: (key: ShareCard["key"], node: CardNode | null) => void;
 }) {
+  const styles = useThemedStyles(createStyles);
   const scrollRef = useRef<ComponentRef<typeof Animated.ScrollView>>(null);
   const [pageWidth, setPageWidth] = useState(0);
   const [heights, setHeights] = useState<Partial<Record<ShareCard["key"], number>>>({});
@@ -295,6 +300,7 @@ function PageDot({
   pageWidth: number;
   onPress: () => void;
 }) {
+  const styles = useThemedStyles(createStyles);
   const safeWidth = Math.max(1, pageWidth);
   const center = index * safeWidth;
   const inputRange = [center - safeWidth, center, center + safeWidth];
@@ -331,6 +337,7 @@ const ShareCardView = memo(function ShareCardView({
   onCard?: (key: ShareCard["key"], node: CardNode | null) => void;
   width?: number;
 }) {
+  const styles = useThemedStyles(createStyles);
   const cardRef = useCallback(
     (node: CardNode | null) => {
       onCard?.(card.key, node);
@@ -356,6 +363,7 @@ const ShareCardView = memo(function ShareCardView({
 });
 
 function CompassSheet({ seats }: { seats: ShareSeat[] }) {
+  const styles = useThemedStyles(createStyles);
   const seat = (wind: Wind) => seats.find((item) => item.wind === wind);
   return (
     <View style={styles.compass}>
@@ -370,18 +378,22 @@ function CompassSheet({ seats }: { seats: ShareSeat[] }) {
 }
 
 function CompassSeat({ seat }: { seat: ShareSeat | undefined }) {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   if (!seat) return <View style={styles.seatGap} />;
   return (
     <View style={styles.seat}>
       <PlayerAvatar avatar={seat.avatar} size={38} />
       <ThemedText style={styles.seatName}>{seat.name}</ThemedText>
-      <ThemedText style={[styles.seatScore, { color: toneColor(seat.tone) }]}>{seat.score}</ThemedText>
+      <ThemedText style={[styles.seatScore, { color: toneColor(seat.tone, palette) }]}>{seat.score}</ThemedText>
       {seat.title ? <TitleMark title={seat.title} /> : null}
     </View>
   );
 }
 
 function RankSheet({ rows }: { rows: ShareRank[] }) {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.stackTight}>
       {rows.map((row) => (
@@ -400,7 +412,7 @@ function RankSheet({ rows }: { rows: ShareRank[] }) {
               ))}
             </View>
           </View>
-          <ThemedText style={[styles.rankScore, { color: toneColor(row.tone) }]}>{row.score}</ThemedText>
+          <ThemedText style={[styles.rankScore, { color: toneColor(row.tone, palette) }]}>{row.score}</ThemedText>
         </View>
       ))}
     </View>
@@ -408,6 +420,7 @@ function RankSheet({ rows }: { rows: ShareRank[] }) {
 }
 
 function StatsSheet({ players }: { players: ShareStat[] }) {
+  const styles = useThemedStyles(createStyles);
   return (
     <View style={styles.stackTight}>
       {players.map((player) => (
@@ -447,6 +460,7 @@ function StatsSheet({ players }: { players: ShareStat[] }) {
 }
 
 function TransferSheet({ transfers, empty }: { transfers: ShareTransfer[]; empty?: string }) {
+  const styles = useThemedStyles(createStyles);
   if (transfers.length === 0) {
     return <ThemedText style={styles.empty}>{empty}</ThemedText>;
   }
@@ -471,110 +485,112 @@ function TransferSheet({ transfers, empty }: { transfers: ShareTransfer[]; empty
 }
 
 function TitleMark({ title }: { title: string }) {
+  const styles = useThemedStyles(createStyles);
   return <ThemedText style={styles.chip}>{title}</ThemedText>;
 }
 
-function toneColor(tone: "positive" | "negative") {
+function toneColor(tone: "positive" | "negative", palette: AppPalette) {
   return tone === "negative" ? palette.negative : palette.positive;
 }
 
-const styles = StyleSheet.create({
-  stack: { gap: 16 },
-  stackTight: { gap: 10 },
-  decision: { flexDirection: "row", alignItems: "stretch", gap: 12 },
-  half: { flex: 1 },
-  page: { alignItems: "center" },
-  pageRow: { alignItems: "flex-start" },
-  pageLabel: { color: palette.primary, fontWeight: "700", textAlign: "center" },
-  dots: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingTop: 6 },
-  dotHit: { paddingHorizontal: 2, paddingVertical: 4 },
-  dotPill: { height: 8, borderRadius: 4, backgroundColor: palette.primary },
-  sheet: {
-    backgroundColor: palette.background,
-    borderRadius: 22,
-    borderCurve: "continuous",
-    borderTopColor: palette.primary,
-    borderTopWidth: 4,
-    gap: 16,
-    padding: 20,
-  },
-  brandRow: { alignItems: "center", alignSelf: "flex-end", flexDirection: "row", gap: 6 },
-  brand: { color: palette.primary, fontWeight: "700" },
-  compass: { alignItems: "center", gap: 12 },
-  compassRow: {
-    alignItems: "center",
-    flexDirection: "row",
-    justifyContent: "space-between",
-    width: "100%",
-  },
-  seat: {
-    alignItems: "center",
-    backgroundColor: palette.surface,
-    borderRadius: 16,
-    borderCurve: "continuous",
-    boxShadow: "0 1px 4px rgba(0, 0, 0, 0.05)",
-    gap: 4,
-    minHeight: 148,
-    paddingHorizontal: 8,
-    paddingVertical: 14,
-    width: 108,
-  },
-  seatGap: { width: 108 },
-  seatName: { color: palette.muted, fontWeight: "600" },
-  seatScore: { fontSize: 28, fontWeight: "700", lineHeight: 34 },
-  personRow: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 },
-  rankCard: {
-    alignItems: "center",
-    backgroundColor: palette.surface,
-    borderRadius: 16,
-    borderCurve: "continuous",
-    boxShadow: "0 1px 4px rgba(0, 0, 0, 0.05)",
-    flexDirection: "row",
-    gap: 8,
-    padding: 12,
-  },
-  rankRow: { alignItems: "center", flexDirection: "row", gap: 8 },
-  rankBody: { flex: 1, gap: 4 },
-  place: { color: palette.muted, fontWeight: "700", width: 36 },
-  placeFirst: { color: palette.orangeText, fontSize: 22 },
-  person: { flexShrink: 1, fontWeight: "700" },
-  titleRow: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
-  rankScore: { fontSize: 22, fontWeight: "700" },
-  statCard: {
-    backgroundColor: palette.surface,
-    borderRadius: 16,
-    borderCurve: "continuous",
-    boxShadow: "0 1px 4px rgba(0, 0, 0, 0.05)",
-    gap: 8,
-    padding: 12,
-  },
-  chip: {
-    backgroundColor: palette.orangeTint,
-    borderRadius: 999,
-    color: palette.orangeText,
-    fontSize: 12,
-    fontWeight: "700",
-    overflow: "hidden",
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-  },
-  countRow: { flexDirection: "row" },
-  count: { alignItems: "center", flex: 1, gap: 2 },
-  crown: { color: palette.surface, fontSize: 12, fontWeight: "700", lineHeight: 16 },
-  crownOn: { color: palette.orangeText },
-  countValue: { fontSize: 22, fontWeight: "700" },
-  countCrowned: { color: palette.primary },
-  transfer: {
-    alignItems: "center",
-    backgroundColor: palette.surface,
-    borderRadius: 16,
-    borderCurve: "continuous",
-    boxShadow: "0 1px 4px rgba(0, 0, 0, 0.05)",
-    flexDirection: "row",
-    gap: 8,
-    padding: 12,
-  },
-  arrow: { color: palette.primary, fontWeight: "700" },
-  transferAmount: { color: palette.primary, fontWeight: "700", marginLeft: "auto" },
-  empty: { color: palette.muted, textAlign: "center" },
-});
+const createStyles = (palette: AppPalette) =>
+  StyleSheet.create({
+    stack: { gap: 16 },
+    stackTight: { gap: 10 },
+    decision: { flexDirection: "row", alignItems: "stretch", gap: 12 },
+    half: { flex: 1 },
+    page: { alignItems: "center" },
+    pageRow: { alignItems: "flex-start" },
+    pageLabel: { color: palette.primary, fontWeight: "700", textAlign: "center" },
+    dots: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, paddingTop: 6 },
+    dotHit: { paddingHorizontal: 2, paddingVertical: 4 },
+    dotPill: { height: 8, borderRadius: 4, backgroundColor: palette.primary },
+    sheet: {
+      backgroundColor: palette.background,
+      borderRadius: 22,
+      borderCurve: "continuous",
+      borderTopColor: palette.primary,
+      borderTopWidth: 4,
+      gap: 16,
+      padding: 20,
+    },
+    brandRow: { alignItems: "center", alignSelf: "flex-end", flexDirection: "row", gap: 6 },
+    brand: { color: palette.primary, fontWeight: "700" },
+    compass: { alignItems: "center", gap: 12 },
+    compassRow: {
+      alignItems: "center",
+      flexDirection: "row",
+      justifyContent: "space-between",
+      width: "100%",
+    },
+    seat: {
+      alignItems: "center",
+      backgroundColor: palette.surface,
+      borderRadius: 16,
+      borderCurve: "continuous",
+      boxShadow: `0 1px 4px ${palette.shadow}`,
+      gap: 4,
+      minHeight: 148,
+      paddingHorizontal: 8,
+      paddingVertical: 14,
+      width: 108,
+    },
+    seatGap: { width: 108 },
+    seatName: { color: palette.muted, fontWeight: "600" },
+    seatScore: { fontSize: 28, fontWeight: "700", lineHeight: 34 },
+    personRow: { flexDirection: "row", alignItems: "center", gap: 6, flexShrink: 1 },
+    rankCard: {
+      alignItems: "center",
+      backgroundColor: palette.surface,
+      borderRadius: 16,
+      borderCurve: "continuous",
+      boxShadow: `0 1px 4px ${palette.shadow}`,
+      flexDirection: "row",
+      gap: 8,
+      padding: 12,
+    },
+    rankRow: { alignItems: "center", flexDirection: "row", gap: 8 },
+    rankBody: { flex: 1, gap: 4 },
+    place: { color: palette.muted, fontWeight: "700", width: 36 },
+    placeFirst: { color: palette.orangeText, fontSize: 22 },
+    person: { flexShrink: 1, fontWeight: "700" },
+    titleRow: { flexDirection: "row", flexWrap: "wrap", gap: 4 },
+    rankScore: { fontSize: 22, fontWeight: "700" },
+    statCard: {
+      backgroundColor: palette.surface,
+      borderRadius: 16,
+      borderCurve: "continuous",
+      boxShadow: `0 1px 4px ${palette.shadow}`,
+      gap: 8,
+      padding: 12,
+    },
+    chip: {
+      backgroundColor: palette.orangeTint,
+      borderRadius: 999,
+      color: palette.orangeText,
+      fontSize: 12,
+      fontWeight: "700",
+      overflow: "hidden",
+      paddingHorizontal: 8,
+      paddingVertical: 2,
+    },
+    countRow: { flexDirection: "row" },
+    count: { alignItems: "center", flex: 1, gap: 2 },
+    crown: { color: palette.surface, fontSize: 12, fontWeight: "700", lineHeight: 16 },
+    crownOn: { color: palette.orangeText },
+    countValue: { fontSize: 22, fontWeight: "700" },
+    countCrowned: { color: palette.primary },
+    transfer: {
+      alignItems: "center",
+      backgroundColor: palette.surface,
+      borderRadius: 16,
+      borderCurve: "continuous",
+      boxShadow: `0 1px 4px ${palette.shadow}`,
+      flexDirection: "row",
+      gap: 8,
+      padding: 12,
+    },
+    arrow: { color: palette.primary, fontWeight: "700" },
+    transferAmount: { color: palette.primary, fontWeight: "700", marginLeft: "auto" },
+    empty: { color: palette.muted, textAlign: "center" },
+  });

@@ -17,9 +17,11 @@ import {
   formatCountRate,
 } from "@/session/statistics";
 import { formatAmount } from "@/rules/setup";
+import { type AppPalette } from "@/constants/theme";
 import { useIPadLayout } from "@/hooks/use-ipad-layout";
+import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
 import { PlayerAvatar } from "./player-avatar";
-import { Action, palette } from "./table-ui";
+import { Action } from "./table-ui";
 import { ThemedText } from "./themed-text";
 
 const ZERO = Score.fromString("0");
@@ -31,6 +33,8 @@ export const SettlementSummary = memo(function SettlementSummary({
   session: Session;
   onPool: () => void;
 }) {
+  const palette = usePalette();
+  const s = useThemedStyles(createStyles);
   const { isWideLandscape } = useIPadLayout();
   const rows = useMemo(() => settlementRows(session), [session]);
   const avatarById = useMemo(
@@ -159,6 +163,8 @@ export const StatisticsSummary = memo(function StatisticsSummary({
 }: {
   session: Session;
 }) {
+  const palette = usePalette();
+  const s = useThemedStyles(createStyles);
   const { isWideLandscape } = useIPadLayout();
   const [expanded, setExpanded] = useState<ReadonlySet<string>>(() => new Set());
   const toggleExpanded = (id: string) =>
@@ -284,98 +290,99 @@ export const StatisticsSummary = memo(function StatisticsSummary({
   );
 });
 
-const s = StyleSheet.create({
-  stack: { gap: 16 },
-  settleSplit: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 16,
-  },
-  settleLeft: {
-    flex: 3,
-  },
-  settleRight: {
-    flex: 2,
-    gap: 12,
-  },
-  statsGrid: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: 16,
-  },
-  statsColumn: {
-    flex: 1,
-    gap: 16,
-  },
-  card: {
-    borderRadius: 24,
-    borderCurve: "continuous",
-    padding: 20,
-    backgroundColor: palette.surface,
-    boxShadow: "0 2px 12px rgba(0, 0, 0, 0.04)",
-    gap: 16,
-  },
-  line: {
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-    gap: 12,
-    flexWrap: "wrap",
-  },
-  playerHeading: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 10,
-    flexShrink: 1,
-  },
-  netRow: {
-    minHeight: 76,
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 14,
-    paddingVertical: 10,
-  },
-  netRowDivider: {
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    borderColor: palette.line,
-  },
-  netIconBadge: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  net: {
-    fontSize: 28,
-    lineHeight: 36,
-    fontWeight: "700",
-    fontVariant: ["tabular-nums"],
-  },
-  empty: { alignItems: "center", paddingVertical: 24, gap: 12 },
-  counts: {
-    flexDirection: "row",
-    backgroundColor: palette.grouped,
-    borderRadius: 16,
-    borderCurve: "continuous",
-    paddingVertical: 16,
-  },
-  count: { flex: 1, alignItems: "center", gap: 4 },
-  countNumber: {
-    fontSize: 32,
-    lineHeight: 40,
-    fontWeight: "700",
-    fontVariant: ["tabular-nums"],
-  },
-  tags: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
-  tag: {
-    backgroundColor: palette.orangeTint,
-    color: palette.orangeText,
-    fontWeight: "600",
-    paddingHorizontal: 12,
-    paddingVertical: 4,
-    borderRadius: 999,
-    overflow: "hidden",
-    fontSize: 13,
-  },
-});
+const createStyles = (palette: AppPalette) =>
+  StyleSheet.create({
+    stack: { gap: 16 },
+    settleSplit: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 16,
+    },
+    settleLeft: {
+      flex: 3,
+    },
+    settleRight: {
+      flex: 2,
+      gap: 12,
+    },
+    statsGrid: {
+      flexDirection: "row",
+      alignItems: "flex-start",
+      gap: 16,
+    },
+    statsColumn: {
+      flex: 1,
+      gap: 16,
+    },
+    card: {
+      borderRadius: 24,
+      borderCurve: "continuous",
+      padding: 20,
+      backgroundColor: palette.surface,
+      boxShadow: `0 2px 12px ${palette.shadow}`,
+      gap: 16,
+    },
+    line: {
+      flexDirection: "row",
+      justifyContent: "space-between",
+      alignItems: "center",
+      gap: 12,
+      flexWrap: "wrap",
+    },
+    playerHeading: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 10,
+      flexShrink: 1,
+    },
+    netRow: {
+      minHeight: 76,
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 14,
+      paddingVertical: 10,
+    },
+    netRowDivider: {
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderColor: palette.line,
+    },
+    netIconBadge: {
+      width: 38,
+      height: 38,
+      borderRadius: 19,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    net: {
+      fontSize: 28,
+      lineHeight: 36,
+      fontWeight: "700",
+      fontVariant: ["tabular-nums"],
+    },
+    empty: { alignItems: "center", paddingVertical: 24, gap: 12 },
+    counts: {
+      flexDirection: "row",
+      backgroundColor: palette.grouped,
+      borderRadius: 16,
+      borderCurve: "continuous",
+      paddingVertical: 16,
+    },
+    count: { flex: 1, alignItems: "center", gap: 4 },
+    countNumber: {
+      fontSize: 32,
+      lineHeight: 40,
+      fontWeight: "700",
+      fontVariant: ["tabular-nums"],
+    },
+    tags: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+    tag: {
+      backgroundColor: palette.orangeTint,
+      color: palette.orangeText,
+      fontWeight: "600",
+      paddingHorizontal: 12,
+      paddingVertical: 4,
+      borderRadius: 999,
+      overflow: "hidden",
+      fontSize: 13,
+    },
+  });

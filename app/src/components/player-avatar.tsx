@@ -3,9 +3,10 @@ import { Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from "rea
 import { SvgXml } from "react-native-svg";
 
 import { PLAYER_LOGOS, playerLogoSvg, type PlayerLogoId } from "@/constants/player-logos";
+import { type AppPalette } from "@/constants/theme";
 import { APP_LOCALE } from "@/locale";
+import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
 import { GlassSurface } from "./glass-surface";
-import { palette } from "./table-ui";
 import { ThemedText } from "./themed-text";
 
 export const PlayerAvatar = memo(function PlayerAvatar({
@@ -17,6 +18,7 @@ export const PlayerAvatar = memo(function PlayerAvatar({
   size?: number;
   style?: StyleProp<ViewStyle>;
 }) {
+  const styles = useThemedStyles(createStyles);
   const svg = playerLogoSvg(avatar);
   if (svg) {
     return (
@@ -55,6 +57,8 @@ export const PlayerLogoPicker = memo(function PlayerLogoPicker({
   onSelect: (logoId: PlayerLogoId) => void;
   compact?: boolean;
 }) {
+  const palette = usePalette();
+  const styles = useThemedStyles(createStyles);
   const iconSize = compact ? 38 : 44;
   const disabledSet = useMemo(() => new Set(disabledIds ?? []), [disabledIds]);
   return (
@@ -110,65 +114,66 @@ export const PlayerLogoPicker = memo(function PlayerLogoPicker({
   );
 });
 
-const styles = StyleSheet.create({
-  fallbackCircle: {
-    backgroundColor: palette.selected,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  fallbackText: {
-    color: palette.primary,
-    fontWeight: "700",
-  },
-  grid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 8,
-  },
-  gridCompact: {
-    gap: 6,
-  },
-  optionGlass: {
-    width: 64,
-    borderRadius: 14,
-    borderCurve: "continuous",
-    borderWidth: 1.5,
-    borderColor: "transparent",
-  },
-  optionFallback: {
-    backgroundColor: palette.grouped,
-  },
-  optionCompact: {
-    width: 56,
-    borderRadius: 12,
-  },
-  optionInner: {
-    paddingVertical: 8,
-    paddingHorizontal: 4,
-    alignItems: "center",
-    gap: 4,
-  },
-  optionInnerCompact: {
-    paddingVertical: 6,
-  },
-  optionSelected: {
-    borderColor: palette.primary,
-  },
-  optionDisabled: {
-    opacity: 0.32,
-  },
-  optionLabel: {
-    fontSize: 12,
-    lineHeight: 16,
-    color: palette.muted,
-    fontWeight: "600",
-  },
-  optionLabelCompact: {
-    fontSize: 11,
-    lineHeight: 14,
-  },
-  optionLabelSelected: {
-    color: palette.primary,
-    fontWeight: "700",
-  },
-});
+const createStyles = (palette: AppPalette) =>
+  StyleSheet.create({
+    fallbackCircle: {
+      backgroundColor: palette.selected,
+      alignItems: "center",
+      justifyContent: "center",
+    },
+    fallbackText: {
+      color: palette.primary,
+      fontWeight: "700",
+    },
+    grid: {
+      flexDirection: "row",
+      flexWrap: "wrap",
+      gap: 8,
+    },
+    gridCompact: {
+      gap: 6,
+    },
+    optionGlass: {
+      width: 64,
+      borderRadius: 14,
+      borderCurve: "continuous",
+      borderWidth: 1.5,
+      borderColor: "transparent",
+    },
+    optionFallback: {
+      backgroundColor: palette.grouped,
+    },
+    optionCompact: {
+      width: 56,
+      borderRadius: 12,
+    },
+    optionInner: {
+      paddingVertical: 8,
+      paddingHorizontal: 4,
+      alignItems: "center",
+      gap: 4,
+    },
+    optionInnerCompact: {
+      paddingVertical: 6,
+    },
+    optionSelected: {
+      borderColor: palette.primary,
+    },
+    optionDisabled: {
+      opacity: 0.32,
+    },
+    optionLabel: {
+      fontSize: 12,
+      lineHeight: 16,
+      color: palette.muted,
+      fontWeight: "600",
+    },
+    optionLabelCompact: {
+      fontSize: 11,
+      lineHeight: 14,
+    },
+    optionLabelSelected: {
+      color: palette.primary,
+      fontWeight: "700",
+    },
+  });
