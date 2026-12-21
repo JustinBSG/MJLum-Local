@@ -132,7 +132,7 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
     }
   }
 
-  private func findMainRootViewController() -> UIViewController? {
+  private func findMainApplicationWindow() -> UIWindow? {
     let appScenes = UIApplication.shared.connectedScenes
       .compactMap { $0 as? UIWindowScene }
       .filter { $0.session.role == .windowApplication }
@@ -151,18 +151,23 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
         scene.windows.first,
       ]
       for window in candidates {
-        if let vc = window?.rootViewController {
-          return vc
+        if let window = window, window.rootViewController != nil {
+          return window
         }
       }
     }
 
     if let delegateWindow = UIApplication.shared.delegate?.window,
-       let vc = delegateWindow?.rootViewController {
-      return vc
+       let window = delegateWindow,
+       window.rootViewController != nil {
+      return window
     }
 
     return nil
+  }
+
+  private func findMainRootViewController() -> UIViewController? {
+    return findMainApplicationWindow()?.rootViewController
   }
 
   private func registerExternalAccessoryIfNeeded() {
@@ -345,7 +350,11 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
 
     let vc = MjlumExternalDisplayViewController(webView: wv)
     window.rootViewController = vc
-    window.makeKeyAndVisible()
+    // Keep external AirPlay window visible without making it key, so RN's RCTKeyWindow() stays on the phone.
+    window.isHidden = false
+    if let mainWindow = findMainApplicationWindow(), !mainWindow.isKeyWindow {
+      mainWindow.makeKey()
+    }
     NSLog("[MjlumTvDisplay] Attached external display window (bounds=%@)", NSCoder.string(for: window.bounds))
 
     self.externalWindow = window

@@ -6,13 +6,12 @@ import {
   ScrollView,
   StyleSheet,
   TextInput,
-  useWindowDimensions,
   View,
   type TextInputProps,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Delete } from "./icons";
-import { MODAL_SUPPORTED_ORIENTATIONS } from "@/hooks/use-ipad-layout";
+import { MODAL_SUPPORTED_ORIENTATIONS, useIPadLayout } from "@/hooks/use-ipad-layout";
 import { GlassSurface } from "./glass-surface";
 import { Action, palette } from "./table-ui";
 import { ThemedText } from "./themed-text";
@@ -26,7 +25,7 @@ export function NumberField(props: TextInputProps) {
   const [stored, setStored] = useState(props.defaultValue ?? "");
   const [draft, setDraft] = useState("");
   const inset = useSafeAreaInsets();
-  const { height: windowHeight } = useWindowDimensions();
+  const { height: windowHeight } = useIPadLayout();
   const compact = windowHeight < 800;
   const trigger = useRef<ComponentRef<typeof View>>(null);
   if (!numeric) return <TextInput {...props} />;
