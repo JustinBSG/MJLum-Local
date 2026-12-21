@@ -436,11 +436,11 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
 
   function renderSeat(seat: TvSeatCard | null) {
     if (!seat) return <View style={styles.seatPlaceholder} />;
-    const windFont = Math.max(4.2, 1.15 * vw * seatScale);
-    const nameFont = Math.max(4.8, 1.45 * vw * seatScale);
-    const scoreFont = Math.max(6.5, 2.35 * vw * seatScale);
-    const badgeFont = Math.max(4, 0.95 * vw * seatScale);
-    const deltaFont = Math.max(4, 0.95 * vw * seatScale);
+    const windFont = Math.max(4, 1.05 * vw * seatScale);
+    const nameFont = Math.max(4.5, 1.3 * vw * seatScale);
+    const scoreFont = Math.max(6, 2.15 * vw * seatScale);
+    const badgeFont = Math.max(3.8, 0.88 * vw * seatScale);
+    const deltaFont = Math.max(3.8, 0.88 * vw * seatScale);
     return (
       <View
         style={[
@@ -449,7 +449,7 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
             backgroundColor: seat.isDealer ? colors.dealerBg : colors.surface,
             borderColor: seat.isDealer ? colors.dealerBorder : colors.border,
             borderRadius: Math.max(4, 1.4 * vw),
-            paddingHorizontal: 0.7 * vw,
+            paddingHorizontal: 0.5 * vw,
             paddingVertical: 0.45 * vw * seatScale,
             gap: 0.15 * vw * seatScale,
           },
@@ -501,7 +501,7 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
         </Text>
         <PlayerAvatar
           avatar={seat.avatar}
-          size={Math.max(8, Math.round(3.2 * vw * seatScale))}
+          size={Math.max(7, Math.round(2.85 * vw * seatScale))}
         />
         <Text
           style={[
@@ -888,9 +888,9 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                 ]}
               >
                 <View style={styles.compassRowCenter}>{renderSeat(byWind.north)}</View>
-                <View style={[styles.compassMiddleRow, { gap: 1.0 * vw }]}>
+                <View style={[styles.compassMiddleRow, { gap: 2.2 * vw }]}>
                   {renderSeat(byWind.west)}
-                  <View style={[styles.hub, { gap: 0.6 * vw }]}>
+                  <View style={[styles.hub, { gap: 0.6 * vw, minWidth: 13 * vw }]}>
                     {payload.session.trackDealer ? (
                       <>
                         <Text
@@ -1425,14 +1425,14 @@ const styles = StyleSheet.create({
   compassMiddleRow: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "space-between",
+    justifyContent: "center",
     flex: 1,
     gap: 4,
   },
-  seatPlaceholder: { width: "31%", height: "100%" },
+  seatPlaceholder: { height: "100%", aspectRatio: 19 / 26 },
   seatCard: {
-    width: "31%",
     height: "100%",
+    aspectRatio: 19 / 26,
     borderRadius: 7,
     borderWidth: 1,
     alignItems: "center",
@@ -1463,7 +1463,7 @@ const styles = StyleSheet.create({
   seatWind: { fontSize: 6, fontWeight: "600" },
   seatName: { fontSize: 7, fontWeight: "700" },
   seatScore: { fontSize: 10, fontWeight: "800", fontVariant: ["tabular-nums"] },
-  hub: { flex: 1, alignItems: "center", justifyContent: "center", gap: 3 },
+  hub: { alignItems: "center", justifyContent: "center", gap: 3 },
   hubWind: { fontSize: 9, fontWeight: "800" },
   windPills: {
     flexDirection: "row",

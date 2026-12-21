@@ -252,4 +252,22 @@ describe('render-tv-html', () => {
     assert.ok(html.includes('id="wifiBar3"'));
     assert.ok(html.includes('ps.wifiStrength'));
   });
+
+  it('enforces the iPad 19:26 portrait player card ratio on the compass board', () => {
+    const payload = buildTvDisplayPayload({
+      session: null,
+      isOnActiveTable: false,
+      latestHand: null,
+      dice: null,
+      spotify: { status: 'disconnected', isPlaying: false, updatedAtMs: 0 },
+      phoneStatus: phone,
+      theme: 'light',
+      error: null,
+      nowMs: 1000,
+    });
+
+    const html = buildTvHtmlDocument(payload, { lanMode: false });
+    assert.ok(html.includes('grid-template-rows: repeat(3, minmax(0, 1fr));'));
+    assert.ok(html.includes('aspect-ratio: 19 / 26;'));
+  });
 });
