@@ -56,7 +56,15 @@ export function AppFrame({ children }: { children: ReactNode }) {
                   router.canGoBack() ? router.back() : router.replace("/")
                 }
               />
-              <ThemedText type="title">{titles[path]}</ThemedText>
+              <ThemedText
+                type="title"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+                style={{ flex: 1, minWidth: 0 }}
+              >
+                {titles[path]}
+              </ThemedText>
             </View>
           ) : null}
           {children}

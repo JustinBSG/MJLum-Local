@@ -129,7 +129,10 @@ export default function HistoryScreen() {
       <ThemedText
         accessibilityLanguage={APP_LOCALE}
         type="title"
-        style={{ flex: 1 }}
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.7}
+        style={{ flex: 1, minWidth: 0 }}
       >
         牌局紀錄
       </ThemedText>
@@ -306,7 +309,14 @@ export default function HistoryScreen() {
                 setNotice(null);
               }}
             />
-            <ThemedText accessibilityLanguage={APP_LOCALE} type="title">
+            <ThemedText
+              accessibilityLanguage={APP_LOCALE}
+              type="title"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.7}
+              style={{ flex: 1, minWidth: 0 }}
+            >
               牌局明細
             </ThemedText>
           </View>

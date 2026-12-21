@@ -378,8 +378,10 @@ export default function SessionScreen() {
         onPress={() => router.replace("/")}
         style={({ pressed }) => [styles.topGlassItem, pressed && { opacity: 0.75 }]}
       >
-        <Home size={18} color={palette.primary} aria-hidden />
-        <ThemedText style={styles.topGlassText}>首頁</ThemedText>
+        <Home size={16} color={palette.primary} aria-hidden />
+        <ThemedText numberOfLines={1} style={styles.topGlassText}>
+          首頁
+        </ThemedText>
       </Pressable>
       <View style={styles.topGlassDivider} />
       <Pressable
@@ -389,11 +391,12 @@ export default function SessionScreen() {
         style={({ pressed }) => [styles.topGlassItem, pressed && { opacity: 0.75 }]}
       >
         <Tv
-          size={18}
+          size={16}
           color={tvConnected || tvLanConnected ? palette.positive : palette.primary}
           aria-hidden
         />
         <ThemedText
+          numberOfLines={1}
           style={[
             styles.topGlassText,
             (tvConnected || tvLanConnected) && { color: palette.positive },
@@ -409,8 +412,10 @@ export default function SessionScreen() {
         onPress={() => setMore(true)}
         style={({ pressed }) => [styles.topGlassItem, pressed && { opacity: 0.75 }]}
       >
-        <Ellipsis size={18} color={palette.primary} aria-hidden />
-        <ThemedText style={styles.topGlassText}>更多</ThemedText>
+        <Ellipsis size={16} color={palette.primary} aria-hidden />
+        <ThemedText numberOfLines={1} style={styles.topGlassText}>
+          更多
+        </ThemedText>
       </Pressable>
     </GlassSurface>
   );
@@ -504,7 +509,12 @@ export default function SessionScreen() {
       {session && isWideLandscape ? (
         <View style={styles.ipadTopBar}>
           <View style={styles.ipadTopLeft}>
-            <ThemedText type="title" numberOfLines={1}>
+            <ThemedText
+              type="title"
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.75}
+            >
               {activeTitle}
             </ThemedText>
             <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
@@ -661,8 +671,15 @@ export default function SessionScreen() {
             <>
               <View style={styles.heading}>
                 <GlassBackButton label="牌桌" onPress={() => setPanel(null)} />
-                <View style={{ flex: 1 }}>
-                  <ThemedText type="title">{activeTitle}</ThemedText>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <ThemedText
+                    type="title"
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.7}
+                  >
+                    {activeTitle}
+                  </ThemedText>
                 </View>
                 <GlassPillButton
                   label="首頁"
@@ -750,16 +767,31 @@ export default function SessionScreen() {
             <View style={styles.heading}>
               {showTable ? (
                 <>
-                  <View style={{ flex: 1 }}>
-                    <ThemedText type="title">現時牌局</ThemedText>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <ThemedText
+                      type="title"
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.7}
+                      style={styles.phoneTableTitle}
+                    >
+                      現時牌局
+                    </ThemedText>
                   </View>
                   {topChromeActions}
                 </>
               ) : (
                 <>
                   <GlassBackButton label="牌桌" onPress={() => setPanel(null)} />
-                  <View style={{ flex: 1 }}>
-                    <ThemedText type="title">{activeTitle}</ThemedText>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <ThemedText
+                      type="title"
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.7}
+                    >
+                      {activeTitle}
+                    </ThemedText>
                   </View>
                   <GlassPillButton
                     label="首頁"
@@ -1201,11 +1233,11 @@ const styles = StyleSheet.create({
   topGlassItem: {
     minHeight: 44,
     minWidth: 44,
-    paddingHorizontal: 12,
+    paddingHorizontal: 9,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    gap: 6,
+    gap: 4,
     borderRadius: 999,
   },
   topGlassDivider: {
@@ -1214,8 +1246,8 @@ const styles = StyleSheet.create({
     backgroundColor: palette.line,
   },
   topGlassText: {
-    fontSize: 15,
-    lineHeight: 20,
+    fontSize: 14,
+    lineHeight: 18,
     fontWeight: "600",
     color: palette.ink,
   },
@@ -1345,7 +1377,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    gap: 12,
+    gap: 8,
+  },
+  phoneTableTitle: {
+    fontSize: 28,
+    lineHeight: 34,
   },
   compass: { width: "100%", alignSelf: "center", gap: 12 },
   compassEnd: { alignItems: "center" },

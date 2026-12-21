@@ -249,7 +249,15 @@ export default function EditRuleSetupScreen() {
         }}
       >
         <GlassBackButton onPress={() => setPrompt("abandon")} />
-        <ThemedText type="title">玩法設定</ThemedText>
+        <ThemedText
+          type="title"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.7}
+          style={{ flex: 1, minWidth: 0 }}
+        >
+          玩法設定
+        </ThemedText>
       </View>
       {missing || !setup ? (
         <ThemedText style={styles.missing}>未有自訂玩法</ThemedText>
