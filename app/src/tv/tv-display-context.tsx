@@ -80,6 +80,7 @@ export type TvDisplayContextValue = {
   nativeSupported: boolean;
   connectionMode: TvConnectionMode;
   connected: boolean;
+  errorOverlayActive: boolean;
   lanUrl: string | null;
   lanPin: string | null;
   lanClientConnected: boolean;
@@ -98,6 +99,7 @@ export type TvDisplayContextValue = {
   openMiracastPicker: () => Promise<boolean>;
   startLanSharing: () => Promise<{ ok: boolean; title?: string; message?: string }>;
   stopTvSharing: () => Promise<void>;
+  resumeTvSharing: () => Promise<void>;
   connectSpotify: (clientIdOverride?: string) => Promise<void>;
   disconnectSpotify: () => Promise<void>;
 };
@@ -302,13 +304,19 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // Resume live updates automatically when the app returns to foreground after phone sleep.
+  // Resume live updates automatically when the app returns to foreground after phone sleep
+  // or returning from iOS Control Center Screen Mirroring.
   useEffect(() => {
     const sub = AppState.addEventListener('change', (nextState) => {
       if (nextState === 'active') {
         setNowMs(Date.now());
         const mod = getMjlumTvDisplayModule();
         if (mod) {
+          const status = mod.getDisplayStatus();
+          if (Platform.OS === 'ios') {
+            setConnected(Boolean(status.connected));
+            setConnectionMode(status.connected ? status.mode : 'idle');
+          }
           void mod.updatePayload(JSON.stringify(payloadRef.current)).catch(() => {});
         }
       }
@@ -445,6 +453,16 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const resumeTvSharing = useCallback(async (): Promise<void> => {
+    const mod = getMjlumTvDisplayModule();
+    setErrorOverlay(null);
+    if (!mod) return;
+    const nextPayload = { ...payloadRef.current, error: null };
+    const html = buildDefaultHtml(nextPayload, { lanMode: false });
+    await mod.setHtmlTemplate(html).catch(() => {});
+    await mod.updatePayload(JSON.stringify(nextPayload)).catch(() => {});
+  }, []);
+
   const connectSpotify = useCallback(
     async (clientIdOverride?: string) => {
       const resolvedId = resolveSpotifyClientId(clientIdOverride ?? settings.spotifyClientId);
@@ -483,6 +501,7 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
       nativeSupported,
       connectionMode,
       connected,
+      errorOverlayActive: errorOverlay !== null,
       lanUrl,
       lanPin,
       lanClientConnected,
@@ -501,6 +520,7 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
       openMiracastPicker,
       startLanSharing,
       stopTvSharing,
+      resumeTvSharing,
       connectSpotify,
       disconnectSpotify,
     }),
@@ -509,6 +529,7 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
       nativeSupported,
       connectionMode,
       connected,
+      errorOverlay,
       lanUrl,
       lanPin,
       lanClientConnected,
@@ -527,6 +548,7 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
       openMiracastPicker,
       startLanSharing,
       stopTvSharing,
+      resumeTvSharing,
       connectSpotify,
       disconnectSpotify,
     ],

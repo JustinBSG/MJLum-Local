@@ -8,7 +8,6 @@ import {
   View,
 } from "react-native";
 
-import { MjlumAirPlayPickerView } from "../../modules/mjlum-tv-display";
 import { APP_LOCALE } from "@/locale";
 import { useTvDisplay } from "@/tv/tv-display-context";
 import { Clock, Link2, Monitor, Music, Smartphone, Tv, Unlink, Wifi } from "./icons";
@@ -104,15 +103,19 @@ export function TvSharePopup({ onClose }: { onClose: () => void }) {
 
         {isIos ? (
           <View style={styles.sectionBody}>
-            {MjlumAirPlayPickerView ? (
-              <View style={styles.airplayRow}>
-                <MjlumAirPlayPickerView
-                  tintColor={palette.primary}
-                  activeTintColor={palette.positive}
-                  style={styles.airplayPicker}
-                />
-                <ThemedText style={{ flex: 1, fontWeight: "600" }}>
-                  點擊 AirPlay 圖示選擇智能電視
+            {tv.nativeSupported ? (
+              <View style={styles.stepsBox}>
+                <ThemedText style={styles.stepTitle}>
+                  如何連接電視／Mac（獨立畫面）
+                </ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  1. 確保 iPhone 與電視或 Mac 連接同一個 Wi-Fi（若使用 Mac，請先於「系統設定 → 一般 → AirDrop 與接力」開啟 AirPlay 接收器）。
+                </ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  2. 從 iPhone 右上角向下拉開「控制中心」，點擊「螢幕鏡像輸出」並選擇你的電視或 Mac。
+                </ThemedText>
+                <ThemedText type="small" themeColor="textSecondary">
+                  3. 連接成功後，麻雀諗會自動將電視切換為「現時賽果」獨立畫面，不會鏡像手機介面。
                 </ThemedText>
               </View>
             ) : (
@@ -122,15 +125,26 @@ export function TvSharePopup({ onClose }: { onClose: () => void }) {
                 </ThemedText>
               </View>
             )}
-            <Action
-              label="停止顯示（黑屏保護）"
-              destructive
-              onPress={() => {
-                void tv.stopTvSharing();
-              }}
-            />
+            {tv.connected && tv.errorOverlayActive ? (
+              <Action
+                label="恢復顯示「現時賽果」"
+                primary
+                onPress={() => {
+                  void tv.resumeTvSharing();
+                }}
+              />
+            ) : (
+              <Action
+                label="停止顯示（黑屏保護）"
+                destructive
+                disabled={!tv.connected}
+                onPress={() => {
+                  void tv.stopTvSharing();
+                }}
+              />
+            )}
             <ThemedText type="small" themeColor="textSecondary">
-              停止時會保持黑屏錯誤提示以免鏡像手機畫面，請於控制中心中斷 AirPlay。
+              停止時會保持黑屏錯誤提示以免鏡像手機畫面，請於控制中心中斷「螢幕鏡像輸出」。
             </ThemedText>
           </View>
         ) : null}
@@ -354,15 +368,18 @@ const styles = StyleSheet.create({
   sectionBody: { gap: 10 },
   row: { flexDirection: "row", alignItems: "stretch", gap: 10 },
   half: { flex: 1 },
-  airplayRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 12,
-    padding: 10,
+  stepsBox: {
+    gap: 6,
+    padding: 12,
     borderRadius: 14,
     backgroundColor: palette.surface,
   },
-  airplayPicker: { width: 44, height: 44 },
+  stepTitle: {
+    fontSize: 14,
+    fontWeight: "700",
+    color: palette.ink,
+    marginBottom: 2,
+  },
   hintBox: {
     padding: 12,
     borderRadius: 12,

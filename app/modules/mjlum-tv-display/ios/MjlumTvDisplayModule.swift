@@ -14,7 +14,10 @@ private func escapeJsStringLiteral(_ value: String) -> String {
 public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
   public static let shared = MjlumExternalDisplayManager()
 
+  private let stateLock = NSLock()
+  private var _isConnected = false
   private var externalWindow: UIWindow?
+  private var attachedScreen: UIScreen?
   private var webView: WKWebView?
   private var htmlTemplate: String = ""
   private var latestPayloadJson: String?
@@ -26,7 +29,15 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
   public var onDisconnect: (([String: Any]) -> Void)?
 
   public var isConnected: Bool {
-    return externalWindow != nil
+    stateLock.lock()
+    defer { stateLock.unlock() }
+    return _isConnected
+  }
+
+  private func setConnected(_ value: Bool) {
+    stateLock.lock()
+    _isConnected = value
+    stateLock.unlock()
   }
 
   private override init() {
@@ -34,17 +45,57 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
   }
 
   public func startObserving() {
-    guard !listenersInitialized else { return }
-    listenersInitialized = true
+    let run = { [weak self] in
+      guard let self = self else { return }
+      if !self.listenersInitialized {
+        self.listenersInitialized = true
 
-    NotificationCenter.default.addObserver(
-      self,
-      selector: #selector(handleSceneDisconnected(_:)),
-      name: UIScene.didDisconnectNotification,
-      object: nil
-    )
+        NotificationCenter.default.addObserver(
+          self,
+          selector: #selector(self.handleSceneConnected(_:)),
+          name: UIScene.willConnectNotification,
+          object: nil
+        )
+        NotificationCenter.default.addObserver(
+          self,
+          selector: #selector(self.handleSceneConnected(_:)),
+          name: UIScene.didActivateNotification,
+          object: nil
+        )
+        NotificationCenter.default.addObserver(
+          self,
+          selector: #selector(self.handleSceneDisconnected(_:)),
+          name: UIScene.didDisconnectNotification,
+          object: nil
+        )
+        NotificationCenter.default.addObserver(
+          self,
+          selector: #selector(self.handleScreenConnected(_:)),
+          name: UIScreen.didConnectNotification,
+          object: nil
+        )
+        NotificationCenter.default.addObserver(
+          self,
+          selector: #selector(self.handleScreenDisconnected(_:)),
+          name: UIScreen.didDisconnectNotification,
+          object: nil
+        )
 
-    registerExternalAccessoryIfNeeded()
+        self.registerExternalAccessoryIfNeeded()
+      }
+
+      self.scanExistingExternalDisplays()
+
+      if self.isConnected {
+        self.onStateChange?(["connected": true, "mode": "airplay"])
+      }
+    }
+
+    if Thread.isMainThread {
+      run()
+    } else {
+      DispatchQueue.main.async(execute: run)
+    }
   }
 
   private func registerExternalAccessoryIfNeeded() {
@@ -59,57 +110,187 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
     #endif
   }
 
-  @objc private func handleSceneDisconnected(_ notification: Notification) {
-    guard let scene = notification.object as? UIWindowScene else { return }
-    if scene === externalWindow?.windowScene {
+  private func isExternalWindowScene(_ scene: UIWindowScene) -> Bool {
+    if scene.session.role == .windowExternalDisplayNonInteractive {
+      return true
+    }
+    return scene.screen !== UIScreen.main
+  }
+
+  public func scanExistingExternalDisplays() {
+    let run = { [weak self] in
+      guard let self = self else { return }
+      if self.externalWindow != nil {
+        return
+      }
+      for scene in UIApplication.shared.connectedScenes {
+        if let windowScene = scene as? UIWindowScene, self.isExternalWindowScene(windowScene) {
+          _ = self.attach(windowScene: windowScene)
+          return
+        }
+      }
+      if let externalScreen = UIScreen.screens.first(where: { $0 !== UIScreen.main }) {
+        self.attach(screen: externalScreen)
+      }
+    }
+    if Thread.isMainThread {
+      run()
+    } else {
+      DispatchQueue.main.async(execute: run)
+    }
+  }
+
+  @objc private func handleSceneConnected(_ notification: Notification) {
+    guard let scene = notification.object as? UIWindowScene, isExternalWindowScene(scene) else {
+      return
+    }
+    if Thread.isMainThread {
+      _ = attach(windowScene: scene)
+    } else {
       DispatchQueue.main.async {
-        self.externalWindow?.isHidden = true
-        self.externalWindow = nil
-        self.webView = nil
-        self.webViewReady = false
-        self.onStateChange?(["connected": false, "mode": "airplay"])
-        self.onDisconnect?(["mode": "airplay", "reason": "scene_disconnected"])
+        _ = self.attach(windowScene: scene)
       }
     }
   }
 
-  public func attach(windowScene: UIWindowScene) {
+  @objc private func handleSceneDisconnected(_ notification: Notification) {
+    guard let scene = notification.object as? UIWindowScene else { return }
+    detach(windowScene: scene)
+  }
+
+  @objc private func handleScreenConnected(_ notification: Notification) {
+    guard let screen = notification.object as? UIScreen, screen !== UIScreen.main else { return }
     DispatchQueue.main.async {
-      let window = UIWindow(windowScene: windowScene)
-      window.backgroundColor = .black
-
-      let config = WKWebViewConfiguration()
-      config.suppressesIncrementalRendering = false
-      let wv = WKWebView(frame: window.bounds, configuration: config)
-      wv.autoresizingMask = [.flexibleWidth, .flexibleHeight]
-      wv.isOpaque = true
-      wv.backgroundColor = .black
-      wv.scrollView.backgroundColor = .black
-      wv.scrollView.isScrollEnabled = false
-      wv.isUserInteractionEnabled = false
-      wv.navigationDelegate = self
-
-      let vc = UIViewController()
-      vc.view.backgroundColor = .black
-      vc.view.addSubview(wv)
-      window.rootViewController = vc
-      window.isHidden = false
-      window.makeKeyAndVisible()
-
-      self.externalWindow = window
-      self.webView = wv
-      self.webViewReady = false
-
-      if let err = self.pendingError {
-        self.renderErrorHtml(title: err.title, suggestion: err.suggestion)
-      } else if !self.htmlTemplate.isEmpty {
-        wv.loadHTMLString(self.htmlTemplate, baseURL: nil)
-      } else {
-        self.renderErrorHtml(title: "等待連接", suggestion: "請保持麻雀諗開啟以顯示「現時賽果」。")
-      }
-
-      self.onStateChange?(["connected": true, "mode": "airplay"])
+      self.attach(screen: screen)
     }
+  }
+
+  @objc private func handleScreenDisconnected(_ notification: Notification) {
+    guard let screen = notification.object as? UIScreen else { return }
+    detach(screen: screen)
+  }
+
+  @discardableResult
+  public func attach(windowScene: UIWindowScene) -> UIWindow? {
+    guard isExternalWindowScene(windowScene) else { return nil }
+    if let existing = externalWindow, existing.windowScene === windowScene {
+      return existing
+    }
+
+    // Replace any legacy UIScreen-attached window for the same screen without firing disconnect.
+    if let existing = externalWindow {
+      existing.isHidden = true
+      existing.rootViewController = nil
+      externalWindow = nil
+      webView = nil
+      attachedScreen = nil
+      webViewReady = false
+    }
+
+    let window = UIWindow(windowScene: windowScene)
+    configureAndShow(window: window, screen: windowScene.screen)
+    return window
+  }
+
+  public func attach(screen: UIScreen) {
+    guard screen !== UIScreen.main else { return }
+    if externalWindow != nil && (externalWindow?.screen === screen || attachedScreen === screen) {
+      return
+    }
+
+    // Prefer the matching UIWindowScene if UIKit already created one for this screen.
+    for scene in UIApplication.shared.connectedScenes {
+      if let windowScene = scene as? UIWindowScene, windowScene.screen === screen {
+        _ = attach(windowScene: windowScene)
+        return
+      }
+    }
+
+    let window = UIWindow(frame: screen.bounds)
+    window.screen = screen
+    configureAndShow(window: window, screen: screen)
+  }
+
+  private func configureAndShow(window: UIWindow, screen: UIScreen) {
+    window.backgroundColor = .black
+
+    let config = WKWebViewConfiguration()
+    config.suppressesIncrementalRendering = false
+    let wv = WKWebView(frame: window.bounds, configuration: config)
+    wv.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+    wv.isOpaque = true
+    wv.backgroundColor = .black
+    wv.scrollView.backgroundColor = .black
+    wv.scrollView.isScrollEnabled = false
+    wv.scrollView.contentInsetAdjustmentBehavior = .never
+    wv.isUserInteractionEnabled = false
+    wv.navigationDelegate = self
+
+    let vc = UIViewController()
+    vc.view.backgroundColor = .black
+    vc.view.frame = window.bounds
+    wv.frame = vc.view.bounds
+    vc.view.addSubview(wv)
+    window.rootViewController = vc
+    // Keep external display noninteractive without stealing key-window focus from the phone UI.
+    window.isHidden = false
+
+    self.externalWindow = window
+    self.attachedScreen = screen
+    self.webView = wv
+    self.webViewReady = false
+    self.setConnected(true)
+
+    if let err = self.pendingError {
+      self.renderErrorHtml(title: err.title, suggestion: err.suggestion)
+    } else if !self.htmlTemplate.isEmpty {
+      wv.loadHTMLString(self.htmlTemplate, baseURL: nil)
+    } else {
+      self.renderErrorHtml(title: "等待連接", suggestion: "請保持麻雀諗開啟以顯示「現時賽果」。")
+    }
+
+    self.onStateChange?(["connected": true, "mode": "airplay"])
+  }
+
+  public func detach(windowScene: UIWindowScene) {
+    let run = { [weak self] in
+      guard let self = self else { return }
+      if self.externalWindow?.windowScene === windowScene || self.attachedScreen === windowScene.screen {
+        self.teardownExternalWindow(reason: "scene_disconnected")
+      }
+    }
+    if Thread.isMainThread {
+      run()
+    } else {
+      DispatchQueue.main.async(execute: run)
+    }
+  }
+
+  public func detach(screen: UIScreen) {
+    let run = { [weak self] in
+      guard let self = self else { return }
+      if self.attachedScreen === screen || self.externalWindow?.screen === screen {
+        self.teardownExternalWindow(reason: "screen_disconnected")
+      }
+    }
+    if Thread.isMainThread {
+      run()
+    } else {
+      DispatchQueue.main.async(execute: run)
+    }
+  }
+
+  private func teardownExternalWindow(reason: String) {
+    guard externalWindow != nil else { return }
+    externalWindow?.isHidden = true
+    externalWindow?.rootViewController = nil
+    externalWindow = nil
+    attachedScreen = nil
+    webView = nil
+    webViewReady = false
+    setConnected(false)
+    onStateChange?(["connected": false, "mode": "airplay"])
+    onDisconnect?(["mode": "airplay", "reason": reason])
   }
 
   public func setHtmlTemplate(_ html: String) {
@@ -126,8 +307,9 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
   public func updatePayload(_ json: String) {
     DispatchQueue.main.async {
       self.latestPayloadJson = json
-      self.pendingError = nil
-      self.pushLatestPayloadIfReady()
+      if self.pendingError == nil {
+        self.pushLatestPayloadIfReady()
+      }
     }
   }
 
@@ -192,6 +374,7 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
   }
 }
 
+@objc(MjlumExternalDisplaySceneDelegate)
 public class MjlumExternalDisplaySceneDelegate: UIResponder, UIWindowSceneDelegate {
   public var window: UIWindow?
 
@@ -201,11 +384,14 @@ public class MjlumExternalDisplaySceneDelegate: UIResponder, UIWindowSceneDelega
     options connectionOptions: UIScene.ConnectionOptions
   ) {
     guard let windowScene = scene as? UIWindowScene else { return }
-    MjlumExternalDisplayManager.shared.attach(windowScene: windowScene)
+    self.window = MjlumExternalDisplayManager.shared.attach(windowScene: windowScene)
   }
 
   public func sceneDidDisconnect(_ scene: UIScene) {
-    NotificationCenter.default.post(name: UIScene.didDisconnectNotification, object: scene)
+    if let windowScene = scene as? UIWindowScene {
+      MjlumExternalDisplayManager.shared.detach(windowScene: windowScene)
+    }
+    self.window = nil
   }
 }
 
