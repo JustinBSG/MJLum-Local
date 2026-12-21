@@ -89,6 +89,15 @@ export type TvErrorOverlay = {
   suggestion: string;
 };
 
+export type TvConnectionNoticeKind = 'connected' | 'reconnected' | 'disconnected';
+
+export type TvConnectionNotice = {
+  id: number;
+  kind: TvConnectionNoticeKind;
+  title: string;
+  message?: string;
+};
+
 export type TvSessionSnapshot = {
   rulesName: string;
   paymentLabel: string;
@@ -111,6 +120,7 @@ export type TvDisplayPayload = {
   scene: TvSceneMode;
   theme: TvTheme;
   error: TvErrorOverlay | null;
+  connectionNotice?: TvConnectionNotice | null;
   session: TvSessionSnapshot | null;
   latestHand: TvLatestHand | null;
   dice: TvDiceOverlay | null;

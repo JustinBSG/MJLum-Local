@@ -345,6 +345,23 @@ export function buildTvHtmlDocument(
   .hand-tag { padding: 0.3vw 0.8vw; border-radius: 0.55vw; background: #0284c7; color: #fff; font-size: 1.25vw; font-weight: 800; white-space: nowrap; }
   .hand-summary { font-size: 1.7vw; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+  .conn-toast {
+    position: absolute; left: 50%; top: 1.5vw; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.94); border: 1.5px solid #475569; color: #f8fafc;
+    border-radius: 999px; padding: 0.55vw 1.4vw; display: inline-flex; align-items: center;
+    gap: 0.7vw; box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42); z-index: 25;
+    max-width: 72%; white-space: nowrap; pointer-events: none;
+  }
+  .conn-toast.is-connected { border-color: #22c55e; }
+  .conn-toast.is-reconnected { border-color: #38bdf8; }
+  .conn-toast.is-disconnected { border-color: #f59e0b; }
+  .conn-dot { width: 0.75vw; height: 0.75vw; border-radius: 50%; flex-shrink: 0; background: #94a3b8; }
+  .conn-toast.is-connected .conn-dot { background: #22c55e; }
+  .conn-toast.is-reconnected .conn-dot { background: #38bdf8; }
+  .conn-toast.is-disconnected .conn-dot { background: #f59e0b; }
+  .conn-toast-title { font-size: 1.25vw; font-weight: 800; }
+  .conn-toast-msg { font-size: 1.15vw; font-weight: 500; color: #cbd5e1; overflow: hidden; text-overflow: ellipsis; }
+
   .dice-overlay {
     position: absolute; inset: 0; background: var(--tv-overlay-bg);
     display: flex; align-items: center; justify-content: center; z-index: 20;
@@ -509,6 +526,12 @@ export function buildTvHtmlDocument(
       </div>
     </div>
 
+    <div class="conn-toast hidden" id="conn-toast" role="status" aria-live="polite">
+      <span class="conn-dot" aria-hidden="true"></span>
+      <span class="conn-toast-title" id="connToastTitle"></span>
+      <span class="conn-toast-msg" id="connToastMsg"></span>
+    </div>
+
     <div class="dice-overlay hidden" id="dice-overlay">
       <div class="dice-modal">
         <div class="dice-label" id="diceLabel">擲骰結果</div>
@@ -556,6 +579,33 @@ export function buildTvHtmlDocument(
   var stoppedByHost = false;
   var disconnectedSinceMs = null;
   var RECONNECT_WINDOW_MS = 30 * 60 * 1000;
+  var connToastTimer = null;
+  var lastNoticeId = null;
+  var hasConnectedOnce = false;
+  var wasLanDisconnected = false;
+
+  function hideConnToast() {
+    if (connToastTimer) { clearTimeout(connToastTimer); connToastTimer = null; }
+    var el = document.getElementById('conn-toast');
+    if (el) el.classList.add('hidden');
+  }
+
+  function showConnToast(kind, title, message, persist) {
+    var el = document.getElementById('conn-toast');
+    if (!el) return;
+    if (connToastTimer) { clearTimeout(connToastTimer); connToastTimer = null; }
+    el.className = 'conn-toast is-' + (kind || 'connected');
+    document.getElementById('connToastTitle').textContent = title || '';
+    var msgEl = document.getElementById('connToastMsg');
+    msgEl.textContent = message || '';
+    msgEl.classList.toggle('hidden', !message);
+    if (!persist) {
+      connToastTimer = setTimeout(function() {
+        el.classList.add('hidden');
+        connToastTimer = null;
+      }, 3000);
+    }
+  }
 
   var PIP_MAPS = [
     [],
@@ -677,6 +727,7 @@ export function buildTvHtmlDocument(
       }
       document.getElementById('errTitle').textContent = payload.error.title || '電視畫面已中斷';
       document.getElementById('errSuggest').textContent = payload.error.suggestion || '';
+      hideConnToast();
       errEl.classList.remove('hidden');
       return;
     }
@@ -684,6 +735,16 @@ export function buildTvHtmlDocument(
       hasRenderedScoreboard = true;
     }
     errEl.classList.add('hidden');
+
+    if (!LAN_MODE && payload.connectionNotice && payload.connectionNotice.id !== lastNoticeId) {
+      lastNoticeId = payload.connectionNotice.id;
+      showConnToast(
+        payload.connectionNotice.kind,
+        payload.connectionNotice.title,
+        payload.connectionNotice.message || '',
+        false
+      );
+    }
 
     // Idle vs Active left 70%
     var isIdle = payload.scene !== 'active' || !payload.session;
@@ -862,7 +923,11 @@ export function buildTvHtmlDocument(
       if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
       if (disconnectedSinceMs === null) disconnectedSinceMs = Date.now();
       if (!hasRenderedScoreboard || (Date.now() - disconnectedSinceMs >= RECONNECT_WINDOW_MS)) {
+        hideConnToast();
         showLanError('電視連線已中斷', '請檢查手機與電視是否連接同一 Wi-Fi 網絡；如斷線超過 30 分鐘，請重新輸入驗證碼。');
+      } else {
+        wasLanDisconnected = true;
+        showConnToast('disconnected', '已與手機斷線', '保留最後畫面，等待自動重連…', true);
       }
       if (reconnectTimer) clearTimeout(reconnectTimer);
       reconnectTimer = setTimeout(attemptTokenReconnect, 3000);
@@ -878,9 +943,12 @@ export function buildTvHtmlDocument(
               sessionStorage.removeItem('mjlum_lan_token');
               lanToken = null;
               hasRenderedScoreboard = false;
+              hasConnectedOnce = false;
+              wasLanDisconnected = false;
               wsConnected = false;
               clearInterval(pollTimer);
               pollTimer = null;
+              hideConnToast();
               showPinScreen('已斷線超過 30 分鐘，請重新輸入驗證碼。');
               return null;
             }
@@ -907,6 +975,14 @@ export function buildTvHtmlDocument(
           stoppedByHost = false;
           pinOverlay.classList.add('hidden');
           document.getElementById('black-error-scene').classList.add('hidden');
+          if (!hasConnectedOnce) {
+            hasConnectedOnce = true;
+            wasLanDisconnected = false;
+            showConnToast('connected', '已連接手機', '畫面已開始即時同步', false);
+          } else if (wasLanDisconnected) {
+            wasLanDisconnected = false;
+            showConnToast('reconnected', '已重新連接', '已恢復與手機的即時同步', false);
+          }
           if (!pollTimer) startPolling();
         };
         ws.onmessage = function(ev) {

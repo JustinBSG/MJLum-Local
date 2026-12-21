@@ -22,10 +22,13 @@ import {
   LATEST_HAND_DURATION_MS,
   NO_WIFI_PROMPT_MESSAGE,
   NO_WIFI_PROMPT_TITLE,
+  TV_STATUS_TOAST_DURATION_MS,
 } from './constants.ts';
 import {
   requestTvNotificationPermission,
+  sendTvConnectedNotification,
   sendTvDisconnectedNotification,
+  sendTvReconnectedNotification,
 } from './notifications.ts';
 import { canStartLanServer, isUsableLanIpv4 } from './phone-status-logic.ts';
 import { buildTvHtmlDocument } from './render-tv-html.ts';
@@ -50,6 +53,7 @@ import {
 } from './spotify-logic.ts';
 import type {
   TvConnectionMode,
+  TvConnectionNotice,
   TvDiceOverlay,
   TvDisplayPayload,
   TvErrorOverlay,
@@ -115,6 +119,7 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
   const [latestHand, setLatestHand] = useState<TvLatestHand | null>(null);
   const [dice, setDice] = useState<TvDiceOverlay | null>(null);
   const [errorOverlay, setErrorOverlay] = useState<TvErrorOverlay | null>(null);
+  const [connectionNotice, setConnectionNotice] = useState<TvConnectionNotice | null>(null);
   const [nowMs, setNowMs] = useState(() => Date.now());
 
   const [connectionMode, setConnectionMode] = useState<TvConnectionMode>(() => {
@@ -150,7 +155,73 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
 
   const handTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const diceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const connNoticeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const hadConnectedModeRef = useRef<Record<'airplay' | 'miracast' | 'lan', boolean>>({
+    airplay: false,
+    miracast: false,
+    lan: false,
+  });
+  const isConnectedByModeRef = useRef<Record<'airplay' | 'miracast' | 'lan', boolean>>({
+    airplay: false,
+    miracast: false,
+    lan: false,
+  });
   const templateLoadedRef = useRef(false);
+
+  const emitConnectionNotice = useCallback(
+    (kind: TvConnectionNotice['kind'], title: string, message?: string) => {
+      const notice: TvConnectionNotice = {
+        id: Date.now() + Math.floor(Math.random() * 1000),
+        kind,
+        title,
+        message,
+      };
+      setConnectionNotice(notice);
+      if (connNoticeTimerRef.current) clearTimeout(connNoticeTimerRef.current);
+      connNoticeTimerRef.current = setTimeout(() => {
+        setConnectionNotice(null);
+      }, TV_STATUS_TOAST_DURATION_MS);
+    },
+    [],
+  );
+
+  const notifyConnected = useCallback(
+    (mode: 'airplay' | 'miracast' | 'lan') => {
+      if (isConnectedByModeRef.current[mode]) return;
+      isConnectedByModeRef.current[mode] = true;
+      const label =
+        mode === 'airplay' ? 'AirPlay' : mode === 'miracast' ? '無線顯示' : '電視瀏覽器';
+      const isReconnect = hadConnectedModeRef.current[mode];
+      hadConnectedModeRef.current[mode] = true;
+      void requestTvNotificationPermission().then(() => {
+        if (isReconnect) {
+          void sendTvReconnectedNotification(`${label} 已重新連接`);
+        } else {
+          void sendTvConnectedNotification(`${label} 已連接`);
+        }
+      });
+      emitConnectionNotice(
+        isReconnect ? 'reconnected' : 'connected',
+        isReconnect ? '已重新連接' : '已連接電視',
+        isReconnect ? `${label} 已恢復即時同步` : `${label} 已開始即時同步`,
+      );
+    },
+    [emitConnectionNotice],
+  );
+
+  const notifyDisconnected = useCallback(
+    (mode: 'airplay' | 'miracast' | 'lan', reason: string, explicitStop = false) => {
+      const wasConnected = isConnectedByModeRef.current[mode];
+      isConnectedByModeRef.current[mode] = false;
+      if (explicitStop) {
+        hadConnectedModeRef.current[mode] = false;
+      }
+      if (!wasConnected) return;
+      void sendTvDisconnectedNotification(reason);
+      emitConnectionNotice('disconnected', '已中斷連線', reason);
+    },
+    [emitConnectionNotice],
+  );
 
   const nativeSupported = useMemo(() => isNativeTvSupported(), []);
   const { phoneStatus, ipAddress } = usePhoneStatus(settings.timeFormat);
@@ -182,6 +253,7 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
     () => () => {
       if (handTimerRef.current) clearTimeout(handTimerRef.current);
       if (diceTimerRef.current) clearTimeout(diceTimerRef.current);
+      if (connNoticeTimerRef.current) clearTimeout(connNoticeTimerRef.current);
     },
     [],
   );
@@ -237,9 +309,10 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
         phoneStatus,
         theme: settings.tvTheme,
         error: errorOverlay,
+        connectionNotice,
         nowMs,
       }),
-    [session, isOnActiveTable, latestHand, dice, spotifyState, phoneStatus, settings.tvTheme, errorOverlay, nowMs],
+    [session, isOnActiveTable, latestHand, dice, spotifyState, phoneStatus, settings.tvTheme, errorOverlay, connectionNotice, nowMs],
   );
 
   const payloadRef = useRef<TvDisplayPayload>(payload);
@@ -275,7 +348,9 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
         const html = buildDefaultHtml(payloadRef.current, { lanMode: false });
         void mod.setHtmlTemplate(html).catch(() => {});
         void mod.updatePayload(JSON.stringify(payloadRef.current)).catch(() => {});
-        void requestTvNotificationPermission();
+        if (ev.mode === 'airplay' || ev.mode === 'miracast') {
+          notifyConnected(ev.mode);
+        }
       }
     });
 
@@ -286,7 +361,8 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
       } else {
         setConnectionMode('idle');
       }
-      void sendTvDisconnectedNotification(
+      notifyDisconnected(
+        ev.mode,
         ev.mode === 'airplay'
           ? 'AirPlay 已中斷'
           : ev.mode === 'miracast'
@@ -302,12 +378,18 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
         setLanPort(ev.port || null);
         setLanClientConnected(ev.clientConnected);
         setConnected(ev.clientConnected);
+        if (ev.clientConnected) {
+          notifyConnected('lan');
+        } else {
+          notifyDisconnected('lan', '電視瀏覽器已離線');
+        }
       } else {
         setLanPin(null);
         setLanPort(null);
         setLanClientConnected(false);
         setConnected(false);
         setConnectionMode((prev) => (prev === 'lan' ? 'idle' : prev));
+        notifyDisconnected('lan', '已停止區域網絡投放', true);
       }
     });
 
@@ -316,7 +398,7 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
       disconnectSub.remove();
       lanSub.remove();
     };
-  }, []);
+  }, [notifyConnected, notifyDisconnected]);
 
   // Resume live updates automatically when the app returns to foreground after phone sleep
   // or returning from another app / Control Center Screen Mirroring.
@@ -415,6 +497,7 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
 
   const stopLanSharing = useCallback(async (): Promise<void> => {
     const mod = getMjlumTvDisplayModule();
+    notifyDisconnected('lan', '已停止區域網絡投放', true);
     await mod?.stopLanServer().catch(() => {});
     setLanPin(null);
     setLanPort(null);
@@ -428,7 +511,7 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
       setConnectionMode('idle');
       setConnected(false);
     }
-  }, []);
+  }, [notifyDisconnected]);
 
   const startLanSharing = useCallback(async (): Promise<{
     ok: boolean;

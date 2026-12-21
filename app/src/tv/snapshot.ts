@@ -14,6 +14,7 @@ import { LATEST_HAND_DURATION_MS } from './constants.ts';
 import type { TvTheme } from './settings-types.ts';
 import type {
   TvBalanceSign,
+  TvConnectionNotice,
   TvDiceOverlay,
   TvDisplayPayload,
   TvErrorOverlay,
@@ -148,6 +149,7 @@ export type BuildTvPayloadInput = {
   phoneStatus: TvPhoneStatus;
   theme: TvTheme;
   error: TvErrorOverlay | null;
+  connectionNotice?: TvConnectionNotice | null;
   nowMs: number;
 };
 
@@ -164,6 +166,7 @@ export function buildTvDisplayPayload(input: BuildTvPayloadInput): TvDisplayPayl
       scene: 'error',
       theme: input.theme,
       error: input.error,
+      connectionNotice: null,
       session: null,
       latestHand: null,
       dice: null,
@@ -179,6 +182,7 @@ export function buildTvDisplayPayload(input: BuildTvPayloadInput): TvDisplayPayl
       scene: 'idle',
       theme: input.theme,
       error: null,
+      connectionNotice: input.connectionNotice ?? null,
       session: null,
       latestHand: null,
       dice: null,
@@ -193,6 +197,7 @@ export function buildTvDisplayPayload(input: BuildTvPayloadInput): TvDisplayPayl
     scene: 'active',
     theme: input.theme,
     error: null,
+    connectionNotice: input.connectionNotice ?? null,
     session: buildSessionSnapshot(input.session, activeHand),
     latestHand: activeHand,
     dice: input.dice,

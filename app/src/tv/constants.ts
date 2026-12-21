@@ -32,6 +32,18 @@ export const DICE_OVERLAY_AUTO_HIDE_MS = 6000;
 
 export const DEFAULT_LAN_PORT = 8765;
 
+export const TV_STATUS_TOAST_DURATION_MS = 3000;
+
+export const CONNECT_NOTIFICATION_TITLE = '電視投放已連接';
+
+export const CONNECT_NOTIFICATION_BODY =
+  '已成功連接電視顯示「現時賽果」。';
+
+export const RECONNECT_NOTIFICATION_TITLE = '電視投放已重新連接';
+
+export const RECONNECT_NOTIFICATION_BODY =
+  '已自動恢復電視連線與畫面更新。';
+
 export const DISCONNECT_NOTIFICATION_TITLE = '電視投放已中斷';
 
 export const DISCONNECT_NOTIFICATION_BODY =

@@ -139,4 +139,29 @@ describe('render-tv-html', () => {
     assert.ok(html.includes('id="batBolt"'));
     assert.ok(html.includes("batText.textContent = pct == null ? '--' : (pct + '%');"));
   });
+
+  it('includes TV-side connect, reconnect, and disconnect status toast notifications', () => {
+    const payload = buildTvDisplayPayload({
+      session: null,
+      isOnActiveTable: false,
+      latestHand: null,
+      dice: null,
+      spotify: { status: 'disconnected', isPlaying: false, updatedAtMs: 0 },
+      phoneStatus: phone,
+      theme: 'dark',
+      error: null,
+      nowMs: 1000,
+    });
+
+    const html = buildTvHtmlDocument(payload, { lanMode: true });
+    for (const marker of [
+      'id="conn-toast"',
+      'showConnToast',
+      '已連接手機',
+      '已重新連接',
+      '已與手機斷線',
+    ]) {
+      assert.ok(html.includes(marker), `Expected HTML to include ${marker}`);
+    }
+  });
 });

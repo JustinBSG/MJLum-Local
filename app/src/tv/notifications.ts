@@ -9,8 +9,12 @@ import {
 } from 'expo-notifications';
 
 import {
+  CONNECT_NOTIFICATION_BODY,
+  CONNECT_NOTIFICATION_TITLE,
   DISCONNECT_NOTIFICATION_BODY,
   DISCONNECT_NOTIFICATION_TITLE,
+  RECONNECT_NOTIFICATION_BODY,
+  RECONNECT_NOTIFICATION_TITLE,
 } from './constants.ts';
 
 const CHANNEL_ID = 'tv-disconnect';
@@ -56,14 +60,13 @@ export async function requestTvNotificationPermission(): Promise<boolean> {
   }
 }
 
-export async function sendTvDisconnectedNotification(reason?: string): Promise<void> {
+async function sendTvStatusNotification(title: string, body: string): Promise<void> {
   if (Platform.OS === 'web') return;
   try {
     await ensureDisconnectNotificationChannel();
-    const body = reason ? `${DISCONNECT_NOTIFICATION_BODY}（${reason}）` : DISCONNECT_NOTIFICATION_BODY;
     await scheduleNotificationAsync({
       content: {
-        title: DISCONNECT_NOTIFICATION_TITLE,
+        title,
         body,
         ...(Platform.OS === 'android' ? { channelId: CHANNEL_ID } : {}),
       },
@@ -72,4 +75,19 @@ export async function sendTvDisconnectedNotification(reason?: string): Promise<v
   } catch {
     // Ignore safely if permissions were denied or running in unsupported runtime.
   }
+}
+
+export async function sendTvConnectedNotification(detail?: string): Promise<void> {
+  const body = detail ? `${CONNECT_NOTIFICATION_BODY}（${detail}）` : CONNECT_NOTIFICATION_BODY;
+  await sendTvStatusNotification(CONNECT_NOTIFICATION_TITLE, body);
+}
+
+export async function sendTvReconnectedNotification(detail?: string): Promise<void> {
+  const body = detail ? `${RECONNECT_NOTIFICATION_BODY}（${detail}）` : RECONNECT_NOTIFICATION_BODY;
+  await sendTvStatusNotification(RECONNECT_NOTIFICATION_TITLE, body);
+}
+
+export async function sendTvDisconnectedNotification(reason?: string): Promise<void> {
+  const body = reason ? `${DISCONNECT_NOTIFICATION_BODY}（${reason}）` : DISCONNECT_NOTIFICATION_BODY;
+  await sendTvStatusNotification(DISCONNECT_NOTIFICATION_TITLE, body);
 }

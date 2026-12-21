@@ -515,6 +515,43 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
         </View>
       ) : null}
 
+      {/* Connection Status Toast */}
+      {payload.connectionNotice && payload.scene !== "error" ? (
+        <View
+          style={[
+            styles.connToast,
+            {
+              borderColor:
+                payload.connectionNotice.kind === "connected"
+                  ? "#22C55E"
+                  : payload.connectionNotice.kind === "reconnected"
+                    ? "#38BDF8"
+                    : "#F59E0B",
+            },
+          ]}
+        >
+          <View
+            style={[
+              styles.connDot,
+              {
+                backgroundColor:
+                  payload.connectionNotice.kind === "connected"
+                    ? "#22C55E"
+                    : payload.connectionNotice.kind === "reconnected"
+                      ? "#38BDF8"
+                      : "#F59E0B",
+              },
+            ]}
+          />
+          <Text style={styles.connTitle}>{payload.connectionNotice.title}</Text>
+          {payload.connectionNotice.message ? (
+            <Text style={styles.connMsg} numberOfLines={1}>
+              {payload.connectionNotice.message}
+            </Text>
+          ) : null}
+        </View>
+      ) : null}
+
       {/* Dice Overlay */}
       {payload.dice && !isIdle ? (
         <View style={styles.diceOverlay}>
@@ -764,6 +801,24 @@ const styles = StyleSheet.create({
   handTag: { backgroundColor: "#0284C7", borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 },
   handTagText: { fontSize: 6.5, fontWeight: "800", color: "#FFFFFF" },
   handText: { flex: 1, fontSize: 8, fontWeight: "700", color: "#F8FAFC" },
+
+  connToast: {
+    position: "absolute",
+    top: 6,
+    alignSelf: "center",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    backgroundColor: "rgba(15, 23, 42, 0.94)",
+    borderRadius: 999,
+    borderWidth: 1,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    maxWidth: "78%",
+  },
+  connDot: { width: 5, height: 5, borderRadius: 2.5 },
+  connTitle: { fontSize: 6.5, fontWeight: "800", color: "#F8FAFC" },
+  connMsg: { fontSize: 6, color: "#CBD5E1", flexShrink: 1 },
 
   diceOverlay: {
     position: "absolute",
