@@ -185,4 +185,28 @@ describe('render-tv-html', () => {
     assert.ok(html.includes('syncSpotifyAnchor'));
     assert.equal(html.includes('setInterval(updateSpotifyProgress, 500)'), false);
   });
+
+  it('places the animated 6-bar iOS-style waveform to the right of the song title', () => {
+    const payload = buildTvDisplayPayload({
+      session: null,
+      isOnActiveTable: false,
+      latestHand: null,
+      dice: null,
+      spotify,
+      phoneStatus: phone,
+      theme: 'dark',
+      error: null,
+      nowMs: 1000,
+    });
+
+    const html = buildTvHtmlDocument(payload, { lanMode: false });
+    const rowIdx = html.indexOf('class="track-meta-row"');
+    const titleIdx = html.indexOf('id="spTitle"');
+    const waveIdx = html.indexOf('id="spWave"');
+    assert.ok(rowIdx > -1 && titleIdx > rowIdx && waveIdx > titleIdx);
+    const waveSnippet = html.slice(waveIdx, waveIdx + 120);
+    assert.equal((waveSnippet.match(/<span><\/span>/g) ?? []).length, 6);
+    assert.ok(html.includes('updateWaveform'));
+    assert.ok(html.includes('scaleY('));
+  });
 });

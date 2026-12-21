@@ -151,6 +151,9 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
   const [tickMs, setTickMs] = useState(() => payload.updatedAtMs);
   const [frameWidth, setFrameWidth] = useState(300);
   const [progressAnim] = useState(() => new Animated.Value(0));
+  const [waveAnims] = useState(() =>
+    Array.from({ length: 6 }, () => new Animated.Value(0.18)),
+  );
   const spAnchorRef = useRef({
     trackKey: "",
     isPlaying: false,
@@ -227,6 +230,51 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
     }, 500);
     return () => clearInterval(timer);
   }, [payload.spotify.isPlaying]);
+
+  useEffect(() => {
+    if (payload.spotify.status !== "playing") {
+      for (const anim of waveAnims) {
+        anim.stopAnimation();
+        anim.setValue(0.18);
+      }
+      return;
+    }
+
+    const weights = [0.55, 0.85, 1.0, 0.96, 0.82, 0.52];
+    let live = true;
+    let energy = 0.78;
+    const energyTimer = setInterval(() => {
+      energy = 0.45 + Math.random() * 0.55;
+    }, 620);
+
+    const runBar = (index: number) => {
+      if (!live) return;
+      const anim = waveAnims[index];
+      if (!anim) return;
+      const weight = weights[index] ?? 0.7;
+      const target = Math.max(0.18, Math.min(1, (0.2 + Math.random() * 0.82) * weight * energy));
+      const duration = 130 + Math.round(Math.random() * 150);
+      Animated.timing(anim, {
+        toValue: target,
+        duration,
+        useNativeDriver: true,
+      }).start(({ finished }) => {
+        if (finished && live) runBar(index);
+      });
+    };
+
+    for (let i = 0; i < waveAnims.length; i += 1) {
+      runBar(i);
+    }
+
+    return () => {
+      live = false;
+      clearInterval(energyTimer);
+      for (const anim of waveAnims) {
+        anim.stopAnimation();
+      }
+    };
+  }, [payload.spotify.status, waveAnims]);
 
   const vw = frameWidth / 100;
   const hasUnseated = (payload.session?.unseated.length ?? 0) > 0;
@@ -419,8 +467,8 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
   const spStateSize = Math.max(10, Math.round(3.0 * vw));
   const batWidth = Math.max(11, Math.round(3.1 * vw));
   const batHeight = Math.max(6, Math.round(1.55 * vw));
-  const waveColor = payload.theme === "light" ? "#15803D" : "#1DB954";
-  const waveHeights = [0.45, 0.95, 0.65, 0.85, 0.4];
+  const waveColor =
+    payload.theme === "light" ? "rgba(15, 23, 42, 0.62)" : "rgba(248, 250, 252, 0.78)";
 
   return (
     <View
@@ -921,20 +969,6 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                     Spotify
                   </Text>
                 </View>
-                <View style={[styles.waveform, { gap: Math.max(1, 0.22 * vw), height: Math.max(5, 1.25 * vw) }]}>
-                  {waveHeights.map((ratio, idx) => (
-                    <View
-                      key={idx}
-                      style={{
-                        width: Math.max(1, 0.24 * vw),
-                        height: sp.status === "paused" ? Math.max(1, 0.26 * vw) : `${Math.round(ratio * 100)}%`,
-                        borderRadius: 99,
-                        backgroundColor: sp.status === "paused" ? colors.muted : waveColor,
-                        opacity: sp.status === "paused" ? 0.5 : 1,
-                      }}
-                    />
-                  ))}
-                </View>
               </View>
               <View
                 style={[
@@ -953,33 +987,56 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                   <SpotifyLogo size={Math.max(12, Math.round(5.0 * vw))} />
                 )}
               </View>
-              <View style={{ gap: 0.2 * vw }}>
-                <Text
+              <View style={[styles.spMetaRow, { gap: 0.6 * vw }]}>
+                <View style={{ flex: 1, minWidth: 0, gap: 0.2 * vw }}>
+                  <Text
+                    style={[
+                      styles.spTitle,
+                      {
+                        color: colors.text,
+                        fontSize: spTitleFont,
+                        lineHeight: Math.ceil(spTitleFont * 1.2),
+                      },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {sp.title ?? ""}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.spArtist,
+                      {
+                        color: colors.muted,
+                        fontSize: spArtistFont,
+                        lineHeight: Math.ceil(spArtistFont * 1.2),
+                      },
+                    ]}
+                    numberOfLines={1}
+                  >
+                    {sp.artist ?? ""}
+                  </Text>
+                </View>
+                <View
                   style={[
-                    styles.spTitle,
-                    {
-                      color: colors.text,
-                      fontSize: spTitleFont,
-                      lineHeight: Math.ceil(spTitleFont * 1.2),
-                    },
+                    styles.waveform,
+                    { gap: Math.max(1, 0.2 * vw), height: Math.max(6, 1.8 * vw) },
                   ]}
-                  numberOfLines={1}
+                  aria-hidden
                 >
-                  {sp.title ?? ""}
-                </Text>
-                <Text
-                  style={[
-                    styles.spArtist,
-                    {
-                      color: colors.muted,
-                      fontSize: spArtistFont,
-                      lineHeight: Math.ceil(spArtistFont * 1.2),
-                    },
-                  ]}
-                  numberOfLines={1}
-                >
-                  {sp.artist ?? ""}
-                </Text>
+                  {waveAnims.map((anim, idx) => (
+                    <Animated.View
+                      key={idx}
+                      style={{
+                        width: Math.max(1, 0.22 * vw),
+                        height: "100%",
+                        borderRadius: 99,
+                        backgroundColor: waveColor,
+                        opacity: sp.status === "paused" ? 0.38 : 1,
+                        transform: [{ scaleY: anim }],
+                      }}
+                    />
+                  ))}
+                </View>
               </View>
               <View style={{ gap: 0.38 * vw }}>
                 <View
@@ -1343,7 +1400,8 @@ const styles = StyleSheet.create({
   spHeader: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   spBrand: { flexDirection: "row", alignItems: "center", gap: 3 },
   spBrandText: { fontSize: 6.5, fontWeight: "700" },
-  waveform: { flexDirection: "row", alignItems: "flex-end", gap: 1, height: 6 },
+  waveform: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 1, height: 8, flexShrink: 0 },
+  spMetaRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 4, minWidth: 0 },
   spArtBox: {
     width: "100%",
     aspectRatio: 1,

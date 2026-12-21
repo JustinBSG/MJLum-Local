@@ -299,16 +299,28 @@ export function buildTvHtmlDocument(
   .spotify-header { display: flex; align-items: center; justify-content: space-between; }
   .spotify-brand { display: inline-flex; align-items: center; gap: 0.5vw; font-size: 1.28vw; font-weight: 700; color: var(--tv-muted); }
   .sp-logo { width: 1.65vw; height: 1.65vw; flex-shrink: 0; }
-  .waveform { display: inline-flex; align-items: flex-end; gap: 0.24vw; height: 1.3vw; }
-  .waveform span { width: 0.25vw; border-radius: 99px; background: var(--tv-spotify-green); }
-  .waveform.paused span { height: 0.26vw !important; background: var(--tv-muted); opacity: 0.5; }
+  .waveform {
+    display: inline-flex; align-items: center; justify-content: center;
+    gap: 0.2vw; height: 1.9vw; flex-shrink: 0;
+  }
+  .waveform span {
+    width: 0.22vw; height: 100%; border-radius: 999px;
+    background: rgba(248, 250, 252, 0.78);
+    transform-origin: center center;
+    transform: scaleY(0.18);
+    will-change: transform;
+    transition: opacity 0.2s ease;
+  }
+  .theme-light .waveform span { background: rgba(15, 23, 42, 0.62); }
+  .waveform.paused span { opacity: 0.38; }
   .album-art-frame {
     width: 100%; aspect-ratio: 1 / 1; max-height: 21.5vw; border-radius: 1.1vw;
     overflow: hidden; margin: 0 auto; border: 1px solid var(--tv-border); background: var(--tv-surface-2);
     display: flex; align-items: center; justify-content: center;
   }
   .album-art-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  .track-meta { display: flex; flex-direction: column; gap: 0.22vw; min-width: 0; }
+  .track-meta-row { display: flex; align-items: center; justify-content: space-between; gap: 0.9vw; min-width: 0; }
+  .track-meta { flex: 1; display: flex; flex-direction: column; gap: 0.22vw; min-width: 0; }
   .track-title { font-size: 1.9vw; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .track-artist { font-size: 1.38vw; color: var(--tv-muted); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .progress-wrap { display: flex; flex-direction: column; gap: 0.42vw; }
@@ -485,18 +497,14 @@ export function buildTvHtmlDocument(
           <div id="spTrackView" class="hidden" style="display:flex;flex-direction:column;justify-content:space-between;flex:1;gap:0.9vw;">
             <div class="spotify-header">
               <span class="spotify-brand">${SPOTIFY_SVG}<span>Spotify</span></span>
-              <div class="waveform" id="spWave">
-                <span style="height:45%"></span>
-                <span style="height:95%"></span>
-                <span style="height:65%"></span>
-                <span style="height:85%"></span>
-                <span style="height:40%"></span>
-              </div>
             </div>
             <div class="album-art-frame"><img id="spArtImg" alt="" class="hidden" /></div>
-            <div class="track-meta">
-              <div class="track-title" id="spTitle"></div>
-              <div class="track-artist" id="spArtist"></div>
+            <div class="track-meta-row">
+              <div class="track-meta">
+                <div class="track-title" id="spTitle"></div>
+                <div class="track-artist" id="spArtist"></div>
+              </div>
+              <div class="waveform paused" id="spWave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span></div>
             </div>
             <div class="progress-wrap">
               <div class="progress-bar"><div class="progress-fill" id="spProgressFill"></div></div>
@@ -592,6 +600,54 @@ export function buildTvHtmlDocument(
   var spLastElapsedSec = -1;
   var spLastRemainSec = -1;
   var spRafId = null;
+  var WAVE_WEIGHTS = [0.55, 0.85, 1.0, 0.96, 0.82, 0.52];
+  var waveCur = [0.18, 0.18, 0.18, 0.18, 0.18, 0.18];
+  var waveTgt = [0.18, 0.18, 0.18, 0.18, 0.18, 0.18];
+  var waveRetargetAt = [0, 0, 0, 0, 0, 0];
+  var waveEnergy = 0.75;
+  var waveEnergyAt = 0;
+  var waveLastPerf = 0;
+  var waveBarEls = null;
+
+  function paintWaveformBars() {
+    if (!waveBarEls) {
+      var wrap = document.getElementById('spWave');
+      if (!wrap) return;
+      waveBarEls = wrap.querySelectorAll('span');
+    }
+    for (var i = 0; i < waveBarEls.length && i < waveCur.length; i++) {
+      waveBarEls[i].style.transform = 'scaleY(' + waveCur[i].toFixed(3) + ')';
+    }
+  }
+
+  function resetWaveformToRest() {
+    for (var i = 0; i < waveCur.length; i++) {
+      waveCur[i] = 0.18;
+      waveTgt[i] = 0.18;
+      waveRetargetAt[i] = 0;
+    }
+    waveLastPerf = 0;
+    paintWaveformBars();
+  }
+
+  function updateWaveform(nowPerf) {
+    var dt = waveLastPerf ? Math.min(0.08, Math.max(0.004, (nowPerf - waveLastPerf) / 1000)) : 0.016;
+    waveLastPerf = nowPerf;
+    if (nowPerf >= waveEnergyAt) {
+      waveEnergy = 0.42 + Math.random() * 0.58;
+      waveEnergyAt = nowPerf + 420 + Math.random() * 630;
+    }
+    var ease = 1 - Math.exp(-dt * 15);
+    for (var i = 0; i < waveCur.length; i++) {
+      if (nowPerf >= waveRetargetAt[i]) {
+        var raw = (0.2 + Math.random() * 0.82) * WAVE_WEIGHTS[i] * waveEnergy;
+        waveTgt[i] = Math.max(0.18, Math.min(1, raw));
+        waveRetargetAt[i] = nowPerf + 110 + Math.random() * 170;
+      }
+      waveCur[i] += (waveTgt[i] - waveCur[i]) * ease;
+    }
+    paintWaveformBars();
+  }
 
   function getPerfNow() {
     return window.performance && typeof window.performance.now === 'function'
@@ -725,6 +781,7 @@ export function buildTvHtmlDocument(
       return;
     }
     paintSpotifyProgress();
+    updateWaveform(getPerfNow());
     if (typeof window.requestAnimationFrame === 'function') {
       spRafId = window.requestAnimationFrame(spotifyLoopStep);
     } else {
@@ -735,6 +792,7 @@ export function buildTvHtmlDocument(
   function startSpotifyLoop() {
     if (!spAnchorPlaying || (LAN_MODE && !wsConnected)) return;
     if (spRafId !== null) return;
+    waveLastPerf = 0;
     if (typeof window.requestAnimationFrame === 'function') {
       spRafId = window.requestAnimationFrame(spotifyLoopStep);
     }
@@ -786,6 +844,7 @@ export function buildTvHtmlDocument(
       startSpotifyLoop();
     } else {
       stopSpotifyLoop();
+      resetWaveformToRest();
     }
   }
 
@@ -838,6 +897,7 @@ export function buildTvHtmlDocument(
       spAnchorPlaying = false;
       spTrackKey = '';
       stopSpotifyLoop();
+      resetWaveformToRest();
       hideConnToast();
       errEl.classList.remove('hidden');
       return;
@@ -961,11 +1021,13 @@ export function buildTvHtmlDocument(
       spAnchorPlaying = false;
       spTrackKey = '';
       stopSpotifyLoop();
+      resetWaveformToRest();
       spCard.classList.add('is-empty');
     } else if (sp.status === 'offline_loading') {
       spAnchorPlaying = false;
       spTrackKey = '';
       stopSpotifyLoop();
+      resetWaveformToRest();
       spMsg.classList.remove('hidden');
       spSpinner.classList.remove('hidden');
       document.getElementById('spMsgTitle').textContent = sp.message || '正在讀取歌曲資訊…';
@@ -974,6 +1036,7 @@ export function buildTvHtmlDocument(
       spAnchorPlaying = false;
       spTrackKey = '';
       stopSpotifyLoop();
+      resetWaveformToRest();
       spMsg.classList.remove('hidden');
       document.getElementById('spMsgTitle').textContent = sp.message || (sp.status === 'expired' ? 'Spotify 連線已過期' : '尚未連接 Spotify');
       document.getElementById('spMsgSub').textContent = sp.suggestion || (sp.status === 'expired' ? '請在手機應用程式內重新連接 Spotify' : '可在手機「電視投放」登入 Spotify 以顯示現正播放資訊');
@@ -1044,6 +1107,7 @@ export function buildTvHtmlDocument(
       spAnchorProgressMs = getCurrentSpotifyElapsedMs();
       spAnchorPerfMs = getPerfNow();
       stopSpotifyLoop();
+      resetWaveformToRest();
       wsConnected = false;
       if (stoppedByHost || !lanToken) return;
       if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
