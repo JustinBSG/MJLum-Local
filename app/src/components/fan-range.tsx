@@ -4,6 +4,10 @@ import { type AppPalette } from "@/constants/theme";
 import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
 import { GlassSurface } from "./glass-surface";
 import { ThemedText } from "./themed-text";
+
+const BASE_EXTENT = 13;
+const EXTENT_STEP = 13;
+
 export function FanRange({
   min,
   max,
@@ -18,8 +22,10 @@ export function FanRange({
   const palette = usePalette();
   const s = useThemedStyles(createStyles);
   const [width, setWidth] = useState(1);
-  const [extent, setExtent] = useState(13);
-  const limit = Math.max(extent, max);
+  const [extent, setExtent] = useState(BASE_EXTENT);
+  const minLimit = Math.max(BASE_EXTENT, max);
+  const limit = Math.max(extent, minLimit);
+  const canShowLess = limit > minLimit;
   const usable = Math.max(1, width - 48);
   function update(kind: "min" | "max", v: number) {
     v = Math.max(0, Math.min(limit, Math.round(v)));
@@ -77,26 +83,62 @@ export function FanRange({
       <ThemedText type="small" themeColor="textSecondary">
         拖動兩端圓點，設定可選番數範圍。
       </ThemedText>
-      <GlassSurface
-        isInteractive
-        elevated={false}
-        tintColor={palette.selected}
-        style={s.moreButtonGlass}
-      >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel={`顯示更高番數，目前滑桿範圍0至${limit}番`}
-          onPress={() => setExtent(limit + 13)}
-          style={({ pressed }) => [
-            s.moreButton,
-            pressed && { opacity: 0.72 },
-          ]}
+      <View style={s.buttonRow}>
+        <GlassSurface
+          isInteractive={canShowLess}
+          elevated={false}
+          tintColor={canShowLess ? palette.selected : undefined}
+          fallbackStyle={canShowLess ? undefined : s.lessButtonDisabledFallback}
+          style={[s.rangeButtonGlass, !canShowLess && s.rangeButtonDisabled]}
         >
-          <ThemedText type="small" style={{ color: palette.primary, fontWeight: "600" }}>
-            顯示更高番數
-          </ThemedText>
-        </Pressable>
-      </GlassSurface>
+          <Pressable
+            disabled={!canShowLess}
+            accessibilityRole="button"
+            accessibilityState={{ disabled: !canShowLess }}
+            accessibilityLabel={`顯示更少番數，目前滑桿範圍0至${limit}番`}
+            onPress={() => setExtent(Math.max(minLimit, limit - EXTENT_STEP))}
+            style={({ pressed }) => [
+              s.rangeButton,
+              pressed && canShowLess && { opacity: 0.72 },
+            ]}
+          >
+            <ThemedText
+              type="small"
+              numberOfLines={1}
+              style={{
+                color: canShowLess ? palette.primary : palette.muted,
+                fontWeight: "600",
+              }}
+            >
+              顯示更少番數
+            </ThemedText>
+          </Pressable>
+        </GlassSurface>
+        <GlassSurface
+          isInteractive
+          elevated={false}
+          tintColor={palette.selected}
+          style={s.rangeButtonGlass}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`顯示更多番數，目前滑桿範圍0至${limit}番`}
+            onPress={() => setExtent(limit + EXTENT_STEP)}
+            style={({ pressed }) => [
+              s.rangeButton,
+              pressed && { opacity: 0.72 },
+            ]}
+          >
+            <ThemedText
+              type="small"
+              numberOfLines={1}
+              style={{ color: palette.primary, fontWeight: "600" }}
+            >
+              顯示更多番數
+            </ThemedText>
+          </Pressable>
+        </GlassSurface>
+      </View>
     </View>
   );
 }
@@ -214,12 +256,24 @@ const createStyles = (palette: AppPalette) =>
       backgroundColor: "#FFFFFF",
       boxShadow: "0 2px 8px rgba(0, 0, 0, 0.20)",
     },
-    moreButtonGlass: {
-      alignSelf: "flex-start",
+    buttonRow: {
+      flexDirection: "row",
+      alignItems: "stretch",
+      gap: 10,
+    },
+    rangeButtonGlass: {
+      flex: 1,
       borderRadius: 999,
     },
-    moreButton: {
+    rangeButtonDisabled: {
+      opacity: 0.45,
+    },
+    lessButtonDisabledFallback: {
+      backgroundColor: palette.fill,
+    },
+    rangeButton: {
       minHeight: 44,
+      alignItems: "center",
       justifyContent: "center",
       paddingHorizontal: 14,
       borderRadius: 999,
