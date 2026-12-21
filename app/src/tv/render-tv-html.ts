@@ -1,0 +1,950 @@
+import { mahjongMark } from '../constants/brand.ts';
+import type { TvDisplayPayload } from './types.ts';
+
+export function escapeHtml(text: string): string {
+  return text
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function serializeJsonForScript(value: unknown): string {
+  return JSON.stringify(value)
+    .replaceAll('<', '\\u003c')
+    .replaceAll('>', '\\u003e')
+    .replaceAll('\u2028', '\\u2028')
+    .replaceAll('\u2029', '\\u2029');
+}
+
+const DEFAULT_INITIAL_PAYLOAD: TvDisplayPayload = {
+  version: 1,
+  updatedAtMs: 0,
+  scene: 'idle',
+  theme: 'dark',
+  error: null,
+  session: null,
+  latestHand: null,
+  dice: null,
+  spotify: {
+    status: 'disconnected',
+    isPlaying: false,
+    updatedAtMs: 0,
+    message: '尚未連接 Spotify',
+  },
+  phoneStatus: {
+    timeText: '--:--',
+    dateText: '',
+    timeFormat: '24h',
+    batteryPercent: null,
+    isCharging: false,
+    isLowPowerMode: false,
+    isLowBattery: false,
+    wifiConnected: false,
+    networkType: 'offline',
+  },
+};
+
+const SPOTIFY_SVG =
+  '<svg viewBox="0 0 24 24" class="sp-logo" aria-hidden="true">' +
+  '<circle cx="12" cy="12" r="11" fill="#1db954"/>' +
+  '<path d="M6.8 9.7c3.3-1 7.2-.8 10.2.8" fill="none" stroke="#0b1120" stroke-width="1.8" stroke-linecap="round"/>' +
+  '<path d="M7.6 13.0c2.7-.8 5.9-.6 8.4.7" fill="none" stroke="#0b1120" stroke-width="1.6" stroke-linecap="round"/>' +
+  '<path d="M8.5 16.0c2.1-.6 4.6-.4 6.6.6" fill="none" stroke="#0b1120" stroke-width="1.4" stroke-linecap="round"/>' +
+  '</svg>';
+
+/**
+ * Generates a fully self-contained 16:9 HTML document for the confirmed MJLum TV Layout A v2.
+ * Zero external CDNs, scripts, or fonts are loaded.
+ */
+export function buildTvHtmlDocument(
+  initialPayload: TvDisplayPayload = DEFAULT_INITIAL_PAYLOAD,
+  options: { lanMode?: boolean } = {},
+): string {
+  const lanMode = Boolean(options.lanMode);
+  const initialJson = serializeJsonForScript(initialPayload);
+  const safeTitle = escapeHtml(
+    initialPayload.error?.title ?? '電視畫面已中斷',
+  );
+  const safeSuggestion = escapeHtml(
+    initialPayload.error?.suggestion ??
+      '請檢查手機與電視的連線狀態，或重新開啟麻雀諗以恢復「現時賽果」畫面。',
+  );
+  const initialRulesText = initialPayload.session
+    ? escapeHtml(`${initialPayload.session.rulesName} · ${initialPayload.session.paymentLabel}`)
+    : '';
+  const initialHandsText = initialPayload.session
+    ? escapeHtml(`第 ${initialPayload.session.handCount} 手`)
+    : '';
+  const initialThemeClass = initialPayload.theme === 'light' ? ' theme-light' : '';
+
+  return `<!DOCTYPE html>
+<html lang="zh-Hant-HK">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>麻雀諗 現時賽果</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #0b1120;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+  }
+  .tv-screen {
+    --tv-bg: #0b1120;
+    --tv-board-bg: #10182b;
+    --tv-surface: #16213a;
+    --tv-surface-2: #1e2c4a;
+    --tv-border: rgba(148, 163, 184, 0.18);
+    --tv-border-strong: rgba(148, 163, 184, 0.34);
+    --tv-text: #f8fafc;
+    --tv-muted: #94a3b8;
+    --tv-accent: #2563eb;
+    --tv-dealer-bg: rgba(245, 158, 11, 0.16);
+    --tv-dealer-border: #f59e0b;
+    --tv-dealer-text: #fbbf24;
+    --tv-pos: #4ade80;
+    --tv-neg: #f87171;
+    --tv-pool-bg: rgba(250, 204, 21, 0.14);
+    --tv-pool-text: #fde047;
+    --tv-pill-bg: rgba(148, 163, 184, 0.14);
+    --tv-progress-track: rgba(255, 255, 255, 0.16);
+    --tv-progress-fill: #f8fafc;
+    --tv-spotify-green: #1db954;
+    --tv-overlay-bg: rgba(2, 6, 23, 0.8);
+    --tv-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+
+    width: 100%;
+    height: 100%;
+    background: var(--tv-bg);
+    color: var(--tv-text);
+    padding: 2.0vw 2.4vw;
+    display: flex;
+    flex-direction: column;
+    gap: 1.5vw;
+    position: relative;
+    user-select: none;
+  }
+  .tv-screen.theme-light {
+    --tv-bg: #f1f5f9;
+    --tv-board-bg: #f8fafc;
+    --tv-surface: #ffffff;
+    --tv-surface-2: #f1f5f9;
+    --tv-border: #e2e8f0;
+    --tv-border-strong: #cbd5e1;
+    --tv-text: #0f172a;
+    --tv-muted: #64748b;
+    --tv-accent: #007aff;
+    --tv-dealer-bg: #fef3c7;
+    --tv-dealer-border: #f59e0b;
+    --tv-dealer-text: #b45309;
+    --tv-pos: #166534;
+    --tv-neg: #b42318;
+    --tv-pool-bg: #fef9c3;
+    --tv-pool-text: #854d0e;
+    --tv-pill-bg: #e2e8f0;
+    --tv-progress-track: #cbd5e1;
+    --tv-progress-fill: #0f172a;
+    --tv-spotify-green: #15803d;
+    --tv-overlay-bg: rgba(15, 23, 42, 0.6);
+    --tv-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+  }
+  .tv-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.4vw;
+    padding-bottom: 1.0vw;
+    border-bottom: 1px solid var(--tv-border);
+    flex-shrink: 0;
+  }
+  .top-left { display: flex; align-items: center; gap: 1.0vw; min-width: 0; }
+  .brand-group { display: flex; align-items: center; gap: 0.65vw; }
+  .brand-group svg { width: 2.3vw; height: 2.3vw; flex-shrink: 0; }
+  .brand-title { font-size: 1.9vw; font-weight: 800; letter-spacing: 0.02em; white-space: nowrap; }
+  .session-chip {
+    display: inline-flex; align-items: center; gap: 0.45vw;
+    padding: 0.35vw 0.95vw; border-radius: 999px;
+    background: var(--tv-surface); border: 1px solid var(--tv-border);
+    font-size: 1.3vw; font-weight: 600; color: var(--tv-muted); white-space: nowrap;
+  }
+  .top-right-status {
+    display: flex; align-items: center; gap: 1.0vw;
+    font-size: 1.35vw; font-weight: 600; font-variant-numeric: tabular-nums; flex-shrink: 0;
+  }
+  .status-date { color: var(--tv-muted); font-weight: 500; white-space: nowrap; }
+  .status-time { font-size: 1.75vw; font-weight: 700; white-space: nowrap; }
+  .status-divider { width: 1px; height: 1.5vw; background: var(--tv-border-strong); }
+  .status-net { display: inline-flex; align-items: center; gap: 0.4vw; font-size: 1.2vw; }
+  .net-tag { padding: 0.14vw 0.5vw; border-radius: 0.4vw; background: var(--tv-pill-bg); font-size: 1.05vw; }
+  .wifi-icon { width: 1.6vw; height: 1.6vw; }
+  .ios-battery { display: inline-flex; align-items: center; gap: 0.18vw; }
+  .ios-battery-body {
+    position: relative; min-width: 3.3vw; height: 1.75vw; border-radius: 0.48vw;
+    border: 1.5px solid rgba(148, 163, 184, 0.72); padding: 0.1vw;
+    display: inline-flex; align-items: center; justify-content: center; overflow: hidden;
+    background: rgba(148, 163, 184, 0.16);
+  }
+  .ios-battery-fill { position: absolute; left: 0; top: 0; bottom: 0; background: #e2e8f0; border-radius: 0.28vw; }
+  .theme-light .ios-battery-fill { background: #1e293b; }
+  .ios-battery-text { position: relative; z-index: 2; font-size: 1.02vw; font-weight: 800; color: #0b1120; line-height: 1; }
+  .theme-light .ios-battery-text { color: #ffffff; }
+  .ios-battery-cap { width: 0.24vw; height: 0.72vw; border-radius: 0 0.2vw 0.2vw 0; background: rgba(148, 163, 184, 0.72); }
+  .ios-battery.bat-charging .ios-battery-fill { background: #22c55e; }
+  .ios-battery.bat-charging .ios-battery-text { color: #052e16; }
+  .ios-battery.bat-low .ios-battery-fill { background: #ef4444; }
+  .ios-battery.bat-low .ios-battery-text { color: #ffffff; }
+  .ios-battery.bat-low .ios-battery-body { border-color: rgba(239, 68, 68, 0.85); }
+  .ios-battery.bat-lpm .ios-battery-fill { background: #facc15; }
+  .ios-battery.bat-lpm .ios-battery-text { color: #422006; }
+
+  .tv-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 70fr 30fr; gap: 1.9vw; }
+  .left-pane { display: flex; flex-direction: column; gap: 1.2vw; min-height: 0; }
+  .compass-board {
+    flex: 1; min-height: 0; background: var(--tv-board-bg);
+    border: 1.5px solid var(--tv-border); border-radius: 1.8vw; padding: 1.4vw 2.2vw;
+    display: grid; grid-template-columns: 1fr 1.15fr 1fr; grid-template-rows: 1fr 1.05fr 1fr;
+    grid-template-areas: ". north ." "west center east" ". south .";
+    align-items: center; justify-items: center; gap: 0.6vw 1.2vw;
+  }
+  .seat-north { grid-area: north; }
+  .seat-south { grid-area: south; }
+  .seat-west { grid-area: west; }
+  .seat-east { grid-area: east; }
+  .table-hub { grid-area: center; }
+
+  .seat-card {
+    width: 100%; max-width: 16.5vw; height: 100%; max-height: 14.5vw;
+    background: var(--tv-surface); border: 1.5px solid var(--tv-border); border-radius: 1.5vw;
+    padding: 0.9vw 1.0vw; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 0.3vw; position: relative; box-shadow: var(--tv-shadow); text-align: center;
+  }
+  .seat-card.is-dealer {
+    border: 2px solid var(--tv-dealer-border);
+    background: linear-gradient(180deg, var(--tv-dealer-bg) 0%, var(--tv-surface) 42%);
+  }
+  .seat-dealer-badge {
+    position: absolute; top: 0.6vw; right: 0.7vw; padding: 0.14vw 0.56vw;
+    border-radius: 0.5vw; background: var(--tv-dealer-bg); border: 1px solid var(--tv-dealer-border);
+    color: var(--tv-dealer-text); font-size: 1.02vw; font-weight: 800; line-height: 1.2; white-space: nowrap;
+  }
+  .seat-wind { font-size: 1.2vw; font-weight: 600; color: var(--tv-muted); line-height: 1; }
+  .seat-avatar { width: 3.4vw; height: 3.4vw; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; overflow: hidden; }
+  .seat-avatar svg { width: 100%; height: 100%; }
+  .seat-avatar-fallback {
+    width: 100%; height: 100%; border-radius: 50%; background: var(--tv-surface-2);
+    color: var(--tv-text); display: flex; align-items: center; justify-content: center;
+    font-size: 1.4vw; font-weight: 800;
+  }
+  .seat-name { font-size: 1.55vw; font-weight: 700; line-height: 1.15; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .seat-score { font-size: 2.7vw; font-weight: 800; line-height: 1.05; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .score-pos { color: var(--tv-pos); }
+  .score-neg { color: var(--tv-neg); }
+  .score-zero { color: var(--tv-text); }
+  .seat-delta {
+    position: absolute; bottom: 0.5vw; right: 0.65vw; font-size: 1.02vw; font-weight: 800;
+    font-variant-numeric: tabular-nums; padding: 0.12vw 0.45vw; border-radius: 0.45vw; background: var(--tv-pill-bg);
+  }
+
+  .table-hub { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.7vw; text-align: center; }
+  .hub-wind-title { font-size: 2.0vw; font-weight: 800; letter-spacing: 0.04em; }
+  .wind-pills {
+    display: inline-flex; align-items: center; gap: 0.45vw; padding: 0.35vw 0.55vw;
+    border-radius: 999px; background: var(--tv-surface); border: 1px solid var(--tv-border); box-shadow: var(--tv-shadow);
+  }
+  .wind-pill { width: 2.3vw; height: 2.3vw; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 1.25vw; font-weight: 700; color: var(--tv-muted); }
+  .wind-pill.active-wind { background: var(--tv-accent); color: #ffffff; }
+  .hub-pool-sub {
+    display: inline-flex; align-items: center; gap: 0.4vw; padding: 0.28vw 0.85vw;
+    border-radius: 999px; background: var(--tv-pool-bg); color: var(--tv-pool-text);
+    font-size: 1.25vw; font-weight: 700; font-variant-numeric: tabular-nums;
+  }
+
+  .unseated-strip {
+    background: var(--tv-surface); border: 1px solid var(--tv-border); border-radius: 1.2vw;
+    padding: 0.78vw 1.3vw; display: flex; align-items: center; gap: 1.1vw; flex-shrink: 0;
+  }
+  .unseated-label { font-size: 1.2vw; font-weight: 700; color: var(--tv-muted); white-space: nowrap; padding-right: 0.85vw; border-right: 1px solid var(--tv-border); }
+  .unseated-list { display: flex; align-items: center; gap: 0.9vw; flex-wrap: nowrap; overflow: hidden; flex: 1; }
+  .unseated-pill {
+    display: inline-flex; align-items: center; gap: 0.55vw; padding: 0.35vw 0.9vw 0.35vw 0.5vw;
+    border-radius: 999px; background: var(--tv-surface-2); border: 1px solid var(--tv-border); white-space: nowrap;
+  }
+  .mini-avatar { width: 2.0vw; height: 2.0vw; border-radius: 50%; overflow: hidden; display: inline-flex; align-items: center; justify-content: center; font-size: 0.95vw; font-weight: 800; background: var(--tv-pill-bg); flex-shrink: 0; }
+  .mini-avatar svg { width: 100%; height: 100%; }
+  .unseated-name { font-size: 1.32vw; font-weight: 600; }
+  .unseated-score { font-size: 1.42vw; font-weight: 800; font-variant-numeric: tabular-nums; }
+
+  .left-idle {
+    flex: 1; background: var(--tv-board-bg); border: 1.5px solid var(--tv-border); border-radius: 1.8vw;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 1.3vw; text-align: center; padding: 3vw;
+  }
+  .left-idle svg { width: 6.2vw; height: 6.2vw; }
+  .idle-title { font-size: 3.1vw; font-weight: 800; }
+  .idle-sub { font-size: 1.6vw; color: var(--tv-muted); max-width: 75%; }
+
+  .right-pane { display: flex; flex-direction: column; min-height: 0; }
+  .spotify-card {
+    flex: 1; background: var(--tv-surface); border: 1.5px solid var(--tv-border); border-radius: 1.8vw;
+    padding: 1.55vw; display: flex; flex-direction: column; justify-content: space-between;
+    gap: 1.0vw; min-height: 0; box-shadow: var(--tv-shadow);
+  }
+  .spotify-card.is-empty { background: transparent; border-color: transparent; box-shadow: none; }
+  .spotify-header { display: flex; align-items: center; justify-content: space-between; }
+  .spotify-brand { display: inline-flex; align-items: center; gap: 0.5vw; font-size: 1.28vw; font-weight: 700; color: var(--tv-muted); }
+  .sp-logo { width: 1.65vw; height: 1.65vw; flex-shrink: 0; }
+  .waveform { display: inline-flex; align-items: flex-end; gap: 0.24vw; height: 1.3vw; }
+  .waveform span { width: 0.25vw; border-radius: 99px; background: var(--tv-spotify-green); }
+  .waveform.paused span { height: 0.26vw !important; background: var(--tv-muted); opacity: 0.5; }
+  .album-art-frame {
+    width: 100%; aspect-ratio: 1 / 1; max-height: 21.5vw; border-radius: 1.1vw;
+    overflow: hidden; margin: 0 auto; border: 1px solid var(--tv-border); background: var(--tv-surface-2);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .album-art-frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .track-meta { display: flex; flex-direction: column; gap: 0.22vw; min-width: 0; }
+  .track-title { font-size: 1.9vw; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .track-artist { font-size: 1.38vw; color: var(--tv-muted); font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .progress-wrap { display: flex; flex-direction: column; gap: 0.42vw; }
+  .progress-bar { width: 100%; height: 0.52vw; border-radius: 99px; background: var(--tv-progress-track); overflow: hidden; }
+  .progress-fill { height: 100%; width: 0%; border-radius: 99px; background: var(--tv-progress-fill); }
+  .progress-times { display: flex; justify-content: space-between; font-size: 1.1vw; color: var(--tv-muted); font-variant-numeric: tabular-nums; }
+  .spotify-state-icon { display: flex; align-items: center; justify-content: center; }
+  .state-glyph {
+    width: 3.2vw; height: 3.2vw; border-radius: 50%; background: var(--tv-surface-2);
+    border: 1px solid var(--tv-border); display: inline-flex; align-items: center; justify-content: center; color: var(--tv-text);
+  }
+  .state-glyph svg { width: 1.65vw; height: 1.65vw; }
+  .spotify-msg-box {
+    flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; gap: 0.9vw; padding: 1.0vw;
+  }
+  .spotify-msg-box .sp-logo { width: 3.0vw; height: 3.0vw; }
+  .spotify-msg-title { font-size: 1.65vw; font-weight: 700; }
+  .spotify-msg-sub { font-size: 1.2vw; color: var(--tv-muted); line-height: 1.45; }
+  .spinner {
+    width: 2.8vw; height: 2.8vw; border-radius: 50%;
+    border: 0.35vw solid var(--tv-border-strong); border-top-color: var(--tv-spotify-green);
+    animation: spin 0.9s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .hand-toast {
+    position: absolute; left: 2.4vw; right: 2.4vw; bottom: 2.2vw;
+    background: rgba(15, 23, 42, 0.94); border: 1.5px solid #38bdf8; color: #f8fafc;
+    border-radius: 1.2vw; padding: 1.15vw 1.8vw; display: flex; align-items: center;
+    justify-content: space-between; gap: 1.4vw; box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45); z-index: 10;
+  }
+  .hand-toast-left { display: flex; align-items: center; gap: 1.1vw; min-width: 0; }
+  .hand-tag { padding: 0.3vw 0.8vw; border-radius: 0.55vw; background: #0284c7; color: #fff; font-size: 1.25vw; font-weight: 800; white-space: nowrap; }
+  .hand-summary { font-size: 1.7vw; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .dice-overlay {
+    position: absolute; inset: 0; background: var(--tv-overlay-bg);
+    display: flex; align-items: center; justify-content: center; z-index: 20;
+  }
+  .dice-modal {
+    background: var(--tv-surface); border: 2px solid var(--tv-border-strong); border-radius: 2.0vw;
+    padding: 2.6vw 3.8vw; display: flex; flex-direction: column; align-items: center; gap: 1.6vw;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5); max-width: 82%;
+  }
+  .dice-label { font-size: 1.65vw; font-weight: 700; color: var(--tv-muted); letter-spacing: 0.08em; }
+  .dice-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 1.4vw; }
+  .die {
+    width: 6.2vw; height: 6.2vw; border-radius: 1.2vw; background: #ffffff; border: 2px solid #cbd5e1;
+    display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr);
+    padding: 0.85vw; gap: 0.38vw; box-shadow: inset 0 -0.28vw 0 rgba(15, 23, 42, 0.12);
+  }
+  .die.rolling { animation: tumble 0.28s linear infinite alternate; }
+  @keyframes tumble { from { transform: rotate(-10deg) translateY(-0.3vw); } to { transform: rotate(10deg) translateY(0.2vw); } }
+  .pip { border-radius: 50%; background: #0f172a; width: 100%; height: 100%; }
+  .pip.red { background: #dc2626; }
+  .pip.off { background: transparent; }
+  .dice-result { display: flex; align-items: baseline; gap: 1.2vw; }
+  .dice-total { font-size: 4.2vw; font-weight: 900; font-variant-numeric: tabular-nums; }
+  .dice-seat {
+    font-size: 2.3vw; font-weight: 800; padding: 0.35vw 1.3vw; border-radius: 999px;
+    background: var(--tv-dealer-bg); border: 1.5px solid var(--tv-dealer-border); color: var(--tv-dealer-text);
+  }
+
+  .black-error-scene {
+    position: absolute; inset: 0; background: #000000; color: #f8fafc;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; gap: 1.3vw; padding: 4vw; z-index: 30;
+  }
+  .black-error-scene svg { width: 4.5vw; height: 4.5vw; }
+  .err-title { font-size: 2.9vw; font-weight: 800; }
+  .err-suggest { font-size: 1.65vw; color: #94a3b8; max-width: 72%; line-height: 1.55; }
+
+  .pin-overlay {
+    position: absolute; inset: 0; background: #0b1120; color: #f8fafc;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 1.5vw; padding: 4vw; z-index: 40; text-align: center;
+  }
+  .pin-overlay svg { width: 5vw; height: 5vw; }
+  .pin-title { font-size: 2.6vw; font-weight: 800; }
+  .pin-sub { font-size: 1.5vw; color: #94a3b8; }
+  .pin-form { display: flex; align-items: center; gap: 1.0vw; }
+  .pin-input {
+    width: 14vw; padding: 0.8vw 1.2vw; font-size: 2.4vw; font-weight: 800; letter-spacing: 0.35em;
+    text-align: center; border-radius: 1vw; border: 2px solid #334155; background: #16213a; color: #f8fafc;
+  }
+  .pin-btn {
+    padding: 0.95vw 2.0vw; font-size: 1.6vw; font-weight: 800; border-radius: 1vw;
+    border: none; background: #2563eb; color: #ffffff; cursor: pointer;
+  }
+  .pin-error { font-size: 1.4vw; color: #f87171; min-height: 2vw; }
+
+  .hidden { display: none !important; }
+  .invisible-seat { visibility: hidden; pointer-events: none; }
+</style>
+</head>
+<body>
+  <div class="tv-screen${initialThemeClass}" id="tvScreen">
+    <div class="tv-topbar">
+      <div class="top-left">
+        <div class="brand-group">${mahjongMark}<span class="brand-title">麻雀諗</span></div>
+        <span class="session-chip hidden" id="chipRules">${initialRulesText}</span>
+        <span class="session-chip hidden" id="chipHands">${initialHandsText}</span>
+      </div>
+      <div class="top-right-status">
+        <span class="status-date" id="stDate"></span>
+        <span class="status-time" id="stTime">--:--</span>
+        <span class="status-divider"></span>
+        <span class="status-net">
+          <span class="net-tag" id="stNetTag">離線</span>
+          <svg class="wifi-icon" id="stWifiIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
+            <path d="M8.53 16.11a6 6 0 0 1 6.95 0"/>
+            <circle cx="12" cy="19.5" r="1" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="ios-battery" id="iosBattery">
+          <span class="ios-battery-body">
+            <span class="ios-battery-fill" id="batFill" style="width:0%;"></span>
+            <span class="ios-battery-text" id="batText">--</span>
+          </span>
+          <span class="ios-battery-cap"></span>
+        </span>
+      </div>
+    </div>
+
+    <div class="tv-main">
+      <div class="left-pane" id="leftActive">
+        <div class="compass-board">
+          <div class="seat-card seat-north" id="seat-north"></div>
+          <div class="seat-card seat-west" id="seat-west"></div>
+          <div class="table-hub" id="tableHub">
+            <div class="hub-wind-title" id="hubWindTitle"></div>
+            <div class="wind-pills" id="hubWindPills"></div>
+            <div class="hub-pool-sub hidden" id="hubPool"></div>
+          </div>
+          <div class="seat-card seat-east" id="seat-east"></div>
+          <div class="seat-card seat-south" id="seat-south"></div>
+        </div>
+        <div class="unseated-strip hidden" id="unseated-strip">
+          <span class="unseated-label" id="unseatedLabel">未入座玩家</span>
+          <div class="unseated-list" id="unseatedList"></div>
+        </div>
+      </div>
+
+      <div class="left-idle hidden" id="left-idle">
+        ${mahjongMark}
+        <div class="idle-title">等待開局</div>
+        <div class="idle-sub">請在手機開始新牌局，電視將自動顯示「現時賽果」</div>
+      </div>
+
+      <div class="right-pane">
+        <div class="spotify-card" id="spotify-card">
+          <div id="spTrackView" class="hidden" style="display:flex;flex-direction:column;justify-content:space-between;flex:1;gap:0.9vw;">
+            <div class="spotify-header">
+              <span class="spotify-brand">${SPOTIFY_SVG}<span>Spotify</span></span>
+              <div class="waveform" id="spWave">
+                <span style="height:45%"></span>
+                <span style="height:95%"></span>
+                <span style="height:65%"></span>
+                <span style="height:85%"></span>
+                <span style="height:40%"></span>
+              </div>
+            </div>
+            <div class="album-art-frame"><img id="spArtImg" alt="" class="hidden" /></div>
+            <div class="track-meta">
+              <div class="track-title" id="spTitle"></div>
+              <div class="track-artist" id="spArtist"></div>
+            </div>
+            <div class="progress-wrap">
+              <div class="progress-bar"><div class="progress-fill" id="spProgressFill"></div></div>
+              <div class="progress-times"><span id="spElapsed">0:00</span><span id="spRemain">-0:00</span></div>
+            </div>
+            <div class="spotify-state-icon">
+              <span class="state-glyph" aria-hidden="true">
+                <svg id="glyphPause" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4.2" height="16" rx="1.2"/><rect x="13.8" y="4" width="4.2" height="16" rx="1.2"/></svg>
+                <svg id="glyphPlay" class="hidden" viewBox="0 0 24 24" fill="currentColor" style="margin-left:0.18vw;"><path d="M7 4.8v14.4c0 .8.9 1.3 1.6.9l11.2-7.2c.6-.4.6-1.4 0-1.8L8.6 3.9C7.9 3.5 7 4 7 4.8z"/></svg>
+              </span>
+            </div>
+          </div>
+          <div class="spotify-msg-box hidden" id="spMsgView">
+            ${SPOTIFY_SVG}
+            <div class="spinner hidden" id="spSpinner"></div>
+            <div class="spotify-msg-title" id="spMsgTitle"></div>
+            <div class="spotify-msg-sub" id="spMsgSub"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="hand-toast hidden" id="hand-toast">
+      <div class="hand-toast-left">
+        <span class="hand-tag">最新一手</span>
+        <span class="hand-summary" id="handSummary"></span>
+      </div>
+    </div>
+
+    <div class="dice-overlay hidden" id="dice-overlay">
+      <div class="dice-modal">
+        <div class="dice-label" id="diceLabel">擲骰結果</div>
+        <div class="dice-row" id="diceRow"></div>
+        <div class="dice-result hidden" id="diceResult">
+          <span class="dice-total" id="diceTotal"></span>
+          <span class="dice-seat" id="diceSeat"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="black-error-scene hidden" id="black-error-scene">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="2" y="4" width="20" height="14" rx="2"/>
+        <path d="M8 21h8"/>
+        <path d="M12 18v3"/>
+        <path d="M9.5 8.5l5 5M14.5 8.5l-5 5" stroke="#f87171"/>
+      </svg>
+      <div class="err-title" id="errTitle">${safeTitle}</div>
+      <div class="err-suggest" id="errSuggest">${safeSuggestion}</div>
+    </div>
+
+    <div class="pin-overlay${lanMode ? '' : ' hidden'}" id="pin-overlay">
+      ${mahjongMark}
+      <div class="pin-title">麻雀諗 電視瀏覽器連線</div>
+      <div class="pin-sub">請輸入手機顯示的 4 位數驗證碼</div>
+      <form class="pin-form" id="pinForm">
+        <input class="pin-input" id="pinInput" type="text" inputmode="numeric" maxlength="4" pattern="[0-9]{4}" placeholder="0000" autocomplete="off" />
+        <button class="pin-btn" type="submit">連線</button>
+      </form>
+      <div class="pin-error" id="pinError"></div>
+    </div>
+  </div>
+
+<script>
+(function() {
+  var LAN_MODE = ${lanMode ? 'true' : 'false'};
+  var currentPayload = ${initialJson};
+  var lanToken = null;
+  var ws = null;
+  var pollTimer = null;
+  var reconnectTimer = null;
+
+  var PIP_MAPS = [
+    [],
+    [[0,0,0],[0,1,0],[0,0,0]],
+    [[1,0,0],[0,0,0],[0,0,1]],
+    [[1,0,0],[0,1,0],[0,0,1]],
+    [[1,0,1],[0,0,0],[1,0,1]],
+    [[1,0,1],[0,1,0],[1,0,1]],
+    [[1,0,1],[1,0,1],[1,0,1]]
+  ];
+
+  function esc(v) {
+    return String(v == null ? '' : v)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function fmtMs(ms) {
+    var total = Math.max(0, Math.floor(ms / 1000));
+    var m = Math.floor(total / 60);
+    var s = total % 60;
+    return m + ':' + (s < 10 ? '0' : '') + s;
+  }
+
+  function scoreClass(sign) {
+    if (sign === 'pos') return 'score-pos';
+    if (sign === 'neg') return 'score-neg';
+    return 'score-zero';
+  }
+
+  function renderSeat(elId, seat) {
+    var el = document.getElementById(elId);
+    if (!el) return;
+    if (!seat) {
+      el.classList.add('invisible-seat');
+      el.classList.remove('is-dealer');
+      el.innerHTML = '';
+      return;
+    }
+    el.classList.remove('invisible-seat');
+    el.classList.toggle('is-dealer', Boolean(seat.isDealer));
+    var badgeHtml = seat.isDealer && seat.dealerBadge
+      ? '<span class="seat-dealer-badge">' + esc(seat.dealerBadge) + '</span>'
+      : '';
+    var avatarHtml = seat.avatarSvg
+      ? seat.avatarSvg
+      : '<div class="seat-avatar-fallback">' + esc((seat.avatar || '?').slice(0, 1)) + '</div>';
+    var deltaHtml = seat.deltaText
+      ? '<span class="seat-delta ' + scoreClass(seat.deltaSign) + '">' + esc(seat.deltaText) + '</span>'
+      : '';
+    el.innerHTML =
+      badgeHtml +
+      '<div class="seat-wind">' + esc(seat.windLabel) + '</div>' +
+      '<div class="seat-avatar">' + avatarHtml + '</div>' +
+      '<div class="seat-name">' + esc(seat.name) + '</div>' +
+      '<div class="seat-score ' + scoreClass(seat.balanceSign) + '">' + esc(seat.balanceText) + '</div>' +
+      deltaHtml;
+  }
+
+  function updateSpotifyProgress() {
+    var sp = currentPayload && currentPayload.spotify;
+    if (!sp || (sp.status !== 'playing' && sp.status !== 'paused')) return;
+    var dur = Math.max(0, sp.durationMs || 0);
+    var base = Math.max(0, sp.progressMs || 0);
+    var delta = sp.isPlaying ? Math.max(0, Date.now() - (sp.updatedAtMs || Date.now())) : 0;
+    var elapsed = dur > 0 ? Math.min(dur, base + delta) : base + delta;
+    var rem = dur > 0 ? Math.max(0, dur - elapsed) : 0;
+    var pct = dur > 0 ? Math.min(100, Math.max(0, (elapsed / dur) * 100)) : 0;
+    var fill = document.getElementById('spProgressFill');
+    var eEl = document.getElementById('spElapsed');
+    var rEl = document.getElementById('spRemain');
+    if (fill) fill.style.width = pct.toFixed(1) + '%';
+    if (eEl) eEl.textContent = fmtMs(elapsed);
+    if (rEl) rEl.textContent = dur > 0 ? '-' + fmtMs(rem) : '';
+  }
+
+  function render(payload) {
+    if (!payload || typeof payload !== 'object') return;
+    currentPayload = payload;
+    var screen = document.getElementById('tvScreen');
+    screen.classList.toggle('theme-light', payload.theme === 'light');
+
+    // Top-right 7 phone status items
+    var ps = payload.phoneStatus || {};
+    document.getElementById('stDate').textContent = ps.dateText || '';
+    document.getElementById('stTime').textContent = ps.timeText || '--:--';
+    var netTag = ps.networkType === 'wifi' ? 'Wi-Fi' : ps.networkType === 'cellular' ? '流動數據' : '離線';
+    document.getElementById('stNetTag').textContent = netTag;
+    var wifiIcon = document.getElementById('stWifiIcon');
+    wifiIcon.style.opacity = ps.wifiConnected ? '1' : '0.28';
+
+    var batWrap = document.getElementById('iosBattery');
+    var batFill = document.getElementById('batFill');
+    var batText = document.getElementById('batText');
+    batWrap.className = 'ios-battery';
+    if (ps.isLowPowerMode) batWrap.classList.add('bat-lpm');
+    else if (ps.isCharging) batWrap.classList.add('bat-charging');
+    else if (ps.isLowBattery) batWrap.classList.add('bat-low');
+    var pct = typeof ps.batteryPercent === 'number' ? Math.max(0, Math.min(100, ps.batteryPercent)) : null;
+    batFill.style.width = (pct == null ? 0 : pct) + '%';
+    batText.textContent = pct == null ? '--' : (ps.isCharging ? pct + '⚡' : String(pct));
+
+    // Error scene
+    var errEl = document.getElementById('black-error-scene');
+    if (payload.scene === 'error' && payload.error) {
+      document.getElementById('errTitle').textContent = payload.error.title || '電視畫面已中斷';
+      document.getElementById('errSuggest').textContent = payload.error.suggestion || '';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    errEl.classList.add('hidden');
+
+    // Idle vs Active left 70%
+    var isIdle = payload.scene !== 'active' || !payload.session;
+    document.getElementById('leftActive').classList.toggle('hidden', isIdle);
+    document.getElementById('left-idle').classList.toggle('hidden', !isIdle);
+    var chipRules = document.getElementById('chipRules');
+    var chipHands = document.getElementById('chipHands');
+    if (isIdle) {
+      chipRules.classList.add('hidden');
+      chipHands.classList.add('hidden');
+    } else {
+      var s = payload.session;
+      chipRules.textContent = s.rulesName + ' · ' + s.paymentLabel;
+      chipHands.textContent = '第 ' + s.handCount + ' 手';
+      chipRules.classList.remove('hidden');
+      chipHands.classList.remove('hidden');
+
+      var byWind = {};
+      (s.seats || []).forEach(function(item) { byWind[item.wind] = item; });
+      renderSeat('seat-east', byWind.east || null);
+      renderSeat('seat-south', byWind.south || null);
+      renderSeat('seat-west', byWind.west || null);
+      renderSeat('seat-north', s.playerFormat === 'three' ? null : (byWind.north || null));
+
+      var windTitle = document.getElementById('hubWindTitle');
+      var windPills = document.getElementById('hubWindPills');
+      if (s.trackDealer) {
+        windTitle.textContent = s.windText || '';
+        windTitle.classList.remove('hidden');
+        var winds = [['east','東'],['south','南'],['west','西'],['north','北']];
+        windPills.innerHTML = winds.map(function(pair) {
+          var cls = pair[0] === s.seatWind ? 'wind-pill active-wind' : 'wind-pill';
+          return '<span class="' + cls + '">' + pair[1] + '</span>';
+        }).join('');
+        windPills.classList.remove('hidden');
+      } else {
+        windTitle.classList.add('hidden');
+        windPills.classList.add('hidden');
+      }
+
+      var poolEl = document.getElementById('hubPool');
+      if (s.jackpotEnabled) {
+        poolEl.textContent = '彩池 ' + s.poolText;
+        poolEl.classList.remove('hidden');
+      } else {
+        poolEl.classList.add('hidden');
+      }
+
+      var unseated = s.unseated || [];
+      var strip = document.getElementById('unseated-strip');
+      if (unseated.length > 0) {
+        strip.classList.remove('hidden');
+        document.getElementById('unseatedLabel').textContent = '未入座玩家 (' + unseated.length + ')';
+        document.getElementById('unseatedList').innerHTML = unseated.map(function(p) {
+          var av = p.avatarSvg ? p.avatarSvg : esc((p.avatar || '?').slice(0, 1));
+          return '<div class="unseated-pill"><span class="mini-avatar">' + av + '</span>' +
+            '<span class="unseated-name">' + esc(p.name) + '</span>' +
+            '<span class="unseated-score ' + scoreClass(p.balanceSign) + '">' + esc(p.balanceText) + '</span></div>';
+        }).join('');
+      } else {
+        strip.classList.add('hidden');
+      }
+    }
+
+    // Spotify right 30%
+    var sp = payload.spotify || { status: 'disconnected' };
+    var spCard = document.getElementById('spotify-card');
+    var spTrack = document.getElementById('spTrackView');
+    var spMsg = document.getElementById('spMsgView');
+    var spSpinner = document.getElementById('spSpinner');
+    spCard.classList.remove('is-empty');
+    spTrack.classList.add('hidden');
+    spMsg.classList.add('hidden');
+    spSpinner.classList.add('hidden');
+
+    if (sp.status === 'playing' || sp.status === 'paused') {
+      spTrack.classList.remove('hidden');
+      var isPaused = sp.status === 'paused';
+      document.getElementById('spWave').classList.toggle('paused', isPaused);
+      document.getElementById('glyphPause').classList.toggle('hidden', isPaused);
+      document.getElementById('glyphPlay').classList.toggle('hidden', !isPaused);
+      document.getElementById('spTitle').textContent = sp.title || '';
+      document.getElementById('spArtist').textContent = sp.artist || '';
+      var artImg = document.getElementById('spArtImg');
+      var artSrc = '';
+      if (LAN_MODE) {
+        artSrc = sp.albumArtDataUri || (sp.albumArtUrl && lanToken ? '/api/artwork?token=' + encodeURIComponent(lanToken) + '&v=' + (sp.updatedAtMs || 0) : '');
+      } else {
+        artSrc = sp.albumArtDataUri || sp.albumArtUrl || '';
+      }
+      if (artSrc) {
+        artImg.src = artSrc;
+        artImg.classList.remove('hidden');
+      } else {
+        artImg.classList.add('hidden');
+      }
+      updateSpotifyProgress();
+    } else if (sp.status === 'empty') {
+      spCard.classList.add('is-empty');
+    } else if (sp.status === 'offline_loading') {
+      spMsg.classList.remove('hidden');
+      spSpinner.classList.remove('hidden');
+      document.getElementById('spMsgTitle').textContent = sp.message || '正在讀取歌曲資訊…';
+      document.getElementById('spMsgSub').textContent = '';
+    } else {
+      spMsg.classList.remove('hidden');
+      document.getElementById('spMsgTitle').textContent = sp.message || (sp.status === 'expired' ? 'Spotify 連線已過期' : '尚未連接 Spotify');
+      document.getElementById('spMsgSub').textContent = sp.suggestion || (sp.status === 'expired' ? '請在手機應用程式內重新連接 Spotify' : '可在手機「電視投放」登入 Spotify 以顯示現正播放資訊');
+    }
+
+    // Latest hand toast
+    var handEl = document.getElementById('hand-toast');
+    if (payload.latestHand && payload.latestHand.summary && !isIdle) {
+      document.getElementById('handSummary').textContent = payload.latestHand.summary;
+      handEl.classList.remove('hidden');
+    } else {
+      handEl.classList.add('hidden');
+    }
+
+    // Dice overlay
+    var diceEl = document.getElementById('dice-overlay');
+    if (payload.dice && !isIdle) {
+      var d = payload.dice;
+      document.getElementById('diceLabel').textContent = d.rolling ? '擲骰中…' : '擲骰結果';
+      var faces = Array.isArray(d.faces) ? d.faces : [];
+      document.getElementById('diceRow').innerHTML = faces.map(function(f) {
+        var grid = PIP_MAPS[f] || PIP_MAPS[1];
+        var isRed = (f === 1 || f === 4);
+        var cls = d.rolling ? 'die rolling' : 'die';
+        var pips = '';
+        for (var r = 0; r < 3; r++) {
+          for (var c = 0; c < 3; c++) {
+            pips += grid[r][c] ? '<span class="pip' + (isRed ? ' red' : '') + '"></span>' : '<span class="pip off"></span>';
+          }
+        }
+        return '<div class="' + cls + '">' + pips + '</div>';
+      }).join('');
+      var resEl = document.getElementById('diceResult');
+      if (!d.rolling && d.total != null) {
+        document.getElementById('diceTotal').textContent = String(d.total);
+        document.getElementById('diceSeat').textContent = d.seat || '';
+        resEl.classList.remove('hidden');
+      } else {
+        resEl.classList.add('hidden');
+      }
+      diceEl.classList.remove('hidden');
+    } else {
+      diceEl.classList.add('hidden');
+    }
+  }
+
+  window.__mjlumUpdate = render;
+  render(currentPayload);
+  setInterval(updateSpotifyProgress, 500);
+
+  if (LAN_MODE) {
+    var pinOverlay = document.getElementById('pin-overlay');
+    var pinForm = document.getElementById('pinForm');
+    var pinInput = document.getElementById('pinInput');
+    var pinError = document.getElementById('pinError');
+
+    function showPinScreen(msg) {
+      pinOverlay.classList.remove('hidden');
+      pinError.textContent = msg || '';
+    }
+
+    function showLanError(title, suggestion) {
+      document.getElementById('errTitle').textContent = title;
+      document.getElementById('errSuggest').textContent = suggestion;
+      document.getElementById('black-error-scene').classList.remove('hidden');
+    }
+
+    function startPolling() {
+      if (pollTimer) clearInterval(pollTimer);
+      pollTimer = setInterval(function() {
+        if (!lanToken) return;
+        fetch('/api/state?token=' + encodeURIComponent(lanToken))
+          .then(function(r) {
+            if (r.status === 401) {
+              sessionStorage.removeItem('mjlum_lan_token');
+              lanToken = null;
+              clearInterval(pollTimer);
+              showPinScreen('已斷線超過 30 分鐘，請重新輸入驗證碼。');
+              return null;
+            }
+            return r.ok ? r.json() : null;
+          })
+          .then(function(data) {
+            if (data) render(data);
+          })
+          .catch(function() {
+            showLanError('電視連線已中斷', '請檢查手機與電視是否連接同一 Wi-Fi 網絡；如斷線少於 30 分鐘，網絡恢復後將自動重新連線。');
+          });
+      }, 2000);
+    }
+
+    function connectWs() {
+      if (!lanToken) return;
+      if (ws) { try { ws.close(); } catch (e) {} }
+      var proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      try {
+        ws = new WebSocket(proto + '//' + location.host + '/ws?token=' + encodeURIComponent(lanToken));
+        ws.onopen = function() {
+          pinOverlay.classList.add('hidden');
+          document.getElementById('black-error-scene').classList.add('hidden');
+        };
+        ws.onmessage = function(ev) {
+          try { render(JSON.parse(ev.data)); } catch (e) {}
+        };
+        ws.onclose = function() {
+          if (!lanToken) return;
+          showLanError('電視連線已中斷', '請檢查手機與電視是否連接同一 Wi-Fi 網絡；如斷線少於 30 分鐘，網絡恢復後將自動重新連線。');
+          if (reconnectTimer) clearTimeout(reconnectTimer);
+          reconnectTimer = setTimeout(function() { attemptTokenReconnect(); }, 3000);
+        };
+      } catch (e) {
+        startPolling();
+      }
+    }
+
+    function attemptTokenReconnect() {
+      var saved = sessionStorage.getItem('mjlum_lan_token');
+      if (!saved) { showPinScreen(''); return; }
+      fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: saved })
+      })
+        .then(function(r) { return r.json().then(function(j) { return { status: r.status, body: j }; }); })
+        .then(function(res) {
+          if (res.status === 200 && res.body.token) {
+            lanToken = res.body.token;
+            sessionStorage.setItem('mjlum_lan_token', lanToken);
+            connectWs();
+          } else {
+            sessionStorage.removeItem('mjlum_lan_token');
+            lanToken = null;
+            showPinScreen(res.body.message || '請重新輸入 4 位數驗證碼。');
+          }
+        })
+        .catch(function() {
+          if (reconnectTimer) clearTimeout(reconnectTimer);
+          reconnectTimer = setTimeout(attemptTokenReconnect, 3000);
+        });
+    }
+
+    pinForm.addEventListener('submit', function(ev) {
+      ev.preventDefault();
+      var code = (pinInput.value || '').trim();
+      if (!/^\\d{4}$/.test(code)) {
+        pinError.textContent = '請輸入 4 位數字驗證碼。';
+        return;
+      }
+      pinError.textContent = '';
+      fetch('/api/auth', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pin: code })
+      })
+        .then(function(r) { return r.json().then(function(j) { return { status: r.status, body: j }; }); })
+        .then(function(res) {
+          if (res.status === 200 && res.body.token) {
+            lanToken = res.body.token;
+            sessionStorage.setItem('mjlum_lan_token', lanToken);
+            pinOverlay.classList.add('hidden');
+            connectWs();
+            startPolling();
+          } else {
+            pinError.textContent = res.body.message || '驗證碼不正確，請再試一次。';
+          }
+        })
+        .catch(function() {
+          pinError.textContent = '無法連接手機，請檢查 Wi-Fi 連線。';
+        });
+    });
+
+    if (sessionStorage.getItem('mjlum_lan_token')) {
+      attemptTokenReconnect();
+    }
+  }
+})();
+</script>
+</body>
+</html>`;
+}

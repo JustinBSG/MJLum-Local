@@ -28,6 +28,7 @@ import {
   sendTvDisconnectedNotification,
 } from './notifications.ts';
 import { canStartLanServer } from './phone-status-logic.ts';
+import { buildTvHtmlDocument } from './render-tv-html.ts';
 import { useTvSettingsRepository } from './settings-repository.ts';
 import {
   DEFAULT_TV_SETTINGS,
@@ -68,8 +69,10 @@ export function registerTvHtmlBuilder(builder: TvTemplateBuilder): void {
   registeredTemplateBuilder = builder;
 }
 
-function buildFallbackHtml(): string {
-  return '<!DOCTYPE html><html lang="zh-Hant-HK"><head><meta charset="UTF-8"/></head><body style="margin:0;background:#0b1120;color:#f8fafc;font-family:sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;"><h1>等待開局</h1></body></html>';
+function buildDefaultHtml(payload: TvDisplayPayload, options: { lanMode: boolean }): string {
+  return registeredTemplateBuilder
+    ? registeredTemplateBuilder(payload, options)
+    : buildTvHtmlDocument(payload, options);
 }
 
 export type TvDisplayContextValue = {
@@ -234,9 +237,7 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
     if (!mod) return;
     if (!templateLoadedRef.current) {
       templateLoadedRef.current = true;
-      const html = registeredTemplateBuilder
-        ? registeredTemplateBuilder(payload, { lanMode: false })
-        : buildFallbackHtml();
+      const html = buildDefaultHtml(payload, { lanMode: false });
       void mod.setHtmlTemplate(html).catch(() => {});
     }
     void mod.updatePayload(JSON.stringify(payload)).catch(() => {});
@@ -255,9 +256,7 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
       setConnectionMode(ev.connected ? ev.mode : 'idle');
       if (ev.connected) {
         setErrorOverlay(null);
-        const html = registeredTemplateBuilder
-          ? registeredTemplateBuilder(payloadRef.current, { lanMode: false })
-          : buildFallbackHtml();
+        const html = buildDefaultHtml(payloadRef.current, { lanMode: false });
         void mod.setHtmlTemplate(html).catch(() => {});
         void mod.updatePayload(JSON.stringify(payloadRef.current)).catch(() => {});
         void requestTvNotificationPermission();
@@ -403,9 +402,7 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
     }
     await requestTvNotificationPermission();
     setLanError(null);
-    const html = registeredTemplateBuilder
-      ? registeredTemplateBuilder(payloadRef.current, { lanMode: true })
-      : buildFallbackHtml();
+    const html = buildDefaultHtml(payloadRef.current, { lanMode: true });
     const res = await mod.startLanServer(
       DEFAULT_LAN_PORT,
       html,

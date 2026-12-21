@@ -45,7 +45,7 @@
     "ios": "expo run:ios",
     "web": "expo start --web",
     "lint": "expo lint",
-    "test": "node --experimental-strip-types --test src/score/score.test.ts src/rules/setup.test.ts src/rules/repository.test.ts src/constants/player-logos.test.ts src/session/session.test.ts src/session/repository.test.ts src/session/hand.test.ts src/session/settlement.test.ts src/session/statistics.test.ts src/session/dice.test.ts src/session/fan-help.test.ts src/session/share-cards.test.ts src/session/ledger-view.test.ts src/tv/lan-session.test.ts src/tv/snapshot.test.ts src/tv/spotify-logic.test.ts src/tv/phone-status-logic.test.ts",
+    "test": "node --experimental-strip-types --test src/score/score.test.ts src/rules/setup.test.ts src/rules/repository.test.ts src/constants/player-logos.test.ts src/session/session.test.ts src/session/repository.test.ts src/session/hand.test.ts src/session/settlement.test.ts src/session/statistics.test.ts src/session/dice.test.ts src/session/fan-help.test.ts src/session/share-cards.test.ts src/session/ledger-view.test.ts src/tv/lan-session.test.ts src/tv/snapshot.test.ts src/tv/spotify-logic.test.ts src/tv/phone-status-logic.test.ts src/tv/render-tv-html.test.ts",
     "generate:brand": "node --experimental-strip-types scripts/generate-brand-assets.mjs"
   },
   "private": true

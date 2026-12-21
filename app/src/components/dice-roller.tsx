@@ -9,6 +9,7 @@ import {
   rollDice,
   type DiceRoll,
 } from "@/session/dice";
+import type { TvDiceOverlay } from "@/tv/types";
 import { useReduceMotion } from "./glass-surface";
 import { Action, palette } from "./table-ui";
 import { ThemedText } from "./themed-text";
@@ -48,7 +49,13 @@ const PIPS = [
   ],
 ];
 
-export function DiceRoller({ onClose }: { onClose: () => void }) {
+export function DiceRoller({
+  onClose,
+  onRollEvent,
+}: {
+  onClose: () => void;
+  onRollEvent?: (event: TvDiceOverlay | null) => void;
+}) {
   const [count, setCount] = useState(MIN_DICE);
   const [faces, setFaces] = useState<number[]>([1]);
   const [result, setResult] = useState<DiceRoll | null>(null);
@@ -63,8 +70,9 @@ export function DiceRoller({ onClose }: { onClose: () => void }) {
     () => () => {
       if (timer.current !== null) clearInterval(timer.current);
       animation.current?.stop();
+      onRollEvent?.(null);
     },
-    [],
+    [onRollEvent],
   );
 
   function changeCount(next: number) {
@@ -82,17 +90,43 @@ export function DiceRoller({ onClose }: { onClose: () => void }) {
     if (reduceMotion) {
       setFaces(final.faces);
       setResult(final);
+      onRollEvent?.({
+        rolling: false,
+        count: final.count,
+        faces: final.faces,
+        total: final.total,
+        seat: final.seat,
+        updatedAtMs: Date.now(),
+      });
       return;
     }
     locked.current = true;
     setRolling(true);
     setResult(null);
+    onRollEvent?.({
+      rolling: true,
+      count,
+      faces: Array.from({ length: count }, (_, i) => 1 + (i % 6)),
+      total: null,
+      seat: null,
+      updatedAtMs: Date.now(),
+    });
     let frame = 0;
     timer.current = setInterval(() => {
       frame += 1;
-      setFaces(
-        Array.from({ length: count }, (_, i) => 1 + ((frame + i * 2) % 6)),
+      const nextFaces = Array.from(
+        { length: count },
+        (_, i) => 1 + ((frame + i * 2) % 6),
       );
+      setFaces(nextFaces);
+      onRollEvent?.({
+        rolling: true,
+        count,
+        faces: nextFaces,
+        total: null,
+        seat: null,
+        updatedAtMs: Date.now(),
+      });
     }, 70);
     motion.setValue(0);
     animation.current = Animated.timing(motion, {
@@ -109,6 +143,14 @@ export function DiceRoller({ onClose }: { onClose: () => void }) {
       setFaces(final.faces);
       setResult(final);
       setRolling(false);
+      onRollEvent?.({
+        rolling: false,
+        count: final.count,
+        faces: final.faces,
+        total: final.total,
+        seat: final.seat,
+        updatedAtMs: Date.now(),
+      });
     });
   }
 
