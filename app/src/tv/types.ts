@@ -81,8 +81,11 @@ export type TvPhoneStatus = {
   isLowPowerMode: boolean;
   isLowBattery: boolean;
   wifiConnected: boolean;
+  wifiStrength?: TvWifiStrength;
   networkType: 'wifi' | 'cellular' | 'offline';
 };
+
+export type TvWifiStrength = 0 | 1 | 2 | 3;
 
 export type TvErrorOverlay = {
   title: string;

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Platform } from 'react-native';
+import { AppState, Platform } from 'react-native';
 import {
   addBatteryLevelListener,
   addBatteryStateListener,
@@ -16,9 +16,19 @@ import {
   NetworkStateType,
 } from 'expo-network';
 
-import { buildPhoneStatus } from './phone-status-logic.ts';
+import { getMjlumTvDisplayModule } from '../../modules/mjlum-tv-display';
+import { buildPhoneStatus, normalizeBatteryLevel } from './phone-status-logic.ts';
 import type { TvTimeFormat } from './settings-types.ts';
 import type { TvPhoneStatus } from './types.ts';
+
+function readWifiRssi(): number | null {
+  try {
+    const val = getMjlumTvDisplayModule()?.getWifiRssi?.();
+    return typeof val === 'number' && Number.isFinite(val) ? val : null;
+  } catch {
+    return null;
+  }
+}
 
 function mapNetworkType(
   type: NetworkStateType | undefined,
@@ -51,20 +61,13 @@ export function usePhoneStatus(timeFormat: TvTimeFormat): PhoneTelemetry {
   const [isLowPowerMode, setIsLowPowerMode] = useState(false);
   const [networkType, setNetworkType] = useState<'wifi' | 'cellular' | 'offline'>('offline');
   const [wifiConnected, setWifiConnected] = useState(false);
+  const [wifiRssi, setWifiRssi] = useState<number | null>(null);
   const [ipAddress, setIpAddress] = useState<string | null>(null);
 
   useEffect(() => {
-    const interval = setInterval(() => {
-      setNow(new Date());
-    }, 15_000);
-    return () => clearInterval(interval);
-  }, []);
-
-  useEffect(() => {
-    if (Platform.OS === 'web') return;
     let live = true;
 
-    async function loadInitial() {
+    async function refreshBattery() {
       try {
         const [level, state, lowPower] = await Promise.all([
           getBatteryLevelAsync().catch(() => -1),
@@ -72,12 +75,15 @@ export function usePhoneStatus(timeFormat: TvTimeFormat): PhoneTelemetry {
           isLowPowerModeEnabledAsync().catch(() => false),
         ]);
         if (!live) return;
-        setBatteryLevel(level >= 0 ? level : null);
+        setBatteryLevel((prev) => normalizeBatteryLevel(level, prev));
         setIsCharging(state === BatteryState.CHARGING || state === BatteryState.FULL);
         setIsLowPowerMode(lowPower);
       } catch {
         // Ignore on unsupported simulators or previews.
       }
+    }
+
+    async function refreshNetwork() {
       try {
         const [net, ip] = await Promise.all([
           getNetworkStateAsync().catch(() => null),
@@ -89,23 +95,47 @@ export function usePhoneStatus(timeFormat: TvTimeFormat): PhoneTelemetry {
           setNetworkType(mapped.networkType);
           setWifiConnected(mapped.wifiConnected);
         }
+        setWifiRssi(readWifiRssi());
         setIpAddress(ip || null);
       } catch {
         // Ignore network query errors.
       }
     }
 
-    void loadInitial();
+    function refreshAll() {
+      if (!live) return;
+      setNow(new Date());
+      if (Platform.OS !== 'web') {
+        void refreshBattery();
+        void refreshNetwork();
+      }
+    }
+
+    const interval = setInterval(refreshAll, 15_000);
+
+    if (Platform.OS === 'web') {
+      return () => {
+        live = false;
+        clearInterval(interval);
+      };
+    }
+
+    void refreshBattery();
+    void refreshNetwork();
 
     const subs = [
+      AppState.addEventListener('change', (nextState) => {
+        if (nextState === 'active') refreshAll();
+      }),
       addBatteryLevelListener((ev) => {
-        if (live) setBatteryLevel(ev.batteryLevel >= 0 ? ev.batteryLevel : null);
+        if (live) setBatteryLevel((prev) => normalizeBatteryLevel(ev.batteryLevel, prev));
       }),
       addBatteryStateListener((ev) => {
         if (live) {
           setIsCharging(
             ev.batteryState === BatteryState.CHARGING || ev.batteryState === BatteryState.FULL,
           );
+          void refreshBattery();
         }
       }),
       addLowPowerModeListener((ev) => {
@@ -116,6 +146,7 @@ export function usePhoneStatus(timeFormat: TvTimeFormat): PhoneTelemetry {
         const mapped = mapNetworkType(ev.type, ev.isConnected);
         setNetworkType(mapped.networkType);
         setWifiConnected(mapped.wifiConnected);
+        setWifiRssi(readWifiRssi());
         void getIpAddressAsync()
           .then((ip) => {
             if (live) setIpAddress(ip || null);
@@ -128,6 +159,7 @@ export function usePhoneStatus(timeFormat: TvTimeFormat): PhoneTelemetry {
 
     return () => {
       live = false;
+      clearInterval(interval);
       for (const sub of subs) {
         sub.remove();
       }
@@ -143,9 +175,10 @@ export function usePhoneStatus(timeFormat: TvTimeFormat): PhoneTelemetry {
         isCharging,
         isLowPowerMode,
         wifiConnected,
+        wifiRssi,
         networkType,
       }),
-    [now, timeFormat, batteryLevel, isCharging, isLowPowerMode, wifiConnected, networkType],
+    [now, timeFormat, batteryLevel, isCharging, isLowPowerMode, wifiConnected, wifiRssi, networkType],
   );
 
   return { phoneStatus, ipAddress };

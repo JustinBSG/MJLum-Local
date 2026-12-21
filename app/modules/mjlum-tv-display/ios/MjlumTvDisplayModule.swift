@@ -78,6 +78,9 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
   public func startObserving() {
     let run = { [weak self] in
       guard let self = self else { return }
+      if !UIDevice.current.isBatteryMonitoringEnabled {
+        UIDevice.current.isBatteryMonitoringEnabled = true
+      }
       if !self.listenersInitialized {
         self.listenersInitialized = true
 
@@ -224,6 +227,9 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
   @objc private func handleAppDidBecomeActive(_ notification: Notification) {
     let run = { [weak self] in
       guard let self = self else { return }
+      if !UIDevice.current.isBatteryMonitoringEnabled {
+        UIDevice.current.isBatteryMonitoringEnabled = true
+      }
       self.registerExternalAccessoryIfNeeded()
       self.scanExistingExternalDisplays()
       self.onDidBecomeActive?()
@@ -633,6 +639,10 @@ public class MjlumTvDisplayModule: Module {
 
     Function("isSupported") { () -> Bool in
       return true
+    }
+
+    Function("getWifiRssi") { () -> Int? in
+      return nil
     }
 
     Function("getDisplayStatus") { () -> [String: Any] in

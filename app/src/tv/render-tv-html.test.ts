@@ -231,4 +231,25 @@ describe('render-tv-html', () => {
     assert.ok(html.includes('@keyframes mjlumMarquee'));
     assert.ok(html.includes('scheduleMarqueeRefresh'));
   });
+
+  it('renders a tightly cropped iPhone-style 3-bar Wi-Fi icon driven by wifiStrength', () => {
+    const payload = buildTvDisplayPayload({
+      session: null,
+      isOnActiveTable: false,
+      latestHand: null,
+      dice: null,
+      spotify: { status: 'disconnected', isPlaying: false, updatedAtMs: 0 },
+      phoneStatus: { ...phone, wifiConnected: true, wifiStrength: 2 },
+      theme: 'light',
+      error: null,
+      nowMs: 1000,
+    });
+
+    const html = buildTvHtmlDocument(payload, { lanMode: false });
+    assert.ok(html.includes('id="stWifiIcon" viewBox="0 0 24 18"'));
+    assert.ok(html.includes('id="wifiBar1"'));
+    assert.ok(html.includes('id="wifiBar2"'));
+    assert.ok(html.includes('id="wifiBar3"'));
+    assert.ok(html.includes('ps.wifiStrength'));
+  });
 });

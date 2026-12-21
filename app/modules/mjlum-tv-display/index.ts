@@ -61,6 +61,7 @@ type MjlumTvDisplayEvents = {
 
 declare class MjlumTvDisplayNative extends NativeModule<MjlumTvDisplayEvents> {
   isSupported(): boolean;
+  getWifiRssi?(): number | null;
   getDisplayStatus(): DisplayStatusResult;
   setHtmlTemplate(html: string): Promise<void>;
   updatePayload(json: string): Promise<void>;

@@ -1,6 +1,12 @@
 package expo.modules.mjlumtvdisplay
 
+import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.os.Build
 import android.provider.Settings
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
@@ -12,6 +18,9 @@ class MjlumTvDisplayModule : Module() {
   private var lanClientConnected = false
   private var lanPin: String? = null
   private var lanPort = 0
+  @Volatile private var wifiRssi: Int? = null
+  private var connectivityManager: ConnectivityManager? = null
+  private var wifiNetworkCallback: ConnectivityManager.NetworkCallback? = null
 
   override fun definition() = ModuleDefinition {
     Name("MjlumTvDisplay")
@@ -53,9 +62,45 @@ class MjlumTvDisplayModule : Module() {
           sendEvent("onDisconnect", mapOf("mode" to "lan", "reason" to reason))
         },
       )
+
+      try {
+        val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+        if (cm != null) {
+          if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val activeCaps = cm.getNetworkCapabilities(cm.activeNetwork)
+            if (activeCaps != null && activeCaps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
+              val signal = activeCaps.signalStrength
+              wifiRssi = if (signal != NetworkCapabilities.SIGNAL_STRENGTH_UNSPECIFIED) signal else null
+            }
+          }
+          val request = NetworkRequest.Builder()
+            .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+            .build()
+          val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) {
+              if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                val signal = caps.signalStrength
+                wifiRssi = if (signal != NetworkCapabilities.SIGNAL_STRENGTH_UNSPECIFIED) signal else null
+              }
+            }
+
+            override fun onLost(network: Network) {
+              wifiRssi = null
+            }
+          }
+          cm.registerNetworkCallback(request, callback)
+          connectivityManager = cm
+          wifiNetworkCallback = callback
+        }
+      } catch (_: Throwable) {}
     }
 
     OnDestroy {
+      wifiNetworkCallback?.let { cb ->
+        try { connectivityManager?.unregisterNetworkCallback(cb) } catch (_: Throwable) {}
+      }
+      wifiNetworkCallback = null
+      connectivityManager = null
       lanServer?.stop()
       appContext.reactContext?.let { ctx ->
         try { MjlumTvForegroundService.stop(ctx) } catch (_: Throwable) {}
@@ -65,6 +110,10 @@ class MjlumTvDisplayModule : Module() {
 
     Function("isSupported") {
       true
+    }
+
+    Function("getWifiRssi") {
+      wifiRssi
     }
 
     Function("getDisplayStatus") {
