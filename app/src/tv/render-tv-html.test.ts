@@ -296,7 +296,9 @@ describe('render-tv-html', () => {
     assert.ok(html.includes('class="marquee-viewport unseated-viewport" id="unseatedWrap"'));
     assert.ok(html.includes('class="marquee-track unseated-list" id="unseatedList"'));
     assert.ok(html.includes('.marquee-track.unseated-list'));
-    assert.ok(html.includes("measureMarquee('unseatedWrap', 'unseatedList')"));
+    assert.ok(html.includes("measureMarquee('unseatedWrap', 'unseatedList',"));
+    assert.ok(html.includes('@keyframes mjlumUnseatedMarquee'));
+    assert.ok(html.includes('vwPerSec: 0.012'));
     assert.ok(html.includes('lastUnseatedSig'));
     assert.ok(html.includes("scheduleMarqueeRefresh('unseated')"));
   });

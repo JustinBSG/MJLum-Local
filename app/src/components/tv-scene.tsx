@@ -310,17 +310,17 @@ function MarqueeStrip({
     if (containerWidth <= 0 || contentWidth <= 0 || overflow <= 1) {
       return;
     }
-    const travelMs = Math.max(2400, Math.min(18000, overflow * 36));
+    const travelMs = Math.max(4500, Math.min(36000, overflow * 85));
     const loop = Animated.loop(
       Animated.sequence([
-        Animated.delay(1800),
+        Animated.delay(2200),
         Animated.timing(translateX, {
           toValue: -overflow,
           duration: travelMs,
           easing: Easing.inOut(Easing.ease),
           useNativeDriver: true,
         }),
-        Animated.delay(1600),
+        Animated.delay(2200),
         Animated.timing(translateX, {
           toValue: 0,
           duration: travelMs,
