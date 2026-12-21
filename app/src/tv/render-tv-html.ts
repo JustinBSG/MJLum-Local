@@ -184,25 +184,24 @@ export function buildTvHtmlDocument(
   .status-net { display: inline-flex; align-items: center; gap: 0.4vw; font-size: 1.2vw; }
   .net-tag { padding: 0.14vw 0.5vw; border-radius: 0.4vw; background: var(--tv-pill-bg); font-size: 1.05vw; }
   .wifi-icon { width: 1.6vw; height: 1.6vw; }
-  .ios-battery { display: inline-flex; align-items: center; gap: 0.18vw; }
+  .ios-battery { display: inline-flex; align-items: center; gap: 0.22vw; }
+  .ios-battery-pct { font-size: 1.3vw; font-weight: 700; color: var(--tv-text); line-height: 1; margin-right: 0.2vw; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .ios-battery-body {
-    position: relative; min-width: 3.3vw; height: 1.75vw; border-radius: 0.48vw;
-    border: 1.5px solid rgba(148, 163, 184, 0.72); padding: 0.1vw;
+    position: relative; width: 3.1vw; height: 1.55vw; border-radius: 0.42vw;
+    border: 1.5px solid rgba(148, 163, 184, 0.78);
     display: inline-flex; align-items: center; justify-content: center; overflow: hidden;
-    background: rgba(148, 163, 184, 0.16);
+    background: rgba(148, 163, 184, 0.2);
   }
-  .ios-battery-fill { position: absolute; left: 0; top: 0; bottom: 0; background: #e2e8f0; border-radius: 0.28vw; }
+  .ios-battery-fill { position: absolute; left: 0; top: 0; bottom: 0; background: #e2e8f0; }
   .theme-light .ios-battery-fill { background: #1e293b; }
-  .ios-battery-text { position: relative; z-index: 2; font-size: 1.02vw; font-weight: 800; color: #0b1120; line-height: 1; }
-  .theme-light .ios-battery-text { color: #ffffff; }
-  .ios-battery-cap { width: 0.24vw; height: 0.72vw; border-radius: 0 0.2vw 0.2vw 0; background: rgba(148, 163, 184, 0.72); }
+  .ios-battery-bolt { position: relative; z-index: 2; width: 1.05vw; height: 1.05vw; }
+  .ios-battery-cap { width: 0.24vw; height: 0.68vw; border-radius: 0 0.2vw 0.2vw 0; background: rgba(148, 163, 184, 0.78); }
   .ios-battery.bat-charging .ios-battery-fill { background: #22c55e; }
-  .ios-battery.bat-charging .ios-battery-text { color: #052e16; }
+  .ios-battery.bat-charging .ios-battery-body { border-color: rgba(34, 197, 94, 0.85); }
   .ios-battery.bat-low .ios-battery-fill { background: #ef4444; }
-  .ios-battery.bat-low .ios-battery-text { color: #ffffff; }
   .ios-battery.bat-low .ios-battery-body { border-color: rgba(239, 68, 68, 0.85); }
   .ios-battery.bat-lpm .ios-battery-fill { background: #facc15; }
-  .ios-battery.bat-lpm .ios-battery-text { color: #422006; }
+  .ios-battery.bat-lpm .ios-battery-body { border-color: rgba(250, 204, 21, 0.85); }
 
   .tv-main { flex: 1; min-height: 0; display: grid; grid-template-columns: 70fr 30fr; gap: 1.9vw; }
   .left-pane { display: flex; flex-direction: column; gap: 1.2vw; min-height: 0; }
@@ -427,9 +426,12 @@ export function buildTvHtmlDocument(
           </svg>
         </span>
         <span class="ios-battery" id="iosBattery">
+          <span class="ios-battery-pct" id="batText">--</span>
           <span class="ios-battery-body">
             <span class="ios-battery-fill" id="batFill" style="width:0%;"></span>
-            <span class="ios-battery-text" id="batText">--</span>
+            <svg class="ios-battery-bolt hidden" id="batBolt" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M13 2L4.5 13h6l-1.5 9L19.5 11h-6L13 2z" fill="#ffffff" stroke="#052e16" stroke-width="1.6" stroke-linejoin="round"/>
+            </svg>
           </span>
           <span class="ios-battery-cap"></span>
         </span>
@@ -652,13 +654,15 @@ export function buildTvHtmlDocument(
     var batWrap = document.getElementById('iosBattery');
     var batFill = document.getElementById('batFill');
     var batText = document.getElementById('batText');
+    var batBolt = document.getElementById('batBolt');
     batWrap.className = 'ios-battery';
     if (ps.isLowPowerMode) batWrap.classList.add('bat-lpm');
     else if (ps.isCharging) batWrap.classList.add('bat-charging');
     else if (ps.isLowBattery) batWrap.classList.add('bat-low');
     var pct = typeof ps.batteryPercent === 'number' ? Math.max(0, Math.min(100, ps.batteryPercent)) : null;
     batFill.style.width = (pct == null ? 0 : pct) + '%';
-    batText.textContent = pct == null ? '--' : (ps.isCharging ? pct + '⚡' : String(pct));
+    batText.textContent = pct == null ? '--' : (pct + '%');
+    if (batBolt) batBolt.classList.toggle('hidden', !ps.isCharging);
 
     // Error scene
     var errEl = document.getElementById('black-error-scene');

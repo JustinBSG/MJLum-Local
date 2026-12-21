@@ -171,13 +171,13 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
       : ps.isLowBattery
         ? "#EF4444"
         : colors.batteryFill;
-  const batTextColor = ps.isLowPowerMode
-    ? "#422006"
+  const batBorderColor = ps.isLowPowerMode
+    ? "#FACC15"
     : ps.isCharging
-      ? "#052E16"
+      ? "#22C55E"
       : ps.isLowBattery
-        ? "#FFFFFF"
-        : colors.batteryText;
+        ? "#EF4444"
+        : colors.borderStrong;
 
   const isIdle = payload.scene !== "active" || !payload.session;
   const seats = payload.session?.seats ?? [];
@@ -267,10 +267,13 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
             <WifiOff size={10} color={colors.muted} aria-hidden />
           )}
           <View style={styles.batWrap}>
+            <Text style={[styles.batText, { color: colors.text }]}>
+              {pct === null ? "--" : `${pct}%`}
+            </Text>
             <View
               style={[
                 styles.batBody,
-                { borderColor: ps.isLowBattery ? "#EF4444" : colors.borderStrong },
+                { borderColor: batBorderColor },
               ]}
             >
               <View
@@ -279,9 +282,17 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                   { width: `${pct ?? 0}%`, backgroundColor: batFillColor },
                 ]}
               />
-              <Text style={[styles.batText, { color: batTextColor }]}>
-                {pct === null ? "--" : `${pct}${ps.isCharging ? "⚡" : ""}`}
-              </Text>
+              {ps.isCharging ? (
+                <Svg width={7} height={7} viewBox="0 0 24 24" style={styles.batBolt} aria-hidden>
+                  <Path
+                    d="M13 2L4.5 13h6l-1.5 9L19.5 11h-6L13 2z"
+                    fill="#FFFFFF"
+                    stroke="#052E16"
+                    strokeWidth={1.6}
+                    strokeLinejoin="round"
+                  />
+                </Svg>
+              ) : null}
             </View>
             <View style={[styles.batCap, { backgroundColor: colors.borderStrong }]} />
           </View>
@@ -580,9 +591,9 @@ const styles = StyleSheet.create({
   statusTime: { fontSize: 8, fontWeight: "700", fontVariant: ["tabular-nums"] },
   netTag: { paddingHorizontal: 3, paddingVertical: 1, borderRadius: 3 },
   netTagText: { fontSize: 6, fontWeight: "600" },
-  batWrap: { flexDirection: "row", alignItems: "center", gap: 1 },
+  batWrap: { flexDirection: "row", alignItems: "center", gap: 1.5 },
   batBody: {
-    minWidth: 20,
+    width: 18,
     height: 10,
     borderRadius: 3,
     borderWidth: 1,
@@ -590,9 +601,11 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     overflow: "hidden",
     position: "relative",
+    backgroundColor: "rgba(148, 163, 184, 0.2)",
   },
   batFill: { position: "absolute", left: 0, top: 0, bottom: 0 },
-  batText: { fontSize: 5.5, fontWeight: "800", zIndex: 2 },
+  batBolt: { zIndex: 2 },
+  batText: { fontSize: 6.5, fontWeight: "700", fontVariant: ["tabular-nums"], marginRight: 1 },
   batCap: { width: 1.5, height: 4, borderTopRightRadius: 1, borderBottomRightRadius: 1 },
 
   mainSplit: { flex: 1, flexDirection: "row", gap: 6, minHeight: 0 },

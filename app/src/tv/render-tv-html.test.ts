@@ -120,4 +120,23 @@ describe('render-tv-html', () => {
     assert.ok(html.includes('RECONNECT_WINDOW_MS = 30 * 60 * 1000'));
     assert.ok(html.includes('if (LAN_MODE && !wsConnected) return;'));
   });
+
+  it('renders high-contrast battery percentage outside the fill bar with charging bolt icon', () => {
+    const payload = buildTvDisplayPayload({
+      session: null,
+      isOnActiveTable: false,
+      latestHand: null,
+      dice: null,
+      spotify: { status: 'disconnected', isPlaying: false, updatedAtMs: 0 },
+      phoneStatus: { ...phone, batteryPercent: 30, isCharging: true },
+      theme: 'dark',
+      error: null,
+      nowMs: 1000,
+    });
+
+    const html = buildTvHtmlDocument(payload, { lanMode: false });
+    assert.ok(html.includes('class="ios-battery-pct" id="batText"'));
+    assert.ok(html.includes('id="batBolt"'));
+    assert.ok(html.includes("batText.textContent = pct == null ? '--' : (pct + '%');"));
+  });
 });
