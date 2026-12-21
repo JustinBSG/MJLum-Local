@@ -1,3 +1,4 @@
+import Constants from "expo-constants";
 import { router, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useState } from "react";
 import { BrandMark } from "@/components/brand-mark";
@@ -126,6 +127,8 @@ export default function HomeScreen() {
     </GroupedCard>
   );
 
+  const appVersion = Constants.expoConfig?.version;
+
   const privacyNote = (
     <View style={styles.note}>
       <ShieldCheck aria-hidden size={18} color={palette.muted} />
@@ -134,6 +137,16 @@ export default function HomeScreen() {
       </ThemedText>
     </View>
   );
+
+  const versionNote = appVersion ? (
+    <ThemedText
+      type="small"
+      style={styles.versionText}
+      accessibilityLabel={`版本 ${appVersion}`}
+    >
+      {`版本 ${appVersion}`}
+    </ThemedText>
+  ) : null;
 
   return (
     <View style={styles.safe}>
@@ -158,7 +171,10 @@ export default function HomeScreen() {
               <ThemedText themeColor="textSecondary">
                 開局、記分、找數。每一手都清清楚楚。
               </ThemedText>
-              <View style={styles.footerLeft}>{privacyNote}</View>
+              <View style={styles.footerLeft}>
+                {privacyNote}
+                {versionNote}
+              </View>
             </View>
             <View style={styles.rightActionCol}>
               {primaryActionCard}
@@ -180,7 +196,10 @@ export default function HomeScreen() {
             </View>
             {primaryActionCard}
             {menuGroup}
-            <View style={styles.footer}>{privacyNote}</View>
+            <View style={styles.footer}>
+              {privacyNote}
+              {versionNote}
+            </View>
           </>
         )}
       </View>
@@ -315,9 +334,15 @@ const styles = StyleSheet.create({
     padding: 18,
     gap: 14,
   },
-  footer: { alignItems: "center", gap: 8, marginTop: 4 },
-  footerLeft: { marginTop: 8 },
+  footer: { alignItems: "center", gap: 4, marginTop: 4 },
+  footerLeft: { marginTop: 8, gap: 4 },
   note: { flexDirection: "row", alignItems: "center", gap: 6 },
+  versionText: {
+    fontSize: 12,
+    lineHeight: 16,
+    color: palette.muted,
+    fontVariant: ["tabular-nums"],
+  },
   modalOverlay: {
     flex: 1,
     backgroundColor: "rgba(0, 0, 0, 0.4)",
