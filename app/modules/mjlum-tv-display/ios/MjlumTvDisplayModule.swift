@@ -11,6 +11,32 @@ private func escapeJsStringLiteral(_ value: String) -> String {
   return encoded
 }
 
+private final class MjlumExternalDisplayViewController: UIViewController {
+  private let webView: WKWebView
+
+  init(webView: WKWebView) {
+    self.webView = webView
+    super.init(nibName: nil, bundle: nil)
+  }
+
+  required init?(coder: NSCoder) {
+    fatalError("init(coder:) has not been implemented")
+  }
+
+  override func viewDidLoad() {
+    super.viewDidLoad()
+    view.backgroundColor = .black
+    webView.translatesAutoresizingMaskIntoConstraints = false
+    view.addSubview(webView)
+    NSLayoutConstraint.activate([
+      webView.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+      webView.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+      webView.topAnchor.constraint(equalTo: view.topAnchor),
+      webView.bottomAnchor.constraint(equalTo: view.bottomAnchor),
+    ])
+  }
+}
+
 public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
   public static let shared = MjlumExternalDisplayManager()
 
@@ -24,6 +50,9 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
   private var pendingError: (title: String, suggestion: String)?
   private var webViewReady = false
   private var listenersInitialized = false
+  private weak var registeredViewController: UIViewController?
+  private var sceneAccessoryRegistration: AnyObject?
+  private var accessoryRetryCount = 0
 
   public var onStateChange: (([String: Any]) -> Void)?
   public var onDisconnect: (([String: Any]) -> Void)?
@@ -80,10 +109,15 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
           name: UIScreen.didDisconnectNotification,
           object: nil
         )
-
-        self.registerExternalAccessoryIfNeeded()
+        NotificationCenter.default.addObserver(
+          self,
+          selector: #selector(self.handleAppDidBecomeActive(_:)),
+          name: UIApplication.didBecomeActiveNotification,
+          object: nil
+        )
       }
 
+      self.registerExternalAccessoryIfNeeded()
       self.scanExistingExternalDisplays()
 
       if self.isConnected {
@@ -98,16 +132,95 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
     }
   }
 
-  private func registerExternalAccessoryIfNeeded() {
-    // On iOS 27+, noninteractive external display scenes require registering UISceneAccessory.
-    // Guarded by compiler + OS availability so SDK 26 and earlier build cleanly.
-    #if swift(>=6.2)
-    if #available(iOS 27.0, *) {
-      // UISceneAccessory registration hook for iOS 27 SDK builds.
-      // Apps built with Xcode 27+ should ensure Info.plist declares
-      // UIWindowSceneSessionRoleExternalDisplayNonInteractive (configured via with-tv-display.js).
+  private func findMainRootViewController() -> UIViewController? {
+    let appScenes = UIApplication.shared.connectedScenes
+      .compactMap { $0 as? UIWindowScene }
+      .filter { $0.session.role == .windowApplication }
+
+    let prioritizedScenes =
+      appScenes.filter { $0.activationState == .foregroundActive }
+      + appScenes.filter { $0.activationState == .foregroundInactive }
+      + appScenes.filter {
+        $0.activationState != .foregroundActive && $0.activationState != .foregroundInactive
+      }
+
+    for scene in prioritizedScenes {
+      let candidates: [UIWindow?] = [
+        scene.windows.first(where: { $0.isKeyWindow }),
+        scene.windows.first(where: { !$0.isHidden }),
+        scene.windows.first,
+      ]
+      for window in candidates {
+        if let vc = window?.rootViewController {
+          return vc
+        }
+      }
     }
-    #endif
+
+    if let delegateWindow = UIApplication.shared.delegate?.window,
+       let vc = delegateWindow?.rootViewController {
+      return vc
+    }
+
+    return nil
+  }
+
+  private func registerExternalAccessoryIfNeeded() {
+    if #available(iOS 27.0, *) {
+      guard let rootVC = findMainRootViewController() else {
+        if accessoryRetryCount < 10 {
+          accessoryRetryCount += 1
+          DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            self?.registerExternalAccessoryIfNeeded()
+          }
+        }
+        return
+      }
+
+      accessoryRetryCount = 0
+
+      if registeredViewController === rootVC,
+         let reg = sceneAccessoryRegistration as? UISceneAccessoryRegistration {
+        if !reg.isEnabled {
+          reg.isEnabled = true
+        }
+        return
+      }
+
+      if let prevVC = registeredViewController,
+         let prevReg = sceneAccessoryRegistration as? UISceneAccessoryRegistration {
+        prevVC.unregisterSceneAccessory(prevReg)
+      }
+
+      let configuration = UISceneConfiguration(
+        name: nil,
+        sessionRole: .windowExternalDisplayNonInteractive
+      )
+      configuration.delegateClass = MjlumExternalDisplaySceneDelegate.self
+      let accessory = UISceneAccessory.externalNonInteractive(sceneConfiguration: configuration)
+      let registration = rootVC.registerSceneAccessory(accessory)
+      registration.isEnabled = true
+      self.registeredViewController = rootVC
+      self.sceneAccessoryRegistration = registration
+      NSLog(
+        "[MjlumTvDisplay] Registered iOS 27 UISceneAccessory.externalNonInteractive on %@ (isAvailable=%d)",
+        String(describing: type(of: rootVC)),
+        registration.isAvailable ? 1 : 0
+      )
+    }
+  }
+
+  @objc private func handleAppDidBecomeActive(_ notification: Notification) {
+    let run = { [weak self] in
+      guard let self = self else { return }
+      self.registerExternalAccessoryIfNeeded()
+      self.scanExistingExternalDisplays()
+    }
+    if Thread.isMainThread {
+      run()
+    } else {
+      DispatchQueue.main.async(execute: run)
+    }
   }
 
   private func isExternalWindowScene(_ scene: UIWindowScene) -> Bool {
@@ -141,15 +254,19 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
   }
 
   @objc private func handleSceneConnected(_ notification: Notification) {
-    guard let scene = notification.object as? UIWindowScene, isExternalWindowScene(scene) else {
-      return
-    }
-    if Thread.isMainThread {
-      _ = attach(windowScene: scene)
-    } else {
-      DispatchQueue.main.async {
+    guard let scene = notification.object as? UIWindowScene else { return }
+    let run = { [weak self] in
+      guard let self = self else { return }
+      if scene.session.role == .windowApplication {
+        self.registerExternalAccessoryIfNeeded()
+      } else if self.isExternalWindowScene(scene) {
         _ = self.attach(windowScene: scene)
       }
+    }
+    if Thread.isMainThread {
+      run()
+    } else {
+      DispatchQueue.main.async(execute: run)
     }
   }
 
@@ -171,8 +288,8 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
   }
 
   @discardableResult
-  public func attach(windowScene: UIWindowScene) -> UIWindow? {
-    guard isExternalWindowScene(windowScene) else { return nil }
+  public func attach(windowScene: UIWindowScene, force: Bool = false) -> UIWindow? {
+    guard force || isExternalWindowScene(windowScene) else { return nil }
     if let existing = externalWindow, existing.windowScene === windowScene {
       return existing
     }
@@ -226,14 +343,10 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
     wv.isUserInteractionEnabled = false
     wv.navigationDelegate = self
 
-    let vc = UIViewController()
-    vc.view.backgroundColor = .black
-    vc.view.frame = window.bounds
-    wv.frame = vc.view.bounds
-    vc.view.addSubview(wv)
+    let vc = MjlumExternalDisplayViewController(webView: wv)
     window.rootViewController = vc
-    // Keep external display noninteractive without stealing key-window focus from the phone UI.
-    window.isHidden = false
+    window.makeKeyAndVisible()
+    NSLog("[MjlumTvDisplay] Attached external display window (bounds=%@)", NSCoder.string(for: window.bounds))
 
     self.externalWindow = window
     self.attachedScreen = screen
@@ -291,6 +404,7 @@ public final class MjlumExternalDisplayManager: NSObject, WKNavigationDelegate {
     setConnected(false)
     onStateChange?(["connected": false, "mode": "airplay"])
     onDisconnect?(["mode": "airplay", "reason": reason])
+    NSLog("[MjlumTvDisplay] Detached external display window (reason=%@)", reason)
   }
 
   public func setHtmlTemplate(_ html: String) {
@@ -384,7 +498,8 @@ public class MjlumExternalDisplaySceneDelegate: UIResponder, UIWindowSceneDelega
     options connectionOptions: UIScene.ConnectionOptions
   ) {
     guard let windowScene = scene as? UIWindowScene else { return }
-    self.window = MjlumExternalDisplayManager.shared.attach(windowScene: windowScene)
+    NSLog("[MjlumTvDisplay] MjlumExternalDisplaySceneDelegate willConnectTo role=%@", session.role.rawValue)
+    self.window = MjlumExternalDisplayManager.shared.attach(windowScene: windowScene, force: true)
   }
 
   public func sceneDidDisconnect(_ scene: UIScene) {
