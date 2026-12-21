@@ -121,7 +121,7 @@ describe('render-tv-html', () => {
     assert.ok(html.includes('if (LAN_MODE && !wsConnected) return;'));
   });
 
-  it('renders high-contrast battery percentage outside the fill bar with charging bolt icon', () => {
+  it('renders latest iOS pill battery with clipped in-pill numeric value and charging bolt', () => {
     const payload = buildTvDisplayPayload({
       session: null,
       isOnActiveTable: false,
@@ -135,9 +135,16 @@ describe('render-tv-html', () => {
     });
 
     const html = buildTvHtmlDocument(payload, { lanMode: false });
-    assert.ok(html.includes('class="ios-battery-pct" id="batText"'));
+    assert.equal(html.includes('ios-battery-pct'), false);
+    assert.ok(html.includes('id="batContentFill"'));
+    assert.ok(html.includes('id="batText"'));
+    assert.ok(html.includes('id="batTextFill"'));
     assert.ok(html.includes('id="batBolt"'));
-    assert.ok(html.includes("batText.textContent = pct == null ? '--' : (pct + '%');"));
+    assert.ok(html.includes('id="batBoltFill"'));
+    assert.ok(html.includes('bat-has-bolt'));
+    assert.ok(html.includes('bat-full'));
+    assert.ok(html.includes('clip-path'));
+    assert.ok(html.includes("var batLabel = pct == null ? '--' : String(pct);"));
   });
 
   it('includes TV-side connect, reconnect, and disconnect status toast notifications', () => {
