@@ -145,15 +145,15 @@ export function NumberField(props: TextInputProps) {
               </View>
               <View style={{ flexDirection: "row", alignItems: "stretch", gap: 12 }}>
                 <View style={{ flex: 1 }}>
+                  <Action label="取消" onPress={() => setOpen(false)} />
+                </View>
+                <View style={{ flex: 1 }}>
                   <Action
                     label="完成輸入"
                     disabled={!valid}
                     primary
                     onPress={finish}
                   />
-                </View>
-                <View style={{ flex: 1 }}>
-                  <Action label="取消" onPress={() => setOpen(false)} />
                 </View>
               </View>
             </View>

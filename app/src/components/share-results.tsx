@@ -112,6 +112,7 @@ export function ShareResults({
         </ThemedText>
       ) : null}
       <View style={styles.decision}>
+        <Action label="取消" onPress={onClose} style={styles.half} />
         {error ? (
           <Action
             label="重試"
@@ -133,7 +134,6 @@ export function ShareResults({
             style={styles.half}
           />
         )}
-        <Action label="取消" onPress={onClose} style={styles.half} />
       </View>
       {busy ? <ActivityIndicator color={palette.primary} /> : null}
     </View>

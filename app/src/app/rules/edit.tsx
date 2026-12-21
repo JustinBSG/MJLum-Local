@@ -543,34 +543,32 @@ export default function EditRuleSetupScreen() {
           prompt === "save"
             ? {
                 title: "儲存此玩法嗎？",
-                destructive: false,
                 actions: [
-                  { label: "儲存", onPress: () => save() },
-                  { label: "直接使用", onPress: useOnce },
                   { label: "取消", onPress: () => setPrompt(null) },
+                  { label: "直接使用", onPress: useOnce },
+                  { label: "儲存", onPress: () => save(), primary: true },
                 ],
               }
             : prompt === "abandon"
               ? {
                   title: "放棄設定並返回？",
-                  destructive: false,
                   actions: [
+                    { label: "取消", onPress: () => setPrompt(null) },
                     {
                       label: "確定",
+                      primary: true,
                       onPress: () =>
                         router.canGoBack()
                           ? router.back()
                           : router.replace("/rules/hong-kong"),
                     },
-                    { label: "取消", onPress: () => setPrompt(null) },
                   ],
                 }
               : prompt === "duplicate"
                 ? {
                     title: "已有同名玩法。覆寫原玩法，定係另存？",
-                    destructive: false,
                     actions: [
-                      { label: "覆寫", onPress: () => save(duplicateId ?? undefined) },
+                      { label: "取消", onPress: () => setPrompt(null) },
                       {
                         label: "另存",
                         onPress: () => {
@@ -578,16 +576,24 @@ export default function EditRuleSetupScreen() {
                           setError("請改一個未用過嘅名稱");
                         },
                       },
-                      { label: "取消", onPress: () => setPrompt(null) },
+                      {
+                        label: "覆寫",
+                        primary: true,
+                        onPress: () => save(duplicateId ?? undefined),
+                      },
                     ],
                   }
                 : prompt === "delete"
                   ? {
                       title: "確定刪除嗎?",
-                      destructive: true,
                       actions: [
-                        { label: "確定", onPress: remove },
                         { label: "取消", onPress: () => setPrompt(null) },
+                        {
+                          label: "確定",
+                          primary: true,
+                          destructive: true,
+                          onPress: remove,
+                        },
                       ],
                     }
                   : null;
@@ -596,7 +602,6 @@ export default function EditRuleSetupScreen() {
           <PromptBar
             onCancel={() => setPrompt(null)}
             title={promptConfig.title}
-            destructive={promptConfig.destructive}
             actions={promptConfig.actions}
           />
         );
@@ -623,12 +628,15 @@ function PromptBar({
   title,
   actions,
   onCancel,
-  destructive = false,
 }: {
   onCancel: () => void;
   title: string;
-  actions: { label: string; onPress: () => void }[];
-  destructive?: boolean;
+  actions: {
+    label: string;
+    onPress: () => void;
+    primary?: boolean;
+    destructive?: boolean;
+  }[];
 }) {
   return (
     <Modal
@@ -648,13 +656,13 @@ function PromptBar({
         <View accessibilityViewIsModal style={styles.dialog}>
           <ThemedText type="subtitle">{title}</ThemedText>
           <View style={styles.decision}>
-            {actions.map((action, index) => (
+            {actions.map((action) => (
               <Action
                 key={action.label}
                 label={action.label}
                 onPress={action.onPress}
-                primary={index === 0}
-                destructive={destructive && index === 0}
+                primary={action.primary}
+                destructive={action.destructive}
                 style={{ flex: 1 }}
               />
             ))}

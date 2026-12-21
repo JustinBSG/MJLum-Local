@@ -2381,6 +2381,7 @@ export function SplitPoolPopup({
           />
         ))}
       <View style={s.decision}>
+        <Choice label="取消" onPress={onClose} selected={false} style={s.half} />
         <Choice
           label="確定"
           onPress={() => {
@@ -2391,7 +2392,6 @@ export function SplitPoolPopup({
           selected={false}
           style={s.half}
         />
-        <Choice label="取消" onPress={onClose} selected={false} style={s.half} />
       </View>
     </View>
   );
@@ -2961,13 +2961,13 @@ export function FreshPopup({
         selected={reuseRules}
       />
       <View style={s.decision}>
+        <Choice label="取消" onPress={onClose} selected={false} style={s.half} />
         <Choice
           label="確定"
           onPress={() => submit(false)}
           selected={false}
           style={s.half}
         />
-        <Choice label="取消" onPress={onClose} selected={false} style={s.half} />
       </View>
     </View>
   );

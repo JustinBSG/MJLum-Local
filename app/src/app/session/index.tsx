@@ -1042,6 +1042,7 @@ export default function SessionScreen() {
                 {session.rules.passDealerOnDraw ? "流局後會過莊。" : "流局後會留莊。"}
               </ThemedText>
               <View style={styles.decision}>
+                <Action label="取消" onPress={() => setPanel(null)} style={styles.half} />
                 <Action
                   label="確認流局"
                   primary
@@ -1052,7 +1053,6 @@ export default function SessionScreen() {
                   }}
                   style={styles.half}
                 />
-                <Action label="取消" onPress={() => setPanel(null)} style={styles.half} />
               </View>
             </>
           );
@@ -1063,6 +1063,7 @@ export default function SessionScreen() {
               <ThemedText type="subtitle">還原上一筆？</ThemedText>
               <ThemedText>分數、彩池及牌局進度會回到上一筆記錄之前。</ThemedText>
               <View style={styles.decision}>
+                <Action label="取消" onPress={() => setPanel(null)} style={styles.half} />
                 <Action
                   label="確定還原"
                   primary
@@ -1070,7 +1071,6 @@ export default function SessionScreen() {
                   disabled={!session.ledger.length}
                   style={styles.half}
                 />
-                <Action label="取消" onPress={() => setPanel(null)} style={styles.half} />
               </View>
             </>
           );

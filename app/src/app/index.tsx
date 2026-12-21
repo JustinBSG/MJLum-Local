@@ -221,6 +221,9 @@ export default function HomeScreen() {
             </ThemedText>
             <View style={{ flexDirection: "row", alignItems: "stretch", gap: 12 }}>
               <View style={{ flex: 1 }}>
+                <Action label="取消" onPress={() => setClearPrompt(false)} />
+              </View>
+              <View style={{ flex: 1 }}>
                 <Action
                   label="清除並開新局"
                   primary
@@ -233,9 +236,6 @@ export default function HomeScreen() {
                     router.push("/rules/hong-kong");
                   }}
                 />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Action label="取消" onPress={() => setClearPrompt(false)} />
               </View>
             </View>
           </View>
