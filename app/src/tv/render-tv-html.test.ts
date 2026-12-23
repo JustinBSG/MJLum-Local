@@ -336,4 +336,47 @@ describe('render-tv-html', () => {
     assert.ok(errIdx > -1);
     assert.ok(html.slice(errIdx, errIdx + 120).includes('background: #000000;'));
   });
+
+  it('centers the scoreboard with reduced-motion-safe animation when Spotify is disconnected', () => {
+    const disconnectedPayload = buildTvDisplayPayload({
+      session: null,
+      isOnActiveTable: false,
+      latestHand: null,
+      dice: null,
+      spotify: { status: 'disconnected', isPlaying: false, updatedAtMs: 0 },
+      phoneStatus: phone,
+      theme: 'dark',
+      error: null,
+      nowMs: 1000,
+    });
+    const connectedPayload = buildTvDisplayPayload({
+      session: null,
+      isOnActiveTable: false,
+      latestHand: null,
+      dice: null,
+      spotify,
+      phoneStatus: phone,
+      theme: 'dark',
+      error: null,
+      nowMs: 1000,
+    });
+
+    const disconnectedHtml = buildTvHtmlDocument(disconnectedPayload, { lanMode: false });
+    const connectedHtml = buildTvHtmlDocument(connectedPayload, { lanMode: false });
+
+    assert.ok(disconnectedHtml.includes('class="tv-main spotify-disconnected" id="tvMain"'));
+    assert.ok(disconnectedHtml.includes('id="rightPane" aria-hidden="true"'));
+    assert.ok(connectedHtml.includes('class="tv-main" id="tvMain"'));
+    assert.equal(connectedHtml.includes('class="tv-main spotify-disconnected" id="tvMain"'), false);
+
+    for (const marker of [
+      '--tv-center-shift',
+      'updateTvCenterShift',
+      '.tv-main.tv-animated',
+      '@media (prefers-reduced-motion: no-preference)',
+      'translateX(var(--tv-center-shift))',
+    ]) {
+      assert.ok(disconnectedHtml.includes(marker), `Expected HTML to include ${marker}`);
+    }
+  });
 });
