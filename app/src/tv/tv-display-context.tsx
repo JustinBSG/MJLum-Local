@@ -167,6 +167,8 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
     lan: false,
   });
   const templateLoadedRef = useRef(false);
+  const lastPushedPayloadJsonRef = useRef<string | null>(null);
+  const lastPushedArtRef = useRef<string | null | undefined>(undefined);
 
   const emitConnectionNotice = useCallback(
     (kind: TvConnectionNotice['kind'], title: string, message?: string) => {
@@ -331,11 +333,18 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
       const html = buildDefaultHtml(payload, { lanMode: false });
       void mod.setHtmlTemplate(html).catch(() => {});
     }
-    void mod.updatePayload(JSON.stringify(payload)).catch(() => {});
-    void mod
-      .updateArtwork(payload.spotify.albumArtDataUri ?? null, null)
-      .catch(() => {});
-  }, [payload]);
+    if (!connected && !lanClientConnected && lanPin === null) return;
+    const json = JSON.stringify(payload);
+    if (json !== lastPushedPayloadJsonRef.current) {
+      lastPushedPayloadJsonRef.current = json;
+      void mod.updatePayload(json).catch(() => {});
+    }
+    const artUri = payload.spotify.albumArtDataUri ?? null;
+    if (artUri !== lastPushedArtRef.current) {
+      lastPushedArtRef.current = artUri;
+      void mod.updateArtwork(artUri, null).catch(() => {});
+    }
+  }, [payload, connected, lanClientConnected, lanPin]);
 
   // Subscribe to native TV display lifecycle events.
   useEffect(() => {
@@ -349,8 +358,11 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
         setErrorOverlay(null);
         refreshPhoneStatus();
         const html = buildDefaultHtml(payloadRef.current, { lanMode: false });
+        const json = JSON.stringify(payloadRef.current);
+        lastPushedPayloadJsonRef.current = json;
+        lastPushedArtRef.current = undefined;
         void mod.setHtmlTemplate(html).catch(() => {});
-        void mod.updatePayload(JSON.stringify(payloadRef.current)).catch(() => {});
+        void mod.updatePayload(json).catch(() => {});
         if (ev.mode === 'airplay' || ev.mode === 'miracast') {
           notifyConnected(ev.mode);
         }
@@ -424,10 +436,12 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
               setNativeLanIp(status.ip);
             }
           }
-          void mod.updatePayload(JSON.stringify(payloadRef.current)).catch(() => {});
-          void mod
-            .updateArtwork(payloadRef.current.spotify.albumArtDataUri ?? null, null)
-            .catch(() => {});
+          const json = JSON.stringify(payloadRef.current);
+          const artUri = payloadRef.current.spotify.albumArtDataUri ?? null;
+          lastPushedPayloadJsonRef.current = json;
+          lastPushedArtRef.current = artUri;
+          void mod.updatePayload(json).catch(() => {});
+          void mod.updateArtwork(artUri, null).catch(() => {});
         }
       }
     });
@@ -542,12 +556,18 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
     setLanError(null);
     refreshPhoneStatus();
     const html = buildDefaultHtml(payloadRef.current, { lanMode: true });
+    const json = JSON.stringify(payloadRef.current);
+    const artUri = payloadRef.current.spotify.albumArtDataUri ?? null;
+    lastPushedPayloadJsonRef.current = json;
+    lastPushedArtRef.current = artUri;
     const res = await mod.startLanServer(
       DEFAULT_LAN_PORT,
       html,
-      JSON.stringify(payloadRef.current),
+      json,
     );
     if (!res.started || !res.pin || !res.port) {
+      lastPushedPayloadJsonRef.current = null;
+      lastPushedArtRef.current = undefined;
       const msg = '無法啟動區域網絡伺服器，請稍後再試。';
       setLanError(msg);
       return { ok: false, title: '啟動失敗', message: msg };
@@ -558,9 +578,7 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
     setLanPort(res.port);
     setLanClientConnected(false);
     setErrorOverlay(null);
-    void mod
-      .updateArtwork(payloadRef.current.spotify.albumArtDataUri ?? null, null)
-      .catch(() => {});
+    void mod.updateArtwork(artUri, null).catch(() => {});
     return { ok: true };
   }, [phoneStatus.networkType, ipAddress, refreshPhoneStatus]);
 
@@ -593,8 +611,11 @@ export function TvDisplayProvider({ children }: { children: ReactNode }) {
     if (!mod) return;
     const nextPayload = { ...payloadRef.current, error: null };
     const html = buildDefaultHtml(nextPayload, { lanMode: false });
+    const json = JSON.stringify(nextPayload);
+    lastPushedPayloadJsonRef.current = json;
+    lastPushedArtRef.current = undefined;
     await mod.setHtmlTemplate(html).catch(() => {});
-    await mod.updatePayload(JSON.stringify(nextPayload)).catch(() => {});
+    await mod.updatePayload(json).catch(() => {});
   }, []);
 
   const connectSpotify = useCallback(

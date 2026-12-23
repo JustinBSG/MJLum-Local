@@ -79,23 +79,33 @@ export function computeLatestHand(
 
 const COMPASS_ORDER: readonly Wind[] = ['east', 'south', 'west', 'north'];
 
+function formatBalanceWithSign(exact: string): { text: string; sign: TvBalanceSign } {
+  const sign = balanceSignOf(exact);
+  const display = formatBalance(exact);
+  const text = sign === 'pos' && !display.startsWith('+') ? `+${display}` : display;
+  return { text, sign };
+}
+
 function buildSessionSnapshot(
   session: Session,
   latestHand: TvLatestHand | null,
 ): TvSessionSnapshot {
   const seatedIds = new Set(seatedPlayerIds(session));
+  const playerById = new Map(session.players.map((player) => [player.id, player]));
+  const seatByWind = new Map<Wind, (typeof session.seats)[number]>();
+  for (const seat of session.seats) {
+    const wind = compassWindForSeat(session, seat.index);
+    if (wind) seatByWind.set(wind, seat);
+  }
   const seats: TvSeatCard[] = [];
 
   for (const wind of COMPASS_ORDER) {
-    const seat = session.seats.find(
-      (item) => compassWindForSeat(session, item.index) === wind,
-    );
-    const player = seat
-      ? session.players.find((item) => item.id === seat.playerId)
-      : undefined;
+    const seat = seatByWind.get(wind);
+    const player = seat?.playerId ? playerById.get(seat.playerId) : undefined;
     if (!seat || !player) continue;
     const isDealer = session.rules.trackDealer && player.id === session.dealerId;
     const delta = latestHand?.deltasByPlayerId[player.id] ?? null;
+    const balance = formatBalanceWithSign(player.balance);
     seats.push({
       wind,
       windLabel: compassLabel(wind),
@@ -103,8 +113,8 @@ function buildSessionSnapshot(
       name: player.name,
       avatar: player.avatar,
       avatarSvg: playerLogoSvg(player.avatar),
-      balanceText: formatSignedBalance(player.balance),
-      balanceSign: balanceSignOf(player.balance),
+      balanceText: balance.text,
+      balanceSign: balance.sign,
       isDealer,
       dealerBadge: isDealer ? formatDealerBadge(session.dealerMark) : null,
       deltaText: delta?.text ?? null,
@@ -114,14 +124,17 @@ function buildSessionSnapshot(
 
   const unseated: TvUnseatedPlayer[] = session.players
     .filter((player) => !seatedIds.has(player.id))
-    .map((player) => ({
-      playerId: player.id,
-      name: player.name,
-      avatar: player.avatar,
-      avatarSvg: playerLogoSvg(player.avatar),
-      balanceText: formatSignedBalance(player.balance),
-      balanceSign: balanceSignOf(player.balance),
-    }));
+    .map((player) => {
+      const balance = formatBalanceWithSign(player.balance);
+      return {
+        playerId: player.id,
+        name: player.name,
+        avatar: player.avatar,
+        avatarSvg: playerLogoSvg(player.avatar),
+        balanceText: balance.text,
+        balanceSign: balance.sign,
+      };
+    });
 
   return {
     rulesName: session.rules.name,

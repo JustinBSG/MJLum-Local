@@ -68,15 +68,21 @@ export function mergeBatterySnapshot(
   prev: RawBatterySnapshot,
 ): RawBatterySnapshot {
   if (!incoming) return prev;
-  return {
-    level: normalizeBatteryLevel(incoming.level, prev.level),
-    isCharging:
-      typeof incoming.isCharging === 'boolean' ? incoming.isCharging : prev.isCharging,
-    isLowPowerMode:
-      typeof incoming.lowPowerMode === 'boolean'
-        ? incoming.lowPowerMode
-        : prev.isLowPowerMode,
-  };
+  const level = normalizeBatteryLevel(incoming.level, prev.level);
+  const isCharging =
+    typeof incoming.isCharging === 'boolean' ? incoming.isCharging : prev.isCharging;
+  const isLowPowerMode =
+    typeof incoming.lowPowerMode === 'boolean'
+      ? incoming.lowPowerMode
+      : prev.isLowPowerMode;
+  if (
+    level === prev.level &&
+    isCharging === prev.isCharging &&
+    isLowPowerMode === prev.isLowPowerMode
+  ) {
+    return prev;
+  }
+  return { level, isCharging, isLowPowerMode };
 }
 
 export function buildPhoneStatus(raw: {

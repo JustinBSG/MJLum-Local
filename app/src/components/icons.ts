@@ -4,7 +4,6 @@ export { default as ArrowLeftRight } from "lucide-react-native/icons/arrow-left-
 export { default as ArrowRight } from "lucide-react-native/icons/arrow-right";
 export { default as ArrowUpRight } from "lucide-react-native/icons/arrow-up-right";
 export { default as Ban } from "lucide-react-native/icons/ban";
-export { default as BatteryCharging } from "lucide-react-native/icons/battery-charging";
 export { default as ChartNoAxesColumn } from "lucide-react-native/icons/chart-no-axes-column";
 export { default as Check } from "lucide-react-native/icons/check";
 export { default as CheckCircle2 } from "lucide-react-native/icons/check-circle-2";
@@ -46,5 +45,4 @@ export { default as Unlink } from "lucide-react-native/icons/unlink";
 export { default as Users } from "lucide-react-native/icons/users";
 export { default as Wallet } from "lucide-react-native/icons/wallet";
 export { default as Wifi } from "lucide-react-native/icons/wifi";
-export { default as WifiOff } from "lucide-react-native/icons/wifi-off";
 export { default as X } from "lucide-react-native/icons/x";

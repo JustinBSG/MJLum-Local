@@ -121,7 +121,20 @@ export function usePalette(): AppPalette {
   return useAppTheme().palette;
 }
 
+const styleCache = new WeakMap<object, { light?: unknown; dark?: unknown }>();
+
 export function useThemedStyles<T>(factory: (palette: AppPalette, isDark: boolean) => T): T {
   const { palette, isDark } = useAppTheme();
-  return useMemo(() => factory(palette, isDark), [factory, palette, isDark]);
+  return useMemo(() => {
+    const slot = isDark ? 'dark' : 'light';
+    let entry = styleCache.get(factory);
+    if (!entry) {
+      entry = {};
+      styleCache.set(factory, entry);
+    }
+    if (!(slot in entry)) {
+      entry[slot] = factory(palette, isDark);
+    }
+    return entry[slot] as T;
+  }, [factory, palette, isDark]);
 }

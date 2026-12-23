@@ -186,25 +186,33 @@ async function refreshTokensIfNeeded(
   }
 }
 
+const MAX_ARTWORK_CACHE_ENTRIES = 4;
+
 function arrayBufferToBase64(buffer: ArrayBuffer): string {
   const bytes = new Uint8Array(buffer);
   const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
-  let result = '';
+  const chunks = new Array<string>(Math.ceil(bytes.length / 3));
+  let out = 0;
   for (let i = 0; i < bytes.length; i += 3) {
     const a = bytes[i] ?? 0;
     const b = bytes[i + 1] ?? 0;
     const c = bytes[i + 2] ?? 0;
-    result += chars[a >> 2];
-    result += chars[((a & 3) << 4) | (b >> 4)];
-    result += i + 1 < bytes.length ? chars[((b & 15) << 2) | (c >> 6)] : '=';
-    result += i + 2 < bytes.length ? chars[c & 63] : '=';
+    chunks[out++] =
+      chars[a >> 2] +
+      chars[((a & 3) << 4) | (b >> 4)] +
+      (i + 1 < bytes.length ? chars[((b & 15) << 2) | (c >> 6)] : '=') +
+      (i + 2 < bytes.length ? chars[c & 63] : '=');
   }
-  return result;
+  return chunks.join('');
 }
 
 async function fetchArtworkDataUri(url: string): Promise<string | undefined> {
   const cached = artworkCache.get(url);
-  if (cached) return cached;
+  if (cached) {
+    artworkCache.delete(url);
+    artworkCache.set(url, cached);
+    return cached;
+  }
   try {
     const res = await fetch(url);
     if (!res.ok) return undefined;
@@ -212,7 +220,7 @@ async function fetchArtworkDataUri(url: string): Promise<string | undefined> {
     const buf = await res.arrayBuffer();
     if (buf.byteLength > 2 * 1024 * 1024) return undefined;
     const dataUri = `data:${contentType};base64,${arrayBufferToBase64(buf)}`;
-    if (artworkCache.size >= 8) {
+    if (artworkCache.size >= MAX_ARTWORK_CACHE_ENTRIES) {
       const oldestKey = artworkCache.keys().next().value;
       if (oldestKey) artworkCache.delete(oldestKey);
     }

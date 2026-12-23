@@ -166,5 +166,9 @@ describe('phone-status-logic', () => {
       isCharging: false,
       isLowPowerMode: false,
     });
+    assert.equal(
+      mergeBatterySnapshot({ level: 0.3, isCharging: false, lowPowerMode: false }, initial),
+      initial,
+    );
   });
 });

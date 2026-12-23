@@ -127,7 +127,16 @@ export function usePhoneStatus(timeFormat: TvTimeFormat): PhoneTelemetry {
 
     function refreshAll() {
       if (!live) return;
-      setNow(new Date());
+      const nextNow = new Date();
+      setNow((prev) =>
+        prev.getMinutes() === nextNow.getMinutes() &&
+        prev.getHours() === nextNow.getHours() &&
+        prev.getDate() === nextNow.getDate() &&
+        prev.getMonth() === nextNow.getMonth() &&
+        prev.getFullYear() === nextNow.getFullYear()
+          ? prev
+          : nextNow,
+      );
       if (Platform.OS !== 'web') {
         void refreshBattery();
         void refreshNetwork();
