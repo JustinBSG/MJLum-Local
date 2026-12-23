@@ -302,4 +302,38 @@ describe('render-tv-html', () => {
     assert.ok(html.includes('lastUnseatedSig'));
     assert.ok(html.includes("scheduleMarqueeRefresh('unseated')"));
   });
+
+  it('applies Apple Liquid Glass styling, ambient album-art glow, and accessibility fallbacks', () => {
+    const payload = buildTvDisplayPayload({
+      session: null,
+      isOnActiveTable: false,
+      latestHand: null,
+      dice: null,
+      spotify,
+      phoneStatus: phone,
+      theme: 'dark',
+      error: null,
+      nowMs: 1000,
+    });
+
+    const html = buildTvHtmlDocument(payload, { lanMode: true });
+    for (const marker of [
+      '<meta name="color-scheme" content="dark light" />',
+      'backdrop-filter:',
+      '-webkit-backdrop-filter:',
+      'saturate(',
+      'inset 0 1px 0',
+      'id="spAmbient"',
+      'id="spAmbientImg"',
+      'class="pin-card"',
+      '@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)))',
+      '@media (prefers-reduced-transparency: reduce)',
+      '@media (forced-colors: active)',
+    ]) {
+      assert.ok(html.includes(marker), `Expected HTML to include ${marker}`);
+    }
+    const errIdx = html.indexOf('.black-error-scene {');
+    assert.ok(errIdx > -1);
+    assert.ok(html.slice(errIdx, errIdx + 120).includes('background: #000000;'));
+  });
 });

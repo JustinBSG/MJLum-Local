@@ -12,6 +12,7 @@ import { type AppPalette } from "@/constants/theme";
 import { APP_LOCALE } from "@/locale";
 import { useAppTheme, useThemedStyles } from "@/theme/app-theme-context";
 import { useTvDisplay } from "@/tv/tv-display-context";
+import { GlassSurface } from "./glass-surface";
 import { Clock, Link2, Monitor, Music, Smartphone, Tv, Unlink, Wifi } from "./icons";
 import { Action } from "./table-ui";
 import { ThemedText } from "./themed-text";
@@ -63,14 +64,20 @@ export function TvSharePopup({ onClose }: { onClose: () => void }) {
             電視投放
           </ThemedText>
         </View>
-        <View
+        <GlassSurface
+          elevated={false}
+          tintColor={
+            tv.connected || tv.lanClientConnected
+              ? palette.positiveTint
+              : undefined
+          }
           style={[
             styles.statusPill,
             {
-              backgroundColor:
+              borderColor:
                 tv.connected || tv.lanClientConnected
-                  ? palette.positiveTint
-                  : palette.fill,
+                  ? palette.positiveBorder
+                  : palette.glassBorder,
             },
           ]}
         >
@@ -85,7 +92,7 @@ export function TvSharePopup({ onClose }: { onClose: () => void }) {
           >
             {statusText}
           </ThemedText>
-        </View>
+        </GlassSurface>
       </View>
 
       <ThemedText type="small" themeColor="textSecondary">
@@ -413,7 +420,12 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       gap: 10,
     },
     headerTitleRow: { flexDirection: "row", alignItems: "center", gap: 8 },
-    statusPill: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 999 },
+    statusPill: {
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 999,
+      borderWidth: StyleSheet.hairlineWidth,
+    },
     card: {
       backgroundColor: palette.modalCard,
       borderRadius: 18,
@@ -432,6 +444,7 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       gap: 6,
       padding: 12,
       borderRadius: 14,
+      borderCurve: "continuous",
       backgroundColor: palette.modalGrouped,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: palette.inputBorder,
@@ -445,6 +458,7 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
     hintBox: {
       padding: 12,
       borderRadius: 12,
+      borderCurve: "continuous",
       backgroundColor: palette.modalGrouped,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: palette.inputBorder,
@@ -452,6 +466,7 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
     errorBox: {
       padding: 10,
       borderRadius: 12,
+      borderCurve: "continuous",
       backgroundColor: palette.negativeTint,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: palette.negativeBorder,
@@ -460,6 +475,7 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       gap: 8,
       padding: 12,
       borderRadius: 14,
+      borderCurve: "continuous",
       backgroundColor: palette.modalGrouped,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: palette.inputBorder,
@@ -483,6 +499,7 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       paddingHorizontal: 14,
       paddingVertical: 12,
       borderRadius: 12,
+      borderCurve: "continuous",
     },
     pinDigits: {
       fontSize: 28,
@@ -496,6 +513,7 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
     input: {
       backgroundColor: palette.modalGrouped,
       borderRadius: 12,
+      borderCurve: "continuous",
       paddingHorizontal: 12,
       paddingVertical: 10,
       fontSize: 14,

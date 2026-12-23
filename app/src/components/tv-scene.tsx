@@ -12,7 +12,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from "react-native";
-import Svg, { Circle, Path, Rect } from "react-native-svg";
+import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 
 import { interpolateSpotifyProgress } from "@/tv/spotify-logic";
 import type { TvBalanceSign, TvDisplayPayload, TvSeatCard } from "@/tv/types";
@@ -128,55 +128,69 @@ function IosBatteryBolt({
 function getTvColors(isLight: boolean) {
   if (isLight) {
     return {
-      bg: "#F1F5F9",
-      boardBg: "#F8FAFC",
-      surface: "#FFFFFF",
-      surface2: "#F1F5F9",
-      border: "#E2E8F0",
-      borderStrong: "#CBD5E1",
+      bg: "#EDF2F9",
+      boardBg: "rgba(255, 255, 255, 0.56)",
+      surface: "rgba(255, 255, 255, 0.72)",
+      surface2: "rgba(255, 255, 255, 0.62)",
+      capsule: "rgba(255, 255, 255, 0.68)",
+      border: "rgba(255, 255, 255, 0.85)",
+      borderStrong: "rgba(15, 23, 42, 0.14)",
+      specular: "rgba(255, 255, 255, 0.95)",
       text: "#0F172A",
-      muted: "#64748B",
+      muted: "rgba(30, 41, 59, 0.68)",
       accent: "#007AFF",
-      dealerBg: "#FEF3C7",
-      dealerBorder: "#F59E0B",
-      dealerText: "#B45309",
-      pos: "#166534",
+      dealerBg: "rgba(254, 243, 199, 0.84)",
+      dealerBorder: "rgba(245, 158, 11, 0.85)",
+      dealerText: "#92400E",
+      pos: "#15803D",
       neg: "#B42318",
-      poolBg: "#FEF9C3",
+      poolBg: "rgba(254, 249, 195, 0.86)",
+      poolBorder: "rgba(202, 138, 4, 0.28)",
       poolText: "#854D0E",
-      pillBg: "#E2E8F0",
-      track: "#CBD5E1",
+      pillBg: "rgba(15, 23, 42, 0.08)",
+      track: "rgba(15, 23, 42, 0.14)",
       fill: "#0F172A",
       batteryTrack: "rgba(15, 23, 42, 0.44)",
       batteryCap: "rgba(15, 23, 42, 0.44)",
       batteryText: "#FFFFFF",
       batteryFill: "#0F172A",
+      toastBg: "rgba(255, 255, 255, 0.88)",
+      toastText: "#0F172A",
+      toastSub: "rgba(30, 41, 59, 0.76)",
+      overlayBg: "rgba(15, 23, 42, 0.36)",
     };
   }
   return {
-    bg: "#0B1120",
-    boardBg: "#10182B",
-    surface: "#16213A",
-    surface2: "#1E2C4A",
-    border: "rgba(148, 163, 184, 0.2)",
-    borderStrong: "rgba(148, 163, 184, 0.35)",
+    bg: "#060913",
+    boardBg: "rgba(20, 30, 52, 0.56)",
+    surface: "rgba(28, 40, 66, 0.62)",
+    surface2: "rgba(46, 62, 98, 0.54)",
+    capsule: "rgba(20, 30, 52, 0.64)",
+    border: "rgba(255, 255, 255, 0.18)",
+    borderStrong: "rgba(255, 255, 255, 0.3)",
+    specular: "rgba(255, 255, 255, 0.32)",
     text: "#F8FAFC",
-    muted: "#94A3B8",
-    accent: "#2563EB",
-    dealerBg: "rgba(245, 158, 11, 0.16)",
-    dealerBorder: "#F59E0B",
-    dealerText: "#FBBF24",
+    muted: "rgba(226, 232, 240, 0.72)",
+    accent: "#0A84FF",
+    dealerBg: "rgba(255, 191, 36, 0.2)",
+    dealerBorder: "rgba(251, 191, 36, 0.8)",
+    dealerText: "#FFD666",
     pos: "#4ADE80",
-    neg: "#F87171",
-    poolBg: "rgba(250, 204, 21, 0.14)",
+    neg: "#FF6B6B",
+    poolBg: "rgba(250, 204, 21, 0.18)",
+    poolBorder: "rgba(253, 224, 71, 0.34)",
     poolText: "#FDE047",
-    pillBg: "rgba(148, 163, 184, 0.14)",
-    track: "rgba(255, 255, 255, 0.16)",
+    pillBg: "rgba(255, 255, 255, 0.12)",
+    track: "rgba(255, 255, 255, 0.18)",
     fill: "#F8FAFC",
     batteryTrack: "rgba(255, 255, 255, 0.34)",
     batteryCap: "rgba(255, 255, 255, 0.38)",
     batteryText: "#0B1120",
     batteryFill: "#FFFFFF",
+    toastBg: "rgba(16, 24, 42, 0.84)",
+    toastText: "#F8FAFC",
+    toastSub: "rgba(226, 232, 240, 0.8)",
+    overlayBg: "rgba(2, 6, 23, 0.58)",
   };
 }
 
@@ -555,7 +569,8 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
           {
             backgroundColor: seat.isDealer ? colors.dealerBg : colors.surface,
             borderColor: seat.isDealer ? colors.dealerBorder : colors.border,
-            borderRadius: Math.max(4, 1.4 * vw),
+            borderTopColor: seat.isDealer ? colors.dealerBorder : colors.specular,
+            borderRadius: Math.max(5, 1.55 * vw),
             paddingHorizontal: 0.5 * vw,
             paddingVertical: 0.45 * vw * seatScale,
             gap: 0.15 * vw * seatScale,
@@ -725,27 +740,79 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
         },
       ]}
     >
+      {/* Ambient Liquid Glass Mesh Backdrop */}
+      <View style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Svg
+          width="100%"
+          height="100%"
+          viewBox="0 0 1600 900"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden
+        >
+          <Defs>
+            <RadialGradient id="tvMeshBlue" cx="14%" cy="16%" rx="56%" ry="56%">
+              <Stop
+                offset="0%"
+                stopColor={isLight ? "#7DBEFF" : "#3882F6"}
+                stopOpacity={isLight ? "0.42" : "0.32"}
+              />
+              <Stop offset="100%" stopColor={isLight ? "#EDF2F9" : "#060913"} stopOpacity="0" />
+            </RadialGradient>
+            <RadialGradient id="tvMeshGreen" cx="86%" cy="20%" rx="50%" ry="52%">
+              <Stop
+                offset="0%"
+                stopColor={isLight ? "#78E0B2" : "#1DB954"}
+                stopOpacity={isLight ? "0.32" : "0.24"}
+              />
+              <Stop offset="100%" stopColor={isLight ? "#EDF2F9" : "#060913"} stopOpacity="0" />
+            </RadialGradient>
+            <RadialGradient id="tvMeshIndigo" cx="52%" cy="94%" rx="54%" ry="50%">
+              <Stop
+                offset="0%"
+                stopColor={isLight ? "#C0B4FF" : "#6366F1"}
+                stopOpacity={isLight ? "0.34" : "0.24"}
+              />
+              <Stop offset="100%" stopColor={isLight ? "#EDF2F9" : "#060913"} stopOpacity="0" />
+            </RadialGradient>
+          </Defs>
+          <Rect x={0} y={0} width={1600} height={900} fill={colors.bg} />
+          <Rect x={0} y={0} width={1600} height={900} fill="url(#tvMeshBlue)" />
+          <Rect x={0} y={0} width={1600} height={900} fill="url(#tvMeshGreen)" />
+          <Rect x={0} y={0} width={1600} height={900} fill="url(#tvMeshIndigo)" />
+        </Svg>
+      </View>
+
       {/* Top Bar */}
       <View
         style={[
           styles.topBar,
           {
-            borderBottomColor: colors.border,
-            paddingBottom: 0.9 * vw,
             gap: 1.0 * vw,
           },
         ]}
       >
-        <View style={[styles.topLeft, { gap: 0.8 * vw }]}>
-          <View style={[styles.brandGroup, { gap: 0.55 * vw }]}>
-            <BrandMark size={Math.max(8, Math.round(2.3 * vw))} />
+        <View style={[styles.topLeft, { gap: 0.75 * vw }]}>
+          <View
+            style={[
+              styles.brandGroup,
+              {
+                backgroundColor: colors.capsule,
+                borderColor: colors.border,
+                borderTopColor: colors.specular,
+                gap: 0.55 * vw,
+                paddingHorizontal: 0.9 * vw,
+                paddingVertical: 0.35 * vw,
+              },
+            ]}
+          >
+            <BrandMark size={Math.max(8, Math.round(2.1 * vw))} />
             <Text
               style={[
                 styles.brandTitle,
                 {
                   color: colors.text,
                   fontSize: brandFont,
-                  lineHeight: Math.ceil(brandFont * 1.25),
+                  lineHeight: Math.ceil(brandFont * 1.2),
                 },
               ]}
               numberOfLines={1}
@@ -759,10 +826,11 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                 style={[
                   styles.chip,
                   {
-                    backgroundColor: colors.surface,
+                    backgroundColor: colors.capsule,
                     borderColor: colors.border,
+                    borderTopColor: colors.specular,
                     paddingHorizontal: 0.85 * vw,
-                    paddingVertical: 0.25 * vw,
+                    paddingVertical: 0.35 * vw,
                   },
                 ]}
               >
@@ -784,10 +852,11 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                 style={[
                   styles.chip,
                   {
-                    backgroundColor: colors.surface,
+                    backgroundColor: colors.capsule,
                     borderColor: colors.border,
+                    borderTopColor: colors.specular,
                     paddingHorizontal: 0.85 * vw,
-                    paddingVertical: 0.25 * vw,
+                    paddingVertical: 0.35 * vw,
                   },
                 ]}
               >
@@ -808,7 +877,19 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
             </>
           ) : null}
         </View>
-        <View style={[styles.topRight, { gap: 0.75 * vw }]}>
+        <View
+          style={[
+            styles.topRight,
+            {
+              backgroundColor: colors.capsule,
+              borderColor: colors.border,
+              borderTopColor: colors.specular,
+              paddingHorizontal: 1.0 * vw,
+              paddingVertical: 0.38 * vw,
+              gap: 0.72 * vw,
+            },
+          ]}
+        >
           <Text
             style={[
               styles.statusDate,
@@ -965,7 +1046,8 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                 {
                   backgroundColor: colors.boardBg,
                   borderColor: colors.border,
-                  borderRadius: Math.max(5, 1.8 * vw),
+                  borderTopColor: colors.specular,
+                  borderRadius: Math.max(6, 2.2 * vw),
                   gap: 1.1 * vw,
                   padding: 2.5 * vw,
                 },
@@ -1005,7 +1087,8 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                   {
                     backgroundColor: colors.boardBg,
                     borderColor: colors.border,
-                    borderRadius: Math.max(5, 1.8 * vw),
+                    borderTopColor: colors.specular,
+                    borderRadius: Math.max(6, 2.2 * vw),
                     paddingVertical: 1.1 * vw,
                     paddingHorizontal: 1.6 * vw,
                     gap: 0.55 * vw,
@@ -1035,8 +1118,9 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                           style={[
                             styles.windPills,
                             {
-                              backgroundColor: colors.surface,
+                              backgroundColor: colors.capsule,
                               borderColor: colors.border,
+                              borderTopColor: colors.specular,
                               gap: 0.4 * vw,
                               padding: 0.35 * vw,
                             },
@@ -1079,6 +1163,7 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                           styles.poolBadge,
                           {
                             backgroundColor: colors.poolBg,
+                            borderColor: colors.poolBorder,
                             paddingHorizontal: 0.8 * vw,
                             paddingVertical: 0.25 * vw,
                           },
@@ -1112,9 +1197,10 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                     {
                       backgroundColor: colors.surface,
                       borderColor: colors.border,
-                      borderRadius: Math.max(4, 1.2 * vw),
-                      paddingVertical: 0.65 * vw,
-                      paddingHorizontal: 1.1 * vw,
+                      borderTopColor: colors.specular,
+                      borderRadius: 999,
+                      paddingVertical: 0.62 * vw,
+                      paddingHorizontal: 1.15 * vw,
                       gap: 0.9 * vw,
                     },
                   ]}
@@ -1149,6 +1235,7 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                           {
                             backgroundColor: colors.surface2,
                             borderColor: colors.border,
+                            borderTopColor: colors.specular,
                             gap: 0.45 * vw,
                             paddingHorizontal: 0.75 * vw,
                             paddingVertical: 0.28 * vw,
@@ -1199,14 +1286,29 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
           style={[
             styles.rightPane,
             {
-              borderRadius: Math.max(6, 2.0 * vw),
+              borderRadius: Math.max(6, 2.2 * vw),
               padding: 1.4 * vw,
             },
             sp.status === "empty"
               ? { backgroundColor: "transparent", borderColor: "transparent" }
-              : { backgroundColor: colors.surface, borderColor: colors.border },
+              : {
+                  backgroundColor: colors.surface,
+                  borderColor: colors.border,
+                  borderTopColor: colors.specular,
+                },
           ]}
         >
+          {(sp.status === "playing" || sp.status === "paused") && artUri ? (
+            <View style={StyleSheet.absoluteFill} pointerEvents="none">
+              <Image
+                source={{ uri: artUri }}
+                blurRadius={24}
+                resizeMode="cover"
+                accessible={false}
+                style={[styles.spAmbientImg, { opacity: isLight ? 0.16 : 0.28 }]}
+              />
+            </View>
+          ) : null}
           {sp.status === "playing" || sp.status === "paused" ? (
             <View style={[styles.spTrack, { gap: 0.75 * vw }]}>
               <View style={styles.spHeader}>
@@ -1233,7 +1335,7 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                   {
                     borderColor: colors.border,
                     backgroundColor: colors.surface2,
-                    borderRadius: Math.max(3, 1.1 * vw),
+                    borderRadius: Math.max(4, 1.35 * vw),
                     maxHeight: 20 * vw,
                     maxWidth: 20 * vw,
                   },
@@ -1347,8 +1449,9 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
                       width: spStateSize,
                       height: spStateSize,
                       borderRadius: spStateSize / 2,
-                      backgroundColor: colors.surface2,
+                      backgroundColor: colors.capsule,
                       borderColor: colors.border,
+                      borderTopColor: colors.specular,
                     },
                   ]}
                 >
@@ -1401,11 +1504,20 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
 
       {/* Temporary Latest Hand Banner */}
       {payload.latestHand && !isIdle ? (
-        <View style={styles.handBanner}>
-          <View style={styles.handTag}>
+        <View
+          style={[
+            styles.handBanner,
+            {
+              backgroundColor: colors.toastBg,
+              borderColor: "rgba(56, 189, 248, 0.56)",
+              borderTopColor: colors.specular,
+            },
+          ]}
+        >
+          <View style={[styles.handTag, { backgroundColor: colors.accent }]}>
             <Text style={styles.handTagText}>最新一手</Text>
           </View>
-          <Text style={styles.handText} numberOfLines={1}>
+          <Text style={[styles.handText, { color: colors.toastText }]} numberOfLines={1}>
             {payload.latestHand.summary}
           </Text>
         </View>
@@ -1417,12 +1529,14 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
           style={[
             styles.connToast,
             {
+              backgroundColor: colors.toastBg,
+              borderTopColor: colors.specular,
               borderColor:
                 payload.connectionNotice.kind === "connected"
-                  ? "#22C55E"
+                  ? "rgba(34, 197, 94, 0.68)"
                   : payload.connectionNotice.kind === "reconnected"
-                    ? "#38BDF8"
-                    : "#F59E0B",
+                    ? "rgba(56, 189, 248, 0.68)"
+                    : "rgba(245, 158, 11, 0.72)",
             },
           ]}
         >
@@ -1439,9 +1553,11 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
               },
             ]}
           />
-          <Text style={styles.connTitle}>{payload.connectionNotice.title}</Text>
+          <Text style={[styles.connTitle, { color: colors.toastText }]}>
+            {payload.connectionNotice.title}
+          </Text>
           {payload.connectionNotice.message ? (
-            <Text style={styles.connMsg} numberOfLines={1}>
+            <Text style={[styles.connMsg, { color: colors.toastSub }]} numberOfLines={1}>
               {payload.connectionNotice.message}
             </Text>
           ) : null}
@@ -1450,11 +1566,15 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
 
       {/* Dice Overlay */}
       {payload.dice && !isIdle ? (
-        <View style={styles.diceOverlay}>
+        <View style={[styles.diceOverlay, { backgroundColor: colors.overlayBg }]}>
           <View
             style={[
               styles.diceModal,
-              { backgroundColor: colors.surface, borderColor: colors.borderStrong },
+              {
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
+                borderTopColor: colors.specular,
+              },
             ]}
           >
             <Text style={[styles.diceLabel, { color: colors.muted }]}>
@@ -1501,7 +1621,8 @@ const styles = StyleSheet.create({
     width: "100%",
     aspectRatio: 16 / 9,
     borderRadius: 12,
-    borderWidth: 1.5,
+    borderCurve: "continuous",
+    borderWidth: 1,
     padding: 8,
     gap: 6,
     overflow: "hidden",
@@ -1511,20 +1632,32 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    paddingBottom: 4,
-    borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 6,
   },
   topLeft: { flexDirection: "row", alignItems: "center", gap: 4, flex: 1, minWidth: 0 },
-  brandGroup: { flexDirection: "row", alignItems: "center", gap: 3, flexShrink: 0 },
+  brandGroup: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    flexShrink: 0,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   brandTitle: { fontSize: 9, fontWeight: "800" },
   chip: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, flexShrink: 1 },
   chipText: { fontSize: 6.5, fontWeight: "600" },
-  topRight: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 0 },
+  topRight: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    flexShrink: 0,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   statusDate: { fontSize: 6.5 },
   statusTime: { fontSize: 8, fontWeight: "700", fontVariant: ["tabular-nums"] },
   statusDivider: { width: StyleSheet.hairlineWidth, height: 8 },
-  netTag: { paddingHorizontal: 3, paddingVertical: 1, borderRadius: 3 },
+  netTag: { paddingHorizontal: 3, paddingVertical: 1, borderRadius: 999 },
   netTagText: { fontSize: 6, fontWeight: "600" },
   batWrap: { flexDirection: "row", alignItems: "center", gap: 1.5 },
   batBody: {
@@ -1564,7 +1697,8 @@ const styles = StyleSheet.create({
   },
   compassBoard: {
     flex: 1,
-    borderRadius: 8,
+    borderRadius: 10,
+    borderCurve: "continuous",
     borderWidth: StyleSheet.hairlineWidth,
     padding: 5,
     justifyContent: "space-between",
@@ -1582,6 +1716,7 @@ const styles = StyleSheet.create({
     height: "100%",
     aspectRatio: 19 / 26,
     borderRadius: 7,
+    borderCurve: "continuous",
     borderWidth: 1,
     alignItems: "center",
     justifyContent: "center",
@@ -1596,7 +1731,7 @@ const styles = StyleSheet.create({
     top: 2,
     right: 2,
     paddingHorizontal: 3,
-    borderRadius: 3,
+    borderRadius: 999,
     borderWidth: StyleSheet.hairlineWidth,
   },
   dealerBadgeText: { fontSize: 5.5, fontWeight: "800" },
@@ -1605,7 +1740,7 @@ const styles = StyleSheet.create({
     bottom: 2,
     right: 2,
     paddingHorizontal: 3,
-    borderRadius: 3,
+    borderRadius: 999,
   },
   seatDeltaText: { fontSize: 5, fontWeight: "800", fontVariant: ["tabular-nums"] },
   seatWind: { fontSize: 6, fontWeight: "600" },
@@ -1622,7 +1757,12 @@ const styles = StyleSheet.create({
   },
   windPill: { width: 11, height: 11, borderRadius: 6, alignItems: "center", justifyContent: "center" },
   windPillText: { fontSize: 6, fontWeight: "700" },
-  poolBadge: { paddingHorizontal: 5, paddingVertical: 1, borderRadius: 999 },
+  poolBadge: {
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: 999,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
   poolText: { fontSize: 6.5, fontWeight: "700", fontVariant: ["tabular-nums"] },
 
   unseatedStrip: {
@@ -1631,7 +1771,8 @@ const styles = StyleSheet.create({
     gap: 4,
     paddingHorizontal: 6,
     paddingVertical: 3,
-    borderRadius: 6,
+    borderRadius: 999,
+    borderCurve: "continuous",
     borderWidth: StyleSheet.hairlineWidth,
     minWidth: 0,
     overflow: "hidden",
@@ -1653,7 +1794,8 @@ const styles = StyleSheet.create({
 
   idleBox: {
     flex: 1,
-    borderRadius: 8,
+    borderRadius: 10,
+    borderCurve: "continuous",
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: "center",
     justifyContent: "center",
@@ -1670,12 +1812,15 @@ const styles = StyleSheet.create({
     minHeight: 0,
     minWidth: 0,
     overflow: "hidden",
-    borderRadius: 8,
+    borderRadius: 10,
+    borderCurve: "continuous",
     borderWidth: StyleSheet.hairlineWidth,
     padding: 6,
     justifyContent: "space-between",
+    position: "relative",
   },
-  spTrack: { flex: 1, minWidth: 0, minHeight: 0, justifyContent: "space-between", gap: 3 },
+  spAmbientImg: { width: "100%", height: "100%", transform: [{ scale: 1.2 }] },
+  spTrack: { flex: 1, minWidth: 0, minHeight: 0, justifyContent: "space-between", gap: 3, zIndex: 1 },
   marqueeWrap: { width: "100%", overflow: "hidden" },
   marqueeStripWrap: { overflow: "hidden" },
   marqueeContent: { flexGrow: 0, alignItems: "center" },
@@ -1687,7 +1832,8 @@ const styles = StyleSheet.create({
   spArtBox: {
     width: "100%",
     aspectRatio: 1,
-    borderRadius: 5,
+    borderRadius: 6,
+    borderCurve: "continuous",
     borderWidth: StyleSheet.hairlineWidth,
     overflow: "hidden",
     alignItems: "center",
@@ -1716,6 +1862,7 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     gap: 4,
     paddingHorizontal: 4,
+    zIndex: 1,
   },
   spMsgTitle: { fontSize: 7.5, fontWeight: "700", textAlign: "center" },
   spMsgSub: { fontSize: 6, textAlign: "center" },
@@ -1728,16 +1875,15 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    backgroundColor: "rgba(15, 23, 42, 0.94)",
-    borderRadius: 6,
+    borderRadius: 999,
+    borderCurve: "continuous",
     borderWidth: 1,
-    borderColor: "#38BDF8",
-    paddingHorizontal: 7,
+    paddingHorizontal: 8,
     paddingVertical: 4,
   },
-  handTag: { backgroundColor: "#0284C7", borderRadius: 4, paddingHorizontal: 4, paddingVertical: 1 },
+  handTag: { borderRadius: 999, paddingHorizontal: 5, paddingVertical: 1 },
   handTagText: { fontSize: 6.5, fontWeight: "800", color: "#FFFFFF" },
-  handText: { flex: 1, fontSize: 8, fontWeight: "700", color: "#F8FAFC" },
+  handText: { flex: 1, fontSize: 8, fontWeight: "700" },
 
   connToast: {
     position: "absolute",
@@ -1746,7 +1892,6 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     gap: 4,
-    backgroundColor: "rgba(15, 23, 42, 0.94)",
     borderRadius: 999,
     borderWidth: 1,
     paddingHorizontal: 8,
@@ -1754,8 +1899,8 @@ const styles = StyleSheet.create({
     maxWidth: "78%",
   },
   connDot: { width: 5, height: 5, borderRadius: 2.5 },
-  connTitle: { fontSize: 6.5, fontWeight: "800", color: "#F8FAFC" },
-  connMsg: { fontSize: 6, color: "#CBD5E1", flexShrink: 1 },
+  connTitle: { fontSize: 6.5, fontWeight: "800" },
+  connMsg: { fontSize: 6, flexShrink: 1 },
 
   diceOverlay: {
     position: "absolute",
@@ -1763,13 +1908,13 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: "rgba(2, 6, 23, 0.78)",
     alignItems: "center",
     justifyContent: "center",
   },
   diceModal: {
-    borderRadius: 10,
-    borderWidth: 1.5,
+    borderRadius: 12,
+    borderCurve: "continuous",
+    borderWidth: 1,
     paddingHorizontal: 14,
     paddingVertical: 10,
     alignItems: "center",
