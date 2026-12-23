@@ -1,6 +1,6 @@
 {
   "name": "app",
-  "version": "1.5.0",
+  "version": "beta 261224",
   "main": "expo-router/entry",
   "dependencies": {
     "expo": "~58.0.25",
