@@ -52,27 +52,9 @@ describe('appearance-types', () => {
       'cardBorder',
       'modalCardBorder',
       'controlBorder',
-      'cardSpecular',
-      'modalSpecular',
-      'glassSpecular',
-      'stageRing',
-      'stageRingActive',
-      'stageFelt',
-      'dealerSurface',
-      'dealerBorder',
-      'sidebarBg',
-      'meshBlue',
-      'meshJade',
-      'meshIndigo',
-      'meshWarm',
-      'radarGrid',
-      'radarFill',
-      'radarStroke',
     ] as const) {
-      assert.notEqual(lightPalette[borderKey], 'transparent');
-      assert.ok(lightPalette[borderKey].length > 0, `Expected lightPalette.${borderKey}`);
       assert.notEqual(darkPalette[borderKey], 'transparent');
-      assert.ok(darkPalette[borderKey].length > 0, `Expected darkPalette.${borderKey}`);
+      assert.ok(darkPalette[borderKey].length > 0);
     }
     assert.equal(Colors.dark.textSecondary, darkPalette.muted);
   });

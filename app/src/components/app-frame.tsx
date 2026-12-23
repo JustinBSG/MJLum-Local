@@ -2,10 +2,10 @@ import type { ReactNode } from "react";
 import { StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { router, usePathname } from "expo-router";
+import { RotateCw } from "./icons";
 import { type AppPalette } from "@/constants/theme";
 import { useIPadLayout } from "@/hooks/use-ipad-layout";
 import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
-import { AmbientBackdrop, EmptyStateGraphic } from "./apple-graphics";
 import { GlassBackButton } from "./glass-surface";
 import { ThemedText } from "./themed-text";
 
@@ -27,9 +27,10 @@ export function AppFrame({ children }: { children: ReactNode }) {
     >
       {requiresRotate ? (
         <View style={styles.rotateWrap}>
-          <AmbientBackdrop variant="subtle" />
           <View style={styles.rotateCard}>
-            <EmptyStateGraphic kind="rotate" />
+            <View style={styles.rotateIconTile}>
+              <RotateCw size={24} color="#FFFFFF" aria-hidden />
+            </View>
             <ThemedText type="subtitle" style={{ textAlign: "center" }}>
               請橫向使用 iPad
             </ThemedText>
@@ -95,7 +96,15 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       backgroundColor: palette.surface,
       borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
       borderColor: palette.cardBorder,
-      borderTopColor: palette.cardSpecular,
       boxShadow: `0 4px 20px ${palette.shadow}`,
+    },
+    rotateIconTile: {
+      width: 48,
+      height: 48,
+      borderRadius: 12,
+      borderCurve: "continuous",
+      backgroundColor: palette.primary,
+      alignItems: "center",
+      justifyContent: "center",
     },
   });

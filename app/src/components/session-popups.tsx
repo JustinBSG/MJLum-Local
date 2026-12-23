@@ -3040,7 +3040,6 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       borderCurve: "continuous",
       borderWidth: 1,
       borderColor: palette.modalBorder,
-      borderTopColor: palette.modalSpecular,
       boxShadow: isDark
         ? "0 24px 60px rgba(0, 0, 0, 0.65)"
         : "0 20px 50px rgba(0, 0, 0, 0.25)",
@@ -3079,10 +3078,9 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       borderCurve: "continuous",
       borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
       borderColor: palette.modalCardBorder,
-      borderTopColor: palette.cardSpecular,
       padding: 14,
       gap: 10,
-      boxShadow: `0 2px 10px ${palette.shadow}`,
+      boxShadow: `0 1px 6px ${palette.shadow}`,
     },
     panel: {
       gap: 14,
@@ -3092,8 +3090,7 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       backgroundColor: palette.modalCard,
       borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
       borderColor: palette.modalCardBorder,
-      borderTopColor: palette.cardSpecular,
-      boxShadow: `0 2px 10px ${palette.shadow}`,
+      boxShadow: `0 1px 4px ${palette.shadow}`,
     },
     sectionHeader: {
       flexDirection: "row",
