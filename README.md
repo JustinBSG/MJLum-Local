@@ -6,16 +6,16 @@ MJLum runs on one device at the table, stores records locally, and requires no a
 
 ## Current release
 
-**Version 1 · Release 1** has completed UAT and is available on `main`.
+**Version 1 · Release 2** has completed UAT and is available on `main`.
 
 | Item | Value |
 |---|---|
-| App version | `1.4.0` |
-| Release / native build | `1` / `9` |
-| Git tag | [`v1.4.0`](https://github.com/JustinBSG/MJLum/tree/v1.4.0) |
+| App version | `1.5.0` |
+| Release / native build | `2` / `10` |
+| Git tag | [`v1.5.0`](https://github.com/JustinBSG/MJLum/tree/v1.5.0) |
 | Target platforms | iOS, iPadOS, and Android |
 
-See the [release notes](docs/releases/v1.4.0.md) for the release scope and validation record. This is a source-code release; signed installers and app-store distribution are separate steps.
+See the [release notes](docs/releases/v1.5.0.md) for the release scope and validation record. This is a source-code release; signed installers and app-store distribution are separate steps.
 
 ## Features
 
@@ -25,7 +25,8 @@ See the [release notes](docs/releases/v1.4.0.md) for the release scope and valid
 - **Live scores and progress:** large balance displays, dealer indicators, prevailing-wind or hand-count views, and confirmation dialogs for draws and undo.
 - **History and settlement:** locally saved sessions, event and score tables, undo/redo, supported record edits, net balances, and unallocated Jackpot funds. Settlement does not generate transfer pairings.
 - **Statistics and utilities:** player counts and rates, titles, and animated rolls of one to nine dice with reduced-motion support.
-- **Table-friendly interface:** Apple Liquid Glass interactive buttons, chips, numeric keypad, avatar pickers, and navigation chrome (with automatic reduced-transparency fallback), uniform full-label action buttons without truncation, grouped-card session modals (including `莊家設定` and `牌桌工具`), a fixed non-scrolling home screen, responsive phone and landscape iPadOS layouts, a light theme, and an original Mahjong-tile mascot and loading screen.
+- **Table-friendly interface:** Apple Liquid Glass interactive buttons, chips, numeric keypad, avatar pickers, and navigation chrome (with automatic reduced-transparency fallback), uniform full-label action buttons without truncation, grouped-card session modals (including `莊家設定` and `牌桌工具`), a fixed non-scrolling home screen with app version label, responsive phone and landscape iPadOS layouts, light and dark appearance modes (`跟隨系統` / `淺色` / `深色`), and an original Mahjong-tile mascot and loading screen.
+- **Wireless TV display:** free, local wireless 16:9 TV display (`電視投放`) via Local LAN browser server on iOS/Android plus AirPlay (iOS) and Miracast (Android), featuring Apple Liquid Glass styling, optional display-only Spotify now-playing metadata, and phone status-bar telemetry (date, 24h/12h clock, Wi-Fi strength, and iOS-style pill battery).
 
 Scoring follows the documented product rules. Unsupported combinations remain blocked rather than receiving an assumed formula. See the [scoring and session guide](docs/guide.md) for details.
 
@@ -65,7 +66,7 @@ npx tsc --noEmit
 npm test
 ```
 
-The release passed lint, TypeScript, 118 automated tests, and production bundle exports for iOS and Android.
+The release passed lint, TypeScript, and 155 automated unit tests across 46 suites.
 
 | Location | Purpose |
 |---|---|
@@ -84,11 +85,11 @@ iOS and Android persist records locally. The web version is an interface preview
 | Document | Contents |
 |---|---|
 | [Documentation index](docs/README.md) | Product scope and document map |
-| [Release notes](docs/releases/v1.4.0.md) | Version 1.4.0 |
+| [Release notes](docs/releases/v1.5.0.md) | Version 1.5.0 |
 | [Standalone installation](docs/deployment.md) | Android APK, free iPhone signing, EAS distribution, offline checks, and troubleshooting |
 | [Product and scoring guide](docs/guide.md) | Scoring rules, session behavior, and evidence behind decisions |
 | [Feature guide](docs/features.md) | Implemented features and interactions |
 | [App development guide](app/README.md) | Setup, checks, storage, and brand-asset generation |
 | [Design system](design-system/mjlum/MASTER.md) | Colors, typography, accessibility, and interaction guidelines |
 
-Version 1 covers Hong Kong Mahjong scorekeeping. Wireless TV score display is planned for Version 1 · Release 2. Other regional Mahjong variants are outside the current release.
+Version 1 covers Hong Kong Mahjong scorekeeping (Release 1) and wireless TV score display (Release 2). Other regional Mahjong variants are outside the current release.

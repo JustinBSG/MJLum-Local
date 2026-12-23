@@ -1,12 +1,13 @@
 # MJLum documentation
 
-The current release is **Version 1 · Release 1 (1.4.0 / Build 9)**. UAT was accepted on 17 November 2026 (Hong Kong time). The source branch is `main`; release tag `v1.4.0` is the current tag. `v1.0.0` stays on `e50f8ec`.
+The current release is **Version 1 · Release 2 (1.5.0 / Build 10)**. UAT was accepted on 24 December 2026 (Hong Kong time). The source branch is `main`; release tag `v1.5.0` is the current tag. `v1.0.0` stays on `e50f8ec`.
 
 MJLum (麻雀諗) is a scorekeeper for in-person Hong Kong Mahjong. The third character of its Chinese name is 諗 (U+8AD7). Players use physical tiles; the app records their results.
 
 | Document | Purpose |
 |---|---|
-| [releases/v1.4.0.md](releases/v1.4.0.md) | Current Version 1.4.0 Apple Liquid Glass buttons, table shortcut & stats upgrades, and size/RAM optimizations |
+| [releases/v1.5.0.md](releases/v1.5.0.md) | Current Version 1.5.0 wireless TV display, Spotify now-playing, dark mode, and Liquid Glass TV UI |
+| [releases/v1.4.0.md](releases/v1.4.0.md) | Version 1.4.0 Apple Liquid Glass buttons, table shortcut & stats upgrades, and size/RAM optimizations |
 | [releases/v1.3.0.md](releases/v1.3.0.md) | Version 1.3.0 animal player logos with unique picker and Version 2 doc cleanup |
 | [releases/v1.2.0.md](releases/v1.2.0.md) | Version 1.2.0 iPadOS landscape UI, redesigned popups & history, and performance upgrades |
 | [releases/v1.1.0.md](releases/v1.1.0.md) | Version 1.1.0 Apple Liquid Glass & iOS system theme redesign |

@@ -1,6 +1,6 @@
-# MJLum UI implementation · Version 1 / Release 1
+# MJLum UI implementation · Version 1 / Release 2
 
-Visual design follows [MASTER.md](MASTER.md). Functionality and scoring follow [features.md](../../docs/features.md) and [guide.md](../../docs/guide.md). The current release baseline is `v1.4.0`.
+Visual design follows [MASTER.md](MASTER.md). Functionality and scoring follow [features.md](../../docs/features.md) and [guide.md](../../docs/guide.md). The current release baseline is `v1.5.0`.
 
 ## Screen mapping
 
@@ -18,6 +18,6 @@ Visual design follows [MASTER.md](MASTER.md). Functionality and scoring follow [
 - **TV module (`app/src/tv/`):** `tv-display-context.tsx` (`TvDisplayProvider` / `useTvDisplay`), `render-tv-html.ts` (zero-CDN 16:9 Layout A HTML renderer with LAN PIN/WS client), `snapshot.ts`, `lan-session.ts`, `spotify-logic.ts`, `spotify-client.ts`, `phone-status-logic.ts`, `use-phone-status.ts`, `notifications.ts`, and SQLite v5 / web settings repositories (`settings-repository*.ts`).
 - **Constants (`app/src/constants/`):** `theme.ts` (iOS system palette and spacing tokens), `brand.ts` (original red-dragon Mahjong mascot vector source), and `player-logos.ts` (18 face-forward SVG animal avatars).
 
-Action icons use Lucide SVG; the Mahjong brand icon is original vector artwork. Production targets are iOS, iPadOS, and Android with local SQLite storage; the web version is a preview with an in-memory database. The delivered theme is light.
+Action icons use Lucide SVG; the Mahjong brand icon is original vector artwork. Production targets are iOS, iPadOS, and Android with local SQLite storage; the web version is a preview with an in-memory database. Both light and dark appearance modes (`跟隨系統` / `淺色` / `深色`) are supported.
 
 Dependencies are pinned in `app/package-lock.json`. `@resvg/resvg-js` is a development dependency for brand-asset export, not an app native module. The in-app loading screen works in Expo Go; verify the native splash in a standalone installation.

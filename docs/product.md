@@ -1,6 +1,6 @@
 # Product rules
 
-The current version is **Version 1 · Release 1 (1.4.0)**, with UAT accepted. See the [release record](releases/v1.4.0.md) for this update and [v1.0.0](releases/v1.0.0.md) for the first release.
+The current version is **Version 1 · Release 2 (1.5.0)**, with UAT accepted. See the [release record](releases/v1.5.0.md) for this update and [v1.0.0](releases/v1.0.0.md) for the first release.
 
 The complete product rules are in [guide.md](guide.md). This entry point does not define or override scoring rules.
 

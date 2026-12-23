@@ -2,7 +2,7 @@
   "expo": {
     "name": "麻雀諗",
     "slug": "mjlum",
-    "version": "1.4.0",
+    "version": "1.5.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "mjlum",
@@ -22,7 +22,7 @@
           "UIInterfaceOrientationLandscapeRight"
         ]
       },
-      "buildNumber": "9"
+      "buildNumber": "10"
     },
     "android": {
       "package": "com.justinbsg.mjlum",
@@ -33,7 +33,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "versionCode": 9
+      "versionCode": 10
     },
     "web": {
       "output": "server",
@@ -72,7 +72,7 @@
       "reactCompiler": true
     },
     "extra": {
-      "release": 1,
+      "release": 2,
       "router": {
         "asyncRoutes": {
           "web": true

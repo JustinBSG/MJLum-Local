@@ -1,6 +1,6 @@
 # Standalone installation: Android and iOS
 
-For MJLum Version 1 · Release 1 (`1.4.0`, build `9`). Instructions checked on 17 November 2026 (Asia/Hong_Kong).
+For MJLum Version 1 · Release 2 (`1.5.0`, build `10`). Instructions checked on 17 November 2026 (Asia/Hong_Kong).
 
 A standalone build installs **麻雀諗** as its own app, with JavaScript and assets included. The scorekeeper can run without Expo Go, Metro, USB, or a computer on the same Wi-Fi. Sessions use the phone's local SQLite database.
 
