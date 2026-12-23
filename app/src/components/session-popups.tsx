@@ -188,7 +188,9 @@ export function Popup({
               onLayout={(event) => {
                 const next = Math.ceil(event.nativeEvent.layout.height);
                 const prev = contentHeightRef.current;
-                if (next < prev) scroll.current?.scrollTo({ y: 0, animated: false });
+                if (next < prev && next + 2 <= maxHeight) {
+                  scroll.current?.scrollTo({ y: 0, animated: false });
+                }
                 contentHeightRef.current = next;
                 if (!reduceMotion && prev > 0 && next !== prev) {
                   LayoutAnimation.configureNext({
