@@ -1,4 +1,5 @@
-import { ChevronRight, Plus } from "@/components/icons";
+import { AmbientBackdrop, RuleCategoryBadge } from "@/components/apple-graphics";
+import { ChevronRight, Plus, Settings2, SlidersHorizontal } from "@/components/icons";
 import { GroupedCard, SectionHeader } from "@/components/table-ui";
 import { router, Stack, useFocusEffect, type Href } from "expo-router";
 import { useCallback, useState } from "react";
@@ -56,6 +57,11 @@ export default function HongKongRulesScreen() {
                   pressed && styles.rowPressed,
                 ]}
               >
+                <RuleCategoryBadge
+                  icon={Settings2}
+                  color={isCurrent ? palette.primary : palette.indigo}
+                  size={32}
+                />
                 <View style={{ flex: 1, gap: 2 }}>
                   <ThemedText style={{ fontWeight: "600" }}>{preset.name}</ThemedText>
                   <ThemedText type="small" themeColor="textSecondary">
@@ -107,6 +113,11 @@ export default function HongKongRulesScreen() {
                     pressed && styles.rowPressed,
                   ]}
                 >
+                  <RuleCategoryBadge
+                    icon={SlidersHorizontal}
+                    color={isCurrent ? palette.primary : palette.teal}
+                    size={32}
+                  />
                   <ThemedText style={{ flex: 1, fontWeight: "600" }}>
                     {setup.name}
                   </ThemedText>
@@ -132,7 +143,9 @@ export default function HongKongRulesScreen() {
             pressed && styles.rowPressed,
           ]}
         >
-          <Plus color={palette.primary} size={18} aria-hidden />
+          <View style={styles.addIconCircle}>
+            <Plus color={palette.primary} size={18} aria-hidden />
+          </View>
           <ThemedText style={{ flex: 1, fontWeight: "600", color: palette.primary }}>
             增加玩法
           </ThemedText>
@@ -144,6 +157,7 @@ export default function HongKongRulesScreen() {
 
   return (
     <ThemedView style={styles.screen}>
+      <AmbientBackdrop variant="subtle" />
       <Stack.Screen options={{ title: "香港" }} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
@@ -179,7 +193,7 @@ export default function HongKongRulesScreen() {
   );
 }
 
-const createStyles = (palette: AppPalette) =>
+const createStyles = (palette: AppPalette, isDark: boolean) =>
   StyleSheet.create({
     screen: { flex: 1 },
     content: {
@@ -203,8 +217,25 @@ const createStyles = (palette: AppPalette) =>
     statusRow: {
       flexDirection: "row",
       alignItems: "center",
+      justifyContent: "space-between",
       gap: 8,
       paddingHorizontal: 16,
+      paddingVertical: 12,
+      borderRadius: 18,
+      borderCurve: "continuous",
+      backgroundColor: palette.surface,
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.cardBorder,
+      borderTopColor: palette.cardSpecular,
+      boxShadow: `0 2px 10px ${palette.shadow}`,
+    },
+    addIconCircle: {
+      width: 32,
+      height: 32,
+      borderRadius: 999,
+      backgroundColor: palette.selected,
+      alignItems: "center",
+      justifyContent: "center",
     },
     activeBadge: {
       backgroundColor: palette.selected,

@@ -13,6 +13,12 @@ import {
   SunMoon,
   Tv,
 } from "@/components/icons";
+import {
+  AmbientBackdrop,
+  HomeCardTileWatermark,
+  MahjongHeroGraphic,
+  RuleCategoryBadge,
+} from "@/components/apple-graphics";
 import { AppearancePicker } from "@/components/appearance-picker";
 import { Action, GroupedCard, MenuRow } from "@/components/table-ui";
 
@@ -63,18 +69,34 @@ export default function HomeScreen() {
 
   const primaryActionCard = (
     <View style={styles.card}>
-      <View style={styles.brand}>
+      <HomeCardTileWatermark />
+      <View style={styles.cardHeaderRow}>
+        <View style={styles.brand}>
+          <RuleCategoryBadge
+            icon={CirclePlus}
+            color={hasSession ? palette.switchOn : palette.primary}
+            size={36}
+          />
+          <ThemedText type="subtitle">
+            {hasSession ? "牌局進行中" : "準備開枱"}
+          </ThemedText>
+        </View>
         <View
           style={[
-            styles.cardIconTile,
-            { backgroundColor: hasSession ? palette.switchOn : palette.primary },
+            styles.cardStatusPill,
+            {
+              backgroundColor: hasSession ? palette.positiveTint : palette.selected,
+              borderColor: hasSession ? palette.positiveBorder : palette.selectedBorder,
+            },
           ]}
         >
-          <CirclePlus aria-hidden size={20} color="#FFFFFF" />
+          <ThemedText
+            type="smallBold"
+            style={{ color: hasSession ? palette.positive : palette.primary }}
+          >
+            {hasSession ? "進行中" : "新牌局"}
+          </ThemedText>
         </View>
-        <ThemedText type="subtitle">
-          {hasSession ? "牌局進行中" : "準備開枱"}
-        </ThemedText>
       </View>
       <ThemedText themeColor="textSecondary">
         {hasSession
@@ -169,6 +191,7 @@ export default function HomeScreen() {
 
   return (
     <View style={styles.safe}>
+      <AmbientBackdrop variant="home" />
       <View
         style={[
           styles.container,
@@ -180,10 +203,12 @@ export default function HomeScreen() {
           <View style={styles.splitRow}>
             <View style={styles.leftHeroCol}>
               <View style={styles.headerLeft}>
-                <BrandMark size={56} />
+                <MahjongHeroGraphic size={116} />
                 <ThemedText style={styles.nameLarge}>{ui.appName}</ThemedText>
               </View>
-              <ThemedText style={styles.eyebrow}>香港麻雀・牌桌計分</ThemedText>
+              <View style={styles.eyebrowPill}>
+                <ThemedText style={styles.eyebrow}>香港麻雀・牌桌計分</ThemedText>
+              </View>
               <ThemedText style={styles.titleLarge}>
                 好好打牌，{"\n"}記分交畀麻雀諗。
               </ThemedText>
@@ -203,11 +228,15 @@ export default function HomeScreen() {
         ) : (
           <>
             <View style={styles.header}>
-              <BrandMark size={36} />
+              <View style={styles.brandHalo}>
+                <BrandMark size={36} />
+              </View>
               <ThemedText style={styles.name}>{ui.appName}</ThemedText>
             </View>
             <View style={styles.hero}>
-              <ThemedText style={styles.eyebrow}>香港麻雀・牌桌計分</ThemedText>
+              <View style={styles.eyebrowPill}>
+                <ThemedText style={styles.eyebrow}>香港麻雀・牌桌計分</ThemedText>
+              </View>
               <ThemedText type="title">好好打牌，{"\n"}記分交畀麻雀諗。</ThemedText>
               <ThemedText themeColor="textSecondary">
                 開局、記分、找數。每一手都清清楚楚。
@@ -352,32 +381,61 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       alignItems: "center",
       marginBottom: 4,
     },
-    brand: { flexDirection: "row", gap: 12, alignItems: "center" },
-    cardIconTile: {
-      width: 34,
-      height: 34,
-      borderRadius: 9,
+    brandHalo: {
+      width: 54,
+      height: 54,
+      borderRadius: 17,
       borderCurve: "continuous",
+      backgroundColor: palette.surface,
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.cardBorder,
+      borderTopColor: palette.cardSpecular,
       alignItems: "center",
       justifyContent: "center",
+      boxShadow: `0 4px 14px ${palette.shadow}`,
     },
+    cardHeaderRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 10,
+    },
+    cardStatusPill: {
+      paddingHorizontal: 10,
+      paddingVertical: 4,
+      borderRadius: 999,
+      borderWidth: StyleSheet.hairlineWidth,
+    },
+    brand: { flexDirection: "row", gap: 12, alignItems: "center", flexShrink: 1 },
     name: { fontWeight: "700", fontSize: 20, letterSpacing: -0.2 },
     nameLarge: { fontWeight: "700", fontSize: 28, lineHeight: 34, letterSpacing: -0.4 },
     titleLarge: { fontSize: 38, lineHeight: 46, fontWeight: "700", letterSpacing: -0.6 },
+    eyebrowPill: {
+      alignSelf: "flex-start",
+      paddingHorizontal: 12,
+      paddingVertical: 4,
+      borderRadius: 999,
+      backgroundColor: palette.selected,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: palette.selectedBorder,
+    },
     eyebrow: {
-      fontSize: 14,
-      lineHeight: 19,
+      fontSize: 13,
+      lineHeight: 17,
       fontWeight: "600",
       color: palette.primary,
     },
     hero: { gap: 8, paddingHorizontal: 4 },
     card: {
+      position: "relative",
+      overflow: "hidden",
       backgroundColor: palette.surface,
       borderRadius: 26,
       borderCurve: "continuous",
       borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
       borderColor: palette.cardBorder,
-      boxShadow: `0 2px 12px ${palette.shadow}`,
+      borderTopColor: palette.cardSpecular,
+      boxShadow: `0 4px 18px ${palette.shadow}`,
       padding: 18,
       gap: 14,
     },
@@ -407,6 +465,7 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       backgroundColor: palette.dialogBg,
       borderWidth: 1,
       borderColor: palette.modalBorder,
+      borderTopColor: palette.modalSpecular,
       boxShadow: isDark
         ? "0 24px 60px rgba(0, 0, 0, 0.65)"
         : "0 20px 50px rgba(0, 0, 0, 0.25)",
@@ -420,6 +479,7 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       backgroundColor: palette.modalBg,
       borderWidth: 1,
       borderColor: palette.modalBorder,
+      borderTopColor: palette.modalSpecular,
       boxShadow: isDark
         ? "0 24px 60px rgba(0, 0, 0, 0.65)"
         : "0 20px 50px rgba(0, 0, 0, 0.25)",
