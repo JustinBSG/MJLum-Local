@@ -31,6 +31,7 @@ import {
   X,
 } from "@/components/icons";
 
+import { AmbientBackdrop, CompassTableGraphic } from "@/components/apple-graphics";
 import { DiceRoller } from "@/components/dice-roller";
 import { GlassBackButton, GlassPillButton, GlassSurface, useReduceMotion } from "@/components/glass-surface";
 import { LedgerControls, LedgerTable } from "@/components/ledger-table";
@@ -428,10 +429,11 @@ export default function SessionScreen() {
     w: number,
     h: number,
     maxW: number,
+    wrapStage = false,
   ) {
     if (!session) return null;
     const avatarSize = Math.max(24, Math.min(44, Math.round(w * 0.26)));
-    return (
+    const inner = (
       <View style={[styles.compass, { maxWidth: maxW }]}>
         <View style={styles.compassEnd}>
           <View style={{ width: w, height: h }}>{compassCard("north", avatarSize)}</View>
@@ -489,10 +491,21 @@ export default function SessionScreen() {
         </View>
       </View>
     );
+    if (!wrapStage) return inner;
+    return (
+      <View style={styles.phoneCompassStage}>
+        <CompassTableGraphic
+          seatWind={session.seatWind}
+          trackDealer={session.rules.trackDealer}
+        />
+        {inner}
+      </View>
+    );
   }
 
   return (
     <ThemedView style={styles.screen}>
+      <AmbientBackdrop variant="table" />
       <Stack.Screen options={{ headerShown: false }} />
       {savedNotice ? (
         <GlassSurface tintColor={palette.positiveTint} style={styles.noticeBar}>
@@ -521,9 +534,24 @@ export default function SessionScreen() {
             >
               {activeTitle}
             </ThemedText>
-            <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
-              {`${formatStartDate(session.startedAt)} · 第 ${session.handCount} 手 · ${sessionStatusLabel(session.status)}`}
-            </ThemedText>
+            <View style={styles.ipadMetaRow}>
+              <View
+                style={[
+                  styles.ipadStatusDot,
+                  {
+                    backgroundColor:
+                      session.status === "playing"
+                        ? palette.positive
+                        : session.status === "paused"
+                          ? palette.orange
+                          : palette.muted,
+                  },
+                ]}
+              />
+              <ThemedText type="small" themeColor="textSecondary" numberOfLines={1}>
+                {`${formatStartDate(session.startedAt)} · 第 ${session.handCount} 手 · ${sessionStatusLabel(session.status)}`}
+              </ThemedText>
+            </View>
           </View>
           <SessionTabBar
             tabs={SESSION_TABS}
@@ -541,6 +569,10 @@ export default function SessionScreen() {
         >
           <View style={styles.ipadStageRow}>
             <View style={styles.ipadCompassStage}>
+              <CompassTableGraphic
+                seatWind={session.seatWind}
+                trackDealer={session.rules.trackDealer}
+              />
               {session.pendingRules ? (
                 <ThemedText
                   accessibilityLanguage={APP_LOCALE}
@@ -554,6 +586,22 @@ export default function SessionScreen() {
             </View>
             <View style={[styles.ipadRightRail, { width: ipadRailWidth }]}>
               <View style={styles.ipadRailCard}>
+                <View style={styles.ipadRailHeaderRow}>
+                  {session.rules.trackDealer ? (
+                    <View style={styles.ipadRulePill}>
+                      <ThemedText type="smallBold" style={{ color: palette.primary }}>
+                        {formatWind(session.roundWind, session.seatWind)}
+                      </ThemedText>
+                    </View>
+                  ) : (
+                    <ThemedText style={styles.ipadCardHeading}>本手操作</ThemedText>
+                  )}
+                  <View style={styles.ipadHandPill}>
+                    <ThemedText type="smallBold" style={{ color: palette.muted, fontVariant: ["tabular-nums"] }}>
+                      {`第 ${session.handCount} 手`}
+                    </ThemedText>
+                  </View>
+                </View>
                 {session.status === "playing" ? (
                   <>
                     <Action
@@ -844,7 +892,7 @@ export default function SessionScreen() {
                   {`下一手 ${session.pendingRules.name}`}
                 </ThemedText>
               ) : null}
-              {renderCompass(tileWidth, tileHeight, compassMaxWidth)}
+              {renderCompass(tileWidth, tileHeight, compassMaxWidth, true)}
               {session.status === "paused" ? (
                 <Action
                   label="繼續牌局"
@@ -1293,6 +1341,8 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       gap: 16,
     },
     ipadTopLeft: { flex: 1, minWidth: 0, gap: 2 },
+    ipadMetaRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+    ipadStatusDot: { width: 7, height: 7, borderRadius: 4 },
     ipadTopRight: { flex: 1, alignItems: "flex-end" },
     ipadStageWrap: {
       flex: 1,
@@ -1304,15 +1354,31 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
     ipadStageRow: { flex: 1, flexDirection: "row", alignItems: "stretch", gap: 20 },
     ipadCompassStage: {
       flex: 1.45,
+      position: "relative",
+      overflow: "hidden",
       backgroundColor: palette.stageBg,
       borderRadius: 28,
       borderCurve: "continuous",
       borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
       borderColor: palette.cardBorder,
+      borderTopColor: palette.cardSpecular,
       padding: 20,
       alignItems: "center",
       justifyContent: "center",
       gap: 8,
+    },
+    phoneCompassStage: {
+      position: "relative",
+      overflow: "hidden",
+      backgroundColor: palette.stageBg,
+      borderRadius: 26,
+      borderCurve: "continuous",
+      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
+      borderColor: palette.cardBorder,
+      borderTopColor: palette.cardSpecular,
+      padding: 10,
+      width: "100%",
+      alignSelf: "center",
     },
     ipadRightRail: { justifyContent: "center", gap: 14 },
     ipadRailCard: {
@@ -1321,9 +1387,22 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       borderCurve: "continuous",
       borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
       borderColor: palette.cardBorder,
-      boxShadow: `0 2px 12px ${palette.shadow}`,
+      borderTopColor: palette.cardSpecular,
+      boxShadow: `0 4px 16px ${palette.shadow}`,
       padding: 16,
       gap: 12,
+    },
+    ipadRailHeaderRow: {
+      flexDirection: "row",
+      alignItems: "center",
+      justifyContent: "space-between",
+      gap: 8,
+    },
+    ipadHandPill: {
+      backgroundColor: palette.grouped,
+      paddingHorizontal: 10,
+      paddingVertical: 3,
+      borderRadius: 999,
     },
     ipadCardHeading: {
       fontSize: 13,
@@ -1444,8 +1523,9 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       justifyContent: "center",
     },
     compassDealer: {
+      backgroundColor: palette.dealerSurface,
       borderWidth: 2,
-      borderColor: palette.orange,
+      borderColor: palette.dealerBorder,
       boxShadow: `0 6px 20px ${palette.dealerShadow}`,
     },
     compassCenter: { textAlign: "center", alignSelf: "stretch" },
@@ -1471,6 +1551,7 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       borderCurve: "continuous",
       borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
       borderColor: palette.cardBorder,
+      borderTopColor: palette.cardSpecular,
       padding: 10,
       gap: 4,
       backgroundColor: palette.surface,

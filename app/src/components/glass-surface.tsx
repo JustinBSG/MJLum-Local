@@ -48,7 +48,7 @@ function createAccessibilityStore(
   return () => useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
 
-const useReduceTransparency = createAccessibilityStore(
+export const useReduceTransparency = createAccessibilityStore(
   () => AccessibilityInfo.isReduceTransparencyEnabled(),
   "reduceTransparencyChanged",
 );
@@ -72,6 +72,7 @@ export const GlassSurface = memo(function GlassSurface({
   isInteractive = false,
   elevated = true,
   tintColor,
+  glassEffectStyle = "regular",
 }: {
   children: ReactNode;
   style?: StyleProp<ViewStyle>;
@@ -79,6 +80,7 @@ export const GlassSurface = memo(function GlassSurface({
   isInteractive?: boolean;
   elevated?: boolean;
   tintColor?: ColorValue;
+  glassEffectStyle?: "regular" | "clear";
 }) {
   const { canUseGlass, reduceTransparency } = useGlassAvailability();
   const { colorScheme } = useAppTheme();
@@ -87,7 +89,7 @@ export const GlassSurface = memo(function GlassSurface({
   if (canUseGlass) {
     return (
       <GlassView
-        glassEffectStyle="regular"
+        glassEffectStyle={glassEffectStyle}
         colorScheme={colorScheme}
         isInteractive={isInteractive}
         tintColor={tintColor}
@@ -197,9 +199,10 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
     fallbackElevated: {
       borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
       borderColor: palette.glassBorder,
+      borderTopColor: palette.glassSpecular,
       boxShadow: isDark
-        ? "0 8px 24px rgba(0, 0, 0, 0.55)"
-        : `0 4px 16px ${palette.shadow}`,
+        ? "0 8px 26px rgba(0, 0, 0, 0.52)"
+        : "0 6px 20px rgba(0, 0, 0, 0.08)",
     },
     fallbackSolid: {
       backgroundColor: palette.surface,

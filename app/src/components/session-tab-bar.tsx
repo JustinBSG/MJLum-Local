@@ -355,7 +355,7 @@ export const SessionTabBar = memo(function SessionTabBar<T extends string | null
   onSelect: (key: T) => void;
 }) => ReactElement;
 
-const createStyles = (palette: AppPalette) =>
+const createStyles = (palette: AppPalette, isDark: boolean) =>
   StyleSheet.create({
     topGlass: { borderRadius: 999, padding: 4 },
     bottomGlass: { width: "100%", maxWidth: 460, borderRadius: 999, padding: 4 },
@@ -367,7 +367,13 @@ const createStyles = (palette: AppPalette) =>
       bottom: 0,
       left: 0,
       borderRadius: 999,
-      backgroundColor: palette.selected,
+      backgroundColor: isDark ? "rgba(255, 255, 255, 0.14)" : "rgba(255, 255, 255, 0.88)",
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: isDark ? "rgba(255, 255, 255, 0.14)" : "rgba(0, 0, 0, 0.05)",
+      borderTopColor: palette.glassSpecular,
+      boxShadow: isDark
+        ? "0 2px 10px rgba(0, 0, 0, 0.35)"
+        : "0 2px 8px rgba(0, 0, 0, 0.08)",
     },
     topTabItem: {
       minHeight: 40,

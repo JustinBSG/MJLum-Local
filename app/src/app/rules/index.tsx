@@ -1,4 +1,5 @@
-import { ChevronRight } from "@/components/icons";
+import { AmbientBackdrop, RuleCategoryBadge } from "@/components/apple-graphics";
+import { ChevronRight, Grid2X2 } from "@/components/icons";
 import { GroupedCard, SectionHeader } from "@/components/table-ui";
 import { router, Stack, type Href } from "expo-router";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
@@ -17,6 +18,7 @@ export default function RulesScreen() {
   const { isWideLandscape } = useIPadLayout();
   return (
     <ThemedView style={styles.screen}>
+      <AmbientBackdrop variant="subtle" />
       <Stack.Screen options={{ title: "玩法設定" }} />
       <ScrollView
         contentInsetAdjustmentBehavior="automatic"
@@ -44,6 +46,11 @@ export default function RulesScreen() {
                   pressed && styles.rowPressed,
                 ]}
               >
+                <RuleCategoryBadge
+                  icon={Grid2X2}
+                  color={family.id === "hong-kong" ? palette.primary : palette.grayTile}
+                  size={32}
+                />
                 <ThemedText style={{ flex: 1, fontWeight: "600" }}>
                   {family.label}
                 </ThemedText>

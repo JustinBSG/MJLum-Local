@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { Animated, Easing, StyleSheet, View } from "react-native";
-import Svg, { Circle, Rect } from "react-native-svg";
+import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from "react-native-svg";
 import { Minus, Plus } from "./icons";
 import {
   clampDiceCount,
@@ -11,7 +11,7 @@ import {
 } from "@/session/dice";
 import { type AppPalette } from "@/constants/theme";
 import type { TvDiceOverlay } from "@/tv/types";
-import { useThemedStyles } from "@/theme/app-theme-context";
+import { useAppTheme, useThemedStyles } from "@/theme/app-theme-context";
 import { useReduceMotion } from "./glass-surface";
 import { Action } from "./table-ui";
 import { ThemedText } from "./themed-text";
@@ -58,7 +58,11 @@ export function DiceRoller({
   onClose: () => void;
   onRollEvent?: (event: TvDiceOverlay | null) => void;
 }) {
+  const { palette } = useAppTheme();
   const styles = useThemedStyles(createStyles);
+  const uid = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const feltId = `${uid}trayFelt`;
+  const dieGradId = `${uid}dieIvory`;
   const [count, setCount] = useState(MIN_DICE);
   const [faces, setFaces] = useState<number[]>([1]);
   const [result, setResult] = useState<DiceRoll | null>(null);
@@ -180,6 +184,17 @@ export function DiceRoller({
         accessibilityElementsHidden
         importantForAccessibility="no-hide-descendants"
       >
+        <View style={StyleSheet.absoluteFill} pointerEvents="none">
+          <Svg width="100%" height="100%" viewBox="0 0 200 100" preserveAspectRatio="xMidYMid slice" aria-hidden>
+            <Defs>
+              <RadialGradient id={feltId} cx="50%" cy="50%" rx="60%" ry="60%">
+                <Stop offset="0%" stopColor={palette.stageFelt} stopOpacity="1" />
+                <Stop offset="100%" stopColor={palette.stageFelt} stopOpacity="0" />
+              </RadialGradient>
+            </Defs>
+            <Rect x={0} y={0} width={200} height={100} fill={`url(#${feltId})`} />
+          </Svg>
+        </View>
         {faces.map((face, i) => (
           <Animated.View
             key={i}
@@ -204,15 +219,29 @@ export function DiceRoller({
             }}
           >
             <Svg width={56} height={56} viewBox="0 0 48 48" aria-hidden>
+              <Defs>
+                <LinearGradient id={`${dieGradId}${i}`} x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0%" stopColor="#FFFFFF" />
+                  <Stop offset="100%" stopColor="#EFF2F7" />
+                </LinearGradient>
+              </Defs>
               <Rect
                 x={1}
                 y={1}
                 width={46}
                 height={46}
                 rx={10}
-                fill="#FFFFFF"
+                fill={`url(#${dieGradId}${i})`}
                 stroke="#CBD5E1"
+                strokeWidth={1.6}
+              />
+              <Path
+                d="M 5 11 Q 5 5 11 5 H 24"
+                fill="none"
+                stroke="#FFFFFF"
                 strokeWidth={2}
+                strokeLinecap="round"
+                opacity={0.9}
               />
               {PIPS[face].map(([cx, cy], p) => (
                 <Circle
@@ -285,6 +314,8 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
     },
     count: { fontSize: 16, fontWeight: "700", fontVariant: ["tabular-nums"] },
     tray: {
+      position: "relative",
+      overflow: "hidden",
       flexDirection: "row",
       flexWrap: "wrap",
       gap: 16,
@@ -294,6 +325,7 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       backgroundColor: palette.modalGrouped,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: palette.controlBorder,
+      borderTopColor: palette.cardSpecular,
       borderRadius: 18,
       borderCurve: "continuous",
       minHeight: 112,

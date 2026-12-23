@@ -1,3 +1,4 @@
+import { AmbientBackdrop } from "@/components/apple-graphics";
 import { FanRange } from "@/components/fan-range";
 
 import { NumberField as TextInput } from "@/components/number-field";
@@ -223,6 +224,7 @@ export default function EditRuleSetupScreen() {
 
   return (
     <ThemedView style={styles.screen}>
+      <AmbientBackdrop variant="subtle" />
       <Stack.Screen
         options={{
           title: "玩法設定",
@@ -717,6 +719,7 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       backgroundColor: palette.dialogBg,
       borderWidth: 1,
       borderColor: palette.modalBorder,
+      borderTopColor: palette.modalSpecular,
       boxShadow: isDark
         ? "0 24px 60px rgba(0, 0, 0, 0.65)"
         : "0 20px 50px rgba(0, 0, 0, 0.25)",
@@ -798,7 +801,8 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       backgroundColor: palette.surface,
       borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
       borderColor: palette.cardBorder,
-      boxShadow: `0 1px 4px ${palette.shadow}`,
+      borderTopColor: palette.cardSpecular,
+      boxShadow: `0 4px 14px ${palette.shadow}`,
       paddingHorizontal: 16,
       paddingVertical: 6,
     },
@@ -842,5 +846,6 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       backgroundColor: palette.background,
       borderTopWidth: StyleSheet.hairlineWidth,
       borderColor: palette.line,
+      borderTopColor: palette.cardSpecular,
     },
   });

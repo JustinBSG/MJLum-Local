@@ -1,5 +1,5 @@
 import { memo, useCallback, useMemo, useState } from "react";
-import { ChevronDown, ChevronUp, History } from "./icons";
+import { ChevronDown, ChevronUp } from "./icons";
 import { FlatList, Pressable, ScrollView, StyleSheet, View, type ViewStyle } from "react-native";
 
 import { type AppPalette } from "@/constants/theme";
@@ -15,6 +15,7 @@ import {
 import type { LedgerEmphasis } from "@/session/session";
 import type { Session } from "@/session/types";
 import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
+import { EmptyStateGraphic } from "./apple-graphics";
 import { GlassSurface } from "./glass-surface";
 import { PlayerAvatar } from "./player-avatar";
 import { ThemedText } from "./themed-text";
@@ -126,7 +127,6 @@ export const LedgerTable = memo(function LedgerTable({
   reverse?: boolean;
   fillViewport?: boolean;
 }) {
-  const palette = usePalette();
   const styles = useThemedStyles(createStyles);
   const [cardInnerWidth, setCardInnerWidth] = useState(0);
   const { columns, items } = useMemo(
@@ -141,7 +141,7 @@ export const LedgerTable = memo(function LedgerTable({
 
   const emptyContent = (
     <View style={styles.emptyWrap}>
-      <History color={palette.muted} size={32} aria-hidden />
+      <EmptyStateGraphic kind="ledger" />
       <ThemedText type="subtitle">暫時未有記錄</ThemedText>
       <ThemedText type="small" themeColor="textSecondary" style={styles.emptyText}>
         記錄食糊或流局後，這裡會按手次顯示詳細記錄。
@@ -537,6 +537,7 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       backgroundColor: isDark ? palette.fillStrong : palette.surface,
       borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
       borderColor: palette.controlBorder,
+      borderTopColor: palette.glassSpecular,
       boxShadow: isDark
         ? "0 1px 4px rgba(0, 0, 0, 0.35)"
         : "0 1px 4px rgba(0, 0, 0, 0.12)",
@@ -562,7 +563,8 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       borderCurve: "continuous",
       borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
       borderColor: palette.cardBorder,
-      boxShadow: `0 2px 12px ${palette.shadow}`,
+      borderTopColor: palette.cardSpecular,
+      boxShadow: `0 4px 16px ${palette.shadow}`,
       paddingVertical: 14,
       paddingHorizontal: 8,
     },
