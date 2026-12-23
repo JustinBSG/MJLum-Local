@@ -17,6 +17,7 @@ import Svg, { Circle, Defs, Path, RadialGradient, Rect, Stop } from "react-nativ
 import { interpolateSpotifyProgress } from "@/tv/spotify-logic";
 import type { TvBalanceSign, TvDisplayPayload, TvSeatCard } from "@/tv/types";
 import { BrandMark } from "./brand-mark";
+import { useReduceMotion } from "./glass-surface";
 import { Pause, Play } from "./icons";
 import { PlayerAvatar } from "./player-avatar";
 
@@ -385,6 +386,12 @@ function MarqueeStrip({
 export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
   const [tickMs, setTickMs] = useState(() => payload.updatedAtMs);
   const [frameWidth, setFrameWidth] = useState(300);
+  const [rightPaneWidth, setRightPaneWidth] = useState(0);
+  const reduceMotion = useReduceMotion();
+  const isSpotifyConnected = payload.spotify.status !== "disconnected";
+  const [spotifyLayoutAnim] = useState(
+    () => new Animated.Value(payload.spotify.status === "disconnected" ? 0 : 1),
+  );
   const [progressAnim] = useState(() => new Animated.Value(0));
   const [waveAnims] = useState(() =>
     Array.from({ length: 6 }, () => new Animated.Value(0.18)),
@@ -395,6 +402,25 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
     elapsedMs: 0,
     perfMs: 0,
   });
+
+  useEffect(() => {
+    const target = isSpotifyConnected ? 1 : 0;
+    spotifyLayoutAnim.stopAnimation();
+    if (reduceMotion) {
+      spotifyLayoutAnim.setValue(target);
+      return;
+    }
+    const anim = Animated.timing(spotifyLayoutAnim, {
+      toValue: target,
+      duration: 420,
+      easing: Easing.bezier(0.22, 1, 0.36, 1),
+      useNativeDriver: true,
+    });
+    anim.start();
+    return () => {
+      anim.stop();
+    };
+  }, [isSpotifyConnected, reduceMotion, spotifyLayoutAnim]);
 
   useEffect(() => {
     const spState = payload.spotify;
@@ -512,6 +538,7 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
   }, [payload.spotify.status, waveAnims]);
 
   const vw = frameWidth / 100;
+  const centerShift = rightPaneWidth > 0 ? (rightPaneWidth + 2.4 * vw) / 2 : 0;
   const hasUnseated = (payload.session?.unseated.length ?? 0) > 0;
   const seatScale = hasUnseated ? 0.86 : 1;
 
@@ -1038,7 +1065,22 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
       {/* Main Layout: Table Stage + iPod Spotify Card */}
       <View style={[styles.mainSplit, { gap: 2.4 * vw }]}>
         {/* Left 70% */}
-        <View style={[styles.leftPane, { gap: 1.0 * vw }]}>
+        <Animated.View
+          style={[
+            styles.leftPane,
+            {
+              gap: 1.0 * vw,
+              transform: [
+                {
+                  translateX: spotifyLayoutAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [centerShift, 0],
+                  }),
+                },
+              ],
+            },
+          ]}
+        >
           {isIdle || !payload.session ? (
             <View
               style={[
@@ -1279,15 +1321,35 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
               ) : null}
             </>
           )}
-        </View>
+        </Animated.View>
 
         {/* Right: iPod-proportioned Spotify Card */}
-        <View
+        <Animated.View
+          pointerEvents={isSpotifyConnected ? "auto" : "none"}
+          onLayout={(ev) => {
+            const w = ev.nativeEvent.layout.width;
+            if (w > 0) setRightPaneWidth((prev) => (Math.abs(w - prev) >= 1 ? w : prev));
+          }}
           style={[
             styles.rightPane,
             {
               borderRadius: Math.max(6, 2.2 * vw),
               padding: 1.4 * vw,
+              opacity: spotifyLayoutAnim,
+              transform: [
+                {
+                  translateX: spotifyLayoutAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [2.4 * vw, 0],
+                  }),
+                },
+                {
+                  scale: spotifyLayoutAnim.interpolate({
+                    inputRange: [0, 1],
+                    outputRange: [0.95, 1],
+                  }),
+                },
+              ],
             },
             sp.status === "empty"
               ? { backgroundColor: "transparent", borderColor: "transparent" }
@@ -1499,7 +1561,7 @@ export function TvScenePreview({ payload }: { payload: TvDisplayPayload }) {
               ) : null}
             </View>
           )}
-        </View>
+        </Animated.View>
       </View>
 
       {/* Temporary Latest Hand Banner */}

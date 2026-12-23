@@ -78,6 +78,7 @@ export function buildTvHtmlDocument(
     ? escapeHtml(`第 ${initialPayload.session.handCount} 手`)
     : '';
   const initialThemeClass = initialPayload.theme === 'light' ? ' theme-light' : '';
+  const initialSpotifyDisconnected = initialPayload.spotify.status === 'disconnected';
 
   return `<!DOCTYPE html>
 <html lang="zh-Hant-HK">
@@ -309,7 +310,49 @@ export function buildTvHtmlDocument(
     background: var(--bat-cap); flex-shrink: 0;
   }
 
-  .tv-main { flex: 1; min-height: 0; display: flex; align-items: stretch; justify-content: center; gap: 2.4vw; }
+  .tv-main {
+    --tv-center-shift: 0px;
+    flex: 1; min-height: 0; display: flex; align-items: stretch; justify-content: center; gap: 2.4vw;
+  }
+  .tv-main .left-pane,
+  .tv-main .left-idle {
+    transform: translateX(0);
+    will-change: transform;
+  }
+  .tv-main.spotify-disconnected .left-pane,
+  .tv-main.spotify-disconnected .left-idle {
+    transform: translateX(var(--tv-center-shift));
+  }
+  .tv-main .right-pane {
+    opacity: 1;
+    transform: translateX(0) scale(1);
+    visibility: visible;
+    will-change: transform, opacity;
+  }
+  .tv-main.spotify-disconnected .right-pane {
+    opacity: 0;
+    transform: translateX(2.4vw) scale(0.95);
+    pointer-events: none;
+    visibility: hidden;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .tv-main.tv-animated .left-pane,
+    .tv-main.tv-animated .left-idle {
+      transition: transform 0.48s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .tv-main.tv-animated .right-pane {
+      transition:
+        transform 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.36s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0s linear 0s;
+    }
+    .tv-main.tv-animated.spotify-disconnected .right-pane {
+      transition:
+        transform 0.44s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+        visibility 0s linear 0.32s;
+    }
+  }
   .left-pane {
     display: flex; flex-direction: column; gap: 1.0vw;
     height: 100%; min-height: 0; min-width: 0;
@@ -718,7 +761,7 @@ export function buildTvHtmlDocument(
       </div>
     </div>
 
-    <div class="tv-main">
+    <div class="tv-main${initialSpotifyDisconnected ? ' spotify-disconnected' : ''}" id="tvMain">
       <div class="left-pane" id="leftActive">
         <div class="compass-board">
           <div class="seat-card seat-north" id="seat-north"></div>
@@ -745,7 +788,7 @@ export function buildTvHtmlDocument(
         <div class="idle-sub">請在手機開始新牌局，電視將自動顯示「現時賽果」</div>
       </div>
 
-      <div class="right-pane">
+      <div class="right-pane" id="rightPane"${initialSpotifyDisconnected ? ' aria-hidden="true"' : ''}>
         <div class="spotify-card" id="spotify-card">
           <div class="sp-ambient hidden" id="spAmbient" aria-hidden="true"><img id="spAmbientImg" alt="" /></div>
           <div id="spTrackView" class="hidden" style="display:flex;flex-direction:column;justify-content:space-between;flex:1;gap:0.9vw;min-width:0;min-height:0;">
@@ -1345,6 +1388,15 @@ export function buildTvHtmlDocument(
 
     // Spotify right 30%
     var sp = payload.spotify || { status: 'disconnected' };
+    var spDisconnected = !sp || sp.status === 'disconnected';
+    var tvMainEl = document.getElementById('tvMain');
+    var rightPaneEl = document.getElementById('rightPane');
+    if (tvMainEl) tvMainEl.classList.toggle('spotify-disconnected', spDisconnected);
+    if (rightPaneEl) {
+      if (spDisconnected) rightPaneEl.setAttribute('aria-hidden', 'true');
+      else rightPaneEl.removeAttribute('aria-hidden');
+    }
+    updateTvCenterShift();
     var spCard = document.getElementById('spotify-card');
     var spAmbient = document.getElementById('spAmbient');
     var spAmbientImg = document.getElementById('spAmbientImg');
@@ -1425,6 +1477,12 @@ export function buildTvHtmlDocument(
       spSpinner.classList.remove('hidden');
       document.getElementById('spMsgTitle').textContent = sp.message || '正在讀取歌曲資訊…';
       document.getElementById('spMsgSub').textContent = '';
+    } else if (spDisconnected) {
+      spAnchorPlaying = false;
+      spTrackKey = '';
+      spTrackWasVisible = false;
+      stopSpotifyLoop();
+      resetWaveformToRest();
     } else {
       spAnchorPlaying = false;
       spTrackKey = '';
@@ -1477,9 +1535,36 @@ export function buildTvHtmlDocument(
     }
   }
 
+  function updateTvCenterShift() {
+    var mainEl = document.getElementById('tvMain');
+    var rpEl = document.getElementById('rightPane');
+    if (!mainEl || !rpEl) return;
+    var rpWidth = rpEl.getBoundingClientRect().width || rpEl.offsetWidth || 0;
+    var cs = window.getComputedStyle ? window.getComputedStyle(mainEl) : null;
+    var gapPx = cs ? (parseFloat(cs.columnGap || cs.gap || '0') || 0) : 0;
+    var shiftPx = (rpWidth + gapPx) / 2;
+    mainEl.style.setProperty('--tv-center-shift', shiftPx.toFixed(2) + 'px');
+  }
+
   window.__mjlumUpdate = render;
   render(currentPayload);
-  window.addEventListener('resize', function() { scheduleMarqueeRefresh('all'); });
+  (function enableLayoutMotion() {
+    var tvMainInit = document.getElementById('tvMain');
+    if (!tvMainInit) return;
+    if (typeof window.requestAnimationFrame === 'function') {
+      window.requestAnimationFrame(function() {
+        window.requestAnimationFrame(function() {
+          tvMainInit.classList.add('tv-animated');
+        });
+      });
+    } else {
+      tvMainInit.classList.add('tv-animated');
+    }
+  })();
+  window.addEventListener('resize', function() {
+    updateTvCenterShift();
+    scheduleMarqueeRefresh('all');
+  });
 
   if (LAN_MODE) {
     var pinOverlay = document.getElementById('pin-overlay');
