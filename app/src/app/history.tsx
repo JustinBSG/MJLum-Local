@@ -2,12 +2,10 @@ import { memo, useCallback, useMemo, useState } from "react";
 import { FlatList, Pressable, StyleSheet, View } from "react-native";
 import { router, Stack, useFocusEffect, type Href } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { ChevronRight, Play, Trash2, X } from "@/components/icons";
+import { ChevronRight, History, Play, Trash2, X } from "@/components/icons";
 
-import { AmbientBackdrop, EmptyStateGraphic } from "@/components/apple-graphics";
 import { GlassBackButton } from "@/components/glass-surface";
 import { LedgerControls, LedgerTable } from "@/components/ledger-table";
-import { PlayerAvatar } from "@/components/player-avatar";
 import { balanceColor, scoreSign } from "@/components/session-popups";
 import { Action } from "@/components/table-ui";
 import { ThemedText } from "@/components/themed-text";
@@ -171,7 +169,7 @@ export default function HistoryScreen() {
 
   const emptyStateCard = (
     <View style={styles.emptyCard}>
-      <EmptyStateGraphic kind="history" />
+      <History color={palette.muted} size={34} aria-hidden />
       <ThemedText type="subtitle">暫時未有牌局紀錄</ThemedText>
       <ThemedText
         type="small"
@@ -267,7 +265,6 @@ export default function HistoryScreen() {
 
   return (
     <ThemedView style={styles.screen}>
-      <AmbientBackdrop variant="subtle" />
       <Stack.Screen options={{ title: "牌局紀錄" }} />
       {isWideLandscape ? (
         <View
@@ -431,7 +428,6 @@ const SessionHistoryCard = memo(function SessionHistoryCard({
       <View style={styles.playerGrid}>
         {session.players.map((player) => (
           <View key={player.id} style={styles.playerPill}>
-            <PlayerAvatar avatar={player.avatar} size={20} />
             <ThemedText numberOfLines={1} style={styles.playerName}>
               {player.name}
             </ThemedText>
@@ -480,22 +476,13 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
     masterPane: {
       width: 390,
       flexGrow: 0,
-      backgroundColor: palette.sidebarBg,
-      borderRadius: 26,
-      borderCurve: "continuous",
-      borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
-      borderColor: palette.cardBorder,
-      borderTopColor: palette.cardSpecular,
-      overflow: "hidden",
-      marginBottom: 8,
     },
     detailPane: {
       flex: 1,
     },
     paneContent: {
-      gap: 10,
-      padding: 10,
-      paddingBottom: 20,
+      gap: 12,
+      paddingBottom: 24,
     },
     phoneDetailShell: {
       flex: 1,
@@ -515,10 +502,9 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       borderCurve: "continuous",
       borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
       borderColor: palette.cardBorder,
-      borderTopColor: palette.cardSpecular,
       padding: 16,
       gap: 12,
-      boxShadow: `0 4px 16px ${palette.shadow}`,
+      boxShadow: `0 2px 10px ${palette.shadow}`,
     },
     detailActions: {
       flexDirection: "row",
@@ -564,8 +550,7 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       backgroundColor: palette.surface,
       borderWidth: 2,
       borderColor: isDark ? palette.cardBorder : "transparent",
-      borderTopColor: palette.cardSpecular,
-      boxShadow: `0 4px 14px ${palette.shadow}`,
+      boxShadow: `0 2px 12px ${palette.shadow}`,
     },
     sessionCardSelected: {
       borderColor: palette.primary,
@@ -637,22 +622,21 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       flexBasis: "47%",
       flexGrow: 1,
       flexDirection: "row",
-      alignItems: "center",
+      alignItems: "baseline",
       justifyContent: "space-between",
       gap: 6,
       backgroundColor: palette.grouped,
       borderRadius: 12,
       borderCurve: "continuous",
-      paddingHorizontal: 8,
-      paddingVertical: 6,
+      paddingHorizontal: 10,
+      paddingVertical: 7,
     },
     playerName: {
       fontSize: 14,
       lineHeight: 18,
       fontWeight: "600",
       color: palette.ink,
-      flex: 1,
-      minWidth: 0,
+      flexShrink: 1,
     },
     playerBalance: {
       fontSize: 14,

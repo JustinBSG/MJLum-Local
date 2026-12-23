@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import {
   ArrowDownLeft,
   ArrowUpRight,
+  Wallet,
   ChartNoAxesColumn,
 } from "./icons";
 
@@ -15,16 +16,10 @@ import {
   formatAverage,
   formatCountRate,
 } from "@/session/statistics";
-import { computeBalanceRatios, exactPercent } from "@/session/visual-metrics";
 import { formatAmount } from "@/rules/setup";
 import { type AppPalette } from "@/constants/theme";
 import { useIPadLayout } from "@/hooks/use-ipad-layout";
 import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
-import {
-  EmptyStateGraphic,
-  PlayerRadarGraphic,
-  RateMeterBar,
-} from "./apple-graphics";
 import { PlayerAvatar } from "./player-avatar";
 import { Action } from "./table-ui";
 import { ThemedText } from "./themed-text";
@@ -42,7 +37,6 @@ export const SettlementSummary = memo(function SettlementSummary({
   const s = useThemedStyles(createStyles);
   const { isWideLandscape } = useIPadLayout();
   const rows = useMemo(() => settlementRows(session), [session]);
-  const balanceRatios = useMemo(() => computeBalanceRatios(rows), [rows]);
   const avatarById = useMemo(
     () => new Map(session.players.map((player) => [player.id, player.avatar])),
     [session.players],
@@ -51,7 +45,7 @@ export const SettlementSummary = memo(function SettlementSummary({
     <View style={s.card}>
       {rows.length === 0 ? (
         <View style={s.empty}>
-          <EmptyStateGraphic kind="settlement" />
+          <Wallet color={palette.muted} size={32} aria-hidden />
           <ThemedText type="subtitle">暫時毋須找數</ThemedText>
           <ThemedText themeColor="textSecondary">
             記錄食糊後，這裡會顯示各人淨額。
@@ -63,7 +57,6 @@ export const SettlementSummary = memo(function SettlementSummary({
           const formattedBalance = formatBalance(row.balance);
           const Icon = receive ? ArrowDownLeft : ArrowUpRight;
           const avatar = avatarById.get(row.playerId);
-          const meterColor = receive ? palette.positive : palette.negative;
           return (
             <View
               key={row.playerId}
@@ -79,7 +72,11 @@ export const SettlementSummary = memo(function SettlementSummary({
                   },
                 ]}
               >
-                <Icon color={meterColor} size={20} aria-hidden />
+                <Icon
+                  color={receive ? palette.positive : palette.negative}
+                  size={20}
+                  aria-hidden
+                />
               </View>
               {avatar ? <PlayerAvatar avatar={avatar} size={34} /> : null}
               <View style={{ flex: 1, gap: 4 }}>
@@ -89,14 +86,14 @@ export const SettlementSummary = memo(function SettlementSummary({
                 <ThemedText type="small" themeColor="textSecondary">
                   {receive ? "應收" : "應付"}
                 </ThemedText>
-                <RateMeterBar
-                  compact
-                  ratio={balanceRatios[row.playerId] ?? 0}
-                  color={meterColor}
-                />
               </View>
               <View style={{ alignItems: "flex-end", flexShrink: 1 }}>
-                <ThemedText style={[s.net, { color: meterColor }]}>
+                <ThemedText
+                  style={[
+                    s.net,
+                    { color: receive ? palette.positive : palette.negative },
+                  ]}
+                >
                   {formattedBalance}
                 </ThemedText>
                 {formattedBalance.startsWith("≈") ? (
@@ -203,28 +200,18 @@ export const StatisticsSummary = memo(function StatisticsSummary({
         </View>
         <View style={s.counts}>
           {[
-            { label: "食糊", value: row.wins, color: row.wins > 0 ? palette.positive : palette.ink },
-            { label: "自摸", value: row.selfDraws, color: row.selfDraws > 0 ? palette.primary : palette.ink },
-            { label: "出銃", value: row.discards, color: row.discards > 0 ? palette.negative : palette.ink },
-          ].map((item, idx) => (
-            <View
-              key={item.label}
-              style={[s.count, idx > 0 && s.countDivider]}
-            >
-              <ThemedText style={[s.countNumber, { color: item.color }]}>
-                {item.value}
-              </ThemedText>
+            { label: "食糊", value: row.wins },
+            { label: "自摸", value: row.selfDraws },
+            { label: "出銃", value: row.discards },
+          ].map((item) => (
+            <View key={item.label} style={s.count}>
+              <ThemedText style={s.countNumber}>{item.value}</ThemedText>
               <ThemedText type="small" themeColor="textSecondary">
                 {item.label}
               </ThemedText>
             </View>
           ))}
         </View>
-        <PlayerRadarGraphic
-          attack={row.attack}
-          strength={row.strength}
-          defense={row.defense}
-        />
         {row.titles.length ? (
           <View style={s.tags}>
             {row.titles.map((title) => (
@@ -240,47 +227,33 @@ export const StatisticsSummary = memo(function StatisticsSummary({
           onPress={() => toggleExpanded(row.playerId)}
         />
         {isOpen ? (
-          <View style={s.detailMetrics}>
-            <RateMeterBar
-              label="自摸率"
-              valueText={formatCountRate(row.selfDrawRate, row.selfDraws, row.wins)}
-              ratio={(exactPercent(row.selfDrawRate) ?? 0) / 100}
-              color={palette.primary}
-            />
-            <RateMeterBar
-              label="食糊率"
-              valueText={formatCountRate(row.winRate, row.wins, row.hands)}
-              ratio={(exactPercent(row.winRate) ?? 0) / 100}
-              color={palette.positive}
-            />
-            <RateMeterBar
-              label="出銃率"
-              valueText={formatCountRate(row.discardRate, row.discards, row.hands)}
-              ratio={(exactPercent(row.discardRate) ?? 0) / 100}
-              color={palette.negative}
-            />
-            <View style={s.avgRow}>
-              <View style={s.avgPill}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  平均番數
-                </ThemedText>
-                <ThemedText style={s.avgValue}>
-                  {formatAverage(row.averageFan)}
+          <>
+            {[
+              [
+                "自摸率",
+                formatCountRate(row.selfDrawRate, row.selfDraws, row.wins),
+              ],
+              ["食糊率", formatCountRate(row.winRate, row.wins, row.hands)],
+              [
+                "出銃率",
+                formatCountRate(row.discardRate, row.discards, row.hands),
+              ],
+              ["平均番數", formatAverage(row.averageFan)],
+              ["平均出銃番數", formatAverage(row.averageDiscardFan)],
+            ].map(([label, value]) => (
+              <View key={label} style={s.line}>
+                <ThemedText themeColor="textSecondary">{label}</ThemedText>
+                <ThemedText
+                  style={{ fontWeight: "700", fontVariant: ["tabular-nums"] }}
+                >
+                  {value}
                 </ThemedText>
               </View>
-              <View style={s.avgPill}>
-                <ThemedText type="small" themeColor="textSecondary">
-                  平均出銃番數
-                </ThemedText>
-                <ThemedText style={s.avgValue}>
-                  {formatAverage(row.averageDiscardFan)}
-                </ThemedText>
-              </View>
-            </View>
+            ))}
             <ThemedText type="small" themeColor="textSecondary">
               平均出銃番數按同一手多響番數合計。
             </ThemedText>
-          </View>
+          </>
         ) : null}
       </View>
     );
@@ -294,10 +267,9 @@ export const StatisticsSummary = memo(function StatisticsSummary({
         <ChartNoAxesColumn size={24} color={palette.primary} aria-hidden />
       </View>
       {hands === 0 ? (
-        <View style={[s.card, s.empty]}>
-          <EmptyStateGraphic kind="ledger" />
-          <ThemedText type="subtitle">未有有效手數</ThemedText>
-          <ThemedText type="small" themeColor="textSecondary" style={{ textAlign: "center" }}>
+        <View style={s.card}>
+          <ThemedText>未有有效手數</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
             開始記分後會更新統計；沒有分母時顯示「—」。
           </ThemedText>
         </View>
@@ -348,8 +320,7 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       backgroundColor: palette.surface,
       borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
       borderColor: palette.cardBorder,
-      borderTopColor: palette.cardSpecular,
-      boxShadow: `0 4px 16px ${palette.shadow}`,
+      boxShadow: `0 2px 12px ${palette.shadow}`,
       padding: 20,
       gap: 16,
     },
@@ -398,40 +369,9 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       borderColor: palette.cardBorder,
       borderRadius: 16,
       borderCurve: "continuous",
-      paddingVertical: 14,
+      paddingVertical: 16,
     },
     count: { flex: 1, alignItems: "center", gap: 4 },
-    countDivider: {
-      borderLeftWidth: StyleSheet.hairlineWidth,
-      borderLeftColor: palette.line,
-    },
-    detailMetrics: {
-      gap: 12,
-      paddingTop: 4,
-    },
-    avgRow: {
-      flexDirection: "row",
-      gap: 10,
-      marginTop: 2,
-    },
-    avgPill: {
-      flex: 1,
-      backgroundColor: palette.grouped,
-      borderRadius: 14,
-      borderCurve: "continuous",
-      borderWidth: isDark ? StyleSheet.hairlineWidth : 0,
-      borderColor: palette.cardBorder,
-      paddingHorizontal: 12,
-      paddingVertical: 10,
-      gap: 2,
-    },
-    avgValue: {
-      fontSize: 18,
-      lineHeight: 22,
-      fontWeight: "700",
-      color: palette.ink,
-      fontVariant: ["tabular-nums"],
-    },
     countNumber: {
       fontSize: 32,
       lineHeight: 40,

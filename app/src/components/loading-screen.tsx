@@ -3,8 +3,7 @@ import { ActivityIndicator, StyleSheet, View } from "react-native";
 import * as SplashScreen from "expo-splash-screen";
 import { type AppPalette } from "@/constants/theme";
 import { usePalette, useThemedStyles } from "@/theme/app-theme-context";
-import { AmbientBackdrop, MahjongHeroGraphic } from "./apple-graphics";
-import { GlassSurface } from "./glass-surface";
+import { BrandMark } from "./brand-mark";
 import { ThemedText } from "./themed-text";
 
 export function LoadingScreen() {
@@ -17,25 +16,22 @@ export function LoadingScreen() {
         void SplashScreen.hideAsync();
       }}
     >
-      <AmbientBackdrop variant="launch" />
       <View style={styles.brand}>
-        <MahjongHeroGraphic size={184} />
+        <BrandMark size={168} />
         <ThemedText style={styles.name}>麻雀諗</ThemedText>
         <ThemedText themeColor="textSecondary">
           好好打牌，記分交畀我。
         </ThemedText>
       </View>
       <View
-        style={styles.statusWrap}
+        style={styles.status}
         accessibilityRole="progressbar"
         accessibilityLabel="正在讀取本機牌局"
       >
-        <GlassSurface elevated={false} style={styles.statusPill}>
-          <ActivityIndicator color={palette.muted} />
-          <ThemedText type="small" themeColor="textSecondary">
-            正在準備牌桌…
-          </ThemedText>
-        </GlassSurface>
+        <ActivityIndicator color={palette.muted} />
+        <ThemedText type="small" themeColor="textSecondary">
+          正在準備牌桌…
+        </ThemedText>
       </View>
     </View>
   );
@@ -72,17 +68,10 @@ const createStyles = (palette: AppPalette) =>
       letterSpacing: -0.4,
       color: palette.ink,
     },
-    statusWrap: {
-      marginTop: 48,
-    },
-    statusPill: {
+    status: {
+      marginTop: 56,
       flexDirection: "row",
-      gap: 10,
+      gap: 12,
       alignItems: "center",
-      paddingHorizontal: 18,
-      paddingVertical: 10,
-      borderRadius: 999,
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: palette.glassBorder,
     },
   });

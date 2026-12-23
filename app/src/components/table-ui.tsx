@@ -305,9 +305,8 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       borderCurve: "continuous",
       borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
       borderColor: palette.cardBorder,
-      borderTopColor: palette.cardSpecular,
       overflow: "hidden",
-      boxShadow: `0 2px 10px ${palette.shadow}`,
+      boxShadow: `0 1px 4px ${palette.shadow}`,
     },
     sectionHeaderWrap: {
       paddingHorizontal: 16,
@@ -325,9 +324,8 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       borderCurve: "continuous",
       borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
       borderColor: palette.cardBorder,
-      borderTopColor: palette.cardSpecular,
       overflow: "hidden",
-      boxShadow: `0 2px 10px ${palette.shadow}`,
+      boxShadow: `0 1px 4px ${palette.shadow}`,
     },
     menu: {
       minHeight: 64,
@@ -349,11 +347,8 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       height: 34,
       borderRadius: 9,
       borderCurve: "continuous",
-      borderWidth: StyleSheet.hairlineWidth,
-      borderColor: "rgba(255, 255, 255, 0.24)",
       alignItems: "center",
       justifyContent: "center",
-      boxShadow: "0 2px 6px rgba(0, 0, 0, 0.14)",
     },
     menuDivider: {
       height: StyleSheet.hairlineWidth,

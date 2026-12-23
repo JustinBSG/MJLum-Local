@@ -4,7 +4,6 @@ import { Settings2 } from "@/components/icons";
 import { useCallback, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from "react-native";
 
-import { AmbientBackdrop } from "@/components/apple-graphics";
 import { GlassPillButton, GlassSurface } from "@/components/glass-surface";
 import { PlayerAvatar, PlayerLogoPicker } from "@/components/player-avatar";
 import { ThemedText } from "@/components/themed-text";
@@ -37,8 +36,6 @@ import {
   sessionFromRoster,
   startSession,
 } from "@/session/session";
-
-const SEAT_WINDS = ["東", "南", "西", "北"] as const;
 
 export default function SeatScreen() {
   const theme = useTheme();
@@ -211,7 +208,6 @@ export default function SeatScreen() {
 
   return (
     <ThemedView style={styles.screen}>
-      <AmbientBackdrop variant="subtle" />
       <Stack.Screen options={{ title: "入座" }} />
       {rules ? (
         <ScrollView
@@ -397,34 +393,13 @@ function SeatField({
 }) {
   const { palette, isDark } = useAppTheme();
   const styles = useThemedStyles(createStyles);
-  const isDealer = showDealer && dealerIndex === index;
-  const windLabel = SEAT_WINDS[index];
   return (
-    <View style={[styles.seat, gridCard && styles.seatGridCard, isDealer && styles.seatDealer]}>
+    <View style={[styles.seat, gridCard && styles.seatGridCard]}>
       <View style={styles.seatHeader}>
-        <View style={styles.seatLabelRow}>
-          {windLabel ? (
-            <View
-              style={[
-                styles.seatWindBadge,
-                {
-                  backgroundColor: isDealer ? palette.orangeTint : palette.selected,
-                },
-              ]}
-            >
-              <ThemedText
-                type="smallBold"
-                style={{ color: isDealer ? palette.orangeText : palette.primary }}
-              >
-                {windLabel}
-              </ThemedText>
-            </View>
-          ) : null}
-          <ThemedText
-            type="small"
-            themeColor="textSecondary"
-          >{`座位 ${index + 1}`}</ThemedText>
-        </View>
+        <ThemedText
+          type="small"
+          themeColor="textSecondary"
+        >{`座位 ${index + 1}`}</ThemedText>
         <Pressable
           accessibilityRole="button"
           hitSlop={6}
@@ -549,26 +524,7 @@ const createStyles = (palette: AppPalette, isDark: boolean) =>
       backgroundColor: palette.surface,
       borderWidth: isDark ? 1 : StyleSheet.hairlineWidth,
       borderColor: palette.cardBorder,
-      borderTopColor: palette.cardSpecular,
-      boxShadow: `0 4px 14px ${palette.shadow}`,
-    },
-    seatDealer: {
-      backgroundColor: palette.dealerSurface,
-      borderWidth: 1.5,
-      borderColor: palette.dealerBorder,
-      boxShadow: `0 6px 18px ${palette.dealerShadow}`,
-    },
-    seatLabelRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-    },
-    seatWindBadge: {
-      width: 24,
-      height: 24,
-      borderRadius: 999,
-      alignItems: "center",
-      justifyContent: "center",
+      boxShadow: `0 1px 6px ${palette.shadow}`,
     },
     seatHeader: {
       flexDirection: "row",
